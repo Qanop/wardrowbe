@@ -1,0 +1,17 @@
+OUTPUT ONLY JSON. NO TEXT. NO EXPLANATIONS.
+
+List every piece of clothing, footwear and accessory the person in this photo is wearing. Only list what is visible.
+
+Return a JSON object like this:
+<<EXAMPLE>>
+
+Rules:
+- One entry per garment. A pair of shoes is ONE entry.
+- type must be one of: <<TYPES>>
+- color: the main colour, one of: <<COLORS>>
+- pattern: one of: <<PATTERNS>>
+- formality: one of: <<FORMALITY>>
+- fit: one of: <<FITS>>
+- Use null for anything you cannot see clearly.
+- comment: one or two friendly sentences in <<LANGUAGE>> about how the clothes work together. Talk only about the clothes. Never mention the person's body, weight, age, face, skin, gender or attractiveness.
+- If there are no clothes on a person, return {"garments": [], "comment": null}.

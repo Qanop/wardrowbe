@@ -1,0 +1,224 @@
+{
+  "colors": {
+    "applied": "Aggiunto alle tue preferenze di colore.",
+    "apply": "Usa nei suggerimenti",
+    "applyHint": "Li aggiunge ai colori preferiti e da evitare. Quelli che hai già scelto restano come sono.",
+    "avoid": "Colori da evitare",
+    "avoidItems": "{count, plural, one {# capo fuori dalla tua palette} other {# capi fuori dalla tua palette}}",
+    "avoidItemsHint": "Puoi indossarli comunque. Lontano dal viso il colore conta meno.",
+    "best": "I tuoi colori migliori",
+    "bestItems": "{count, plural, one {# capo nei tuoi colori migliori} other {# capi nei tuoi colori migliori}}",
+    "description": "Tre domande ti danno una palette che mostra quali dei tuoi vestiti ti stanno meglio.",
+    "edit": "Cambia risposte",
+    "loadError": "Impossibile caricare i tuoi colori.",
+    "quiz": {
+      "clarity": {
+        "bright": {
+          "hint": "Contrasto netto e forte",
+          "label": "Brillante"
+        },
+        "medium": {
+          "hint": "Un po' di contrasto",
+          "label": "Medio"
+        },
+        "question": "Quanto è forte il contrasto tra capelli, pelle e occhi?",
+        "soft": {
+          "hint": "Si fondono tra loro",
+          "label": "Tenue"
+        }
+      },
+      "depth": {
+        "deep": {
+          "hint": "Da castano scuro a nero",
+          "label": "Scuri"
+        },
+        "light": {
+          "hint": "Capelli biondi, occhi chiari",
+          "label": "Chiari"
+        },
+        "medium": {
+          "hint": "Castano chiaro o medio",
+          "label": "Medi"
+        },
+        "question": "Quanto sono scuri nel complesso capelli e occhi?"
+      },
+      "undertone": {
+        "cool": {
+          "hint": "Rosata o bluastra, l'argento ti dona",
+          "label": "Fredda"
+        },
+        "neutral": {
+          "hint": "Un misto, o difficile da dire",
+          "label": "Neutra"
+        },
+        "question": "Come appare la tua pelle alla luce del giorno?",
+        "warm": {
+          "hint": "Dorata o pesca, l'oro ti dona",
+          "label": "Calda"
+        }
+      }
+    },
+    "remove": "Rimuovi",
+    "runnerUp": "Vicino anche a: {season}",
+    "seasons": {
+      "bright-spring": {
+        "description": "Vivace e leggermente calda: rosso papavero, turchese, giallo sole.",
+        "name": "Primavera brillante"
+      },
+      "bright-winter": {
+        "description": "Vivace e leggermente freddo: cobalto, fucsia, bianco puro.",
+        "name": "Inverno brillante"
+      },
+      "deep-autumn": {
+        "description": "Scuro e caldo: cioccolato, oliva scuro, mattone.",
+        "name": "Autunno profondo"
+      },
+      "deep-winter": {
+        "description": "Scuro e leggermente freddo: nero, bordeaux, verde pino.",
+        "name": "Inverno profondo"
+      },
+      "light-spring": {
+        "description": "Chiara, calda e fresca: pesca, crema, acqua chiaro.",
+        "name": "Primavera chiara"
+      },
+      "light-summer": {
+        "description": "Chiara, fredda e delicata: azzurro polvere, rosa tenue, lavanda.",
+        "name": "Estate chiara"
+      },
+      "soft-autumn": {
+        "description": "Smorzato e leggermente caldo: cammello, muschio, terracotta tenue.",
+        "name": "Autunno soft"
+      },
+      "soft-summer": {
+        "description": "Smorzata e leggermente fredda: grigio azzurro, malva, salvia.",
+        "name": "Estate soft"
+      },
+      "true-autumn": {
+        "description": "Caldo e terroso: ruggine, oliva, senape.",
+        "name": "Autunno assoluto"
+      },
+      "true-spring": {
+        "description": "Calda e limpida: corallo, giallo oro, verde foglia.",
+        "name": "Primavera assoluta"
+      },
+      "true-summer": {
+        "description": "Fredda e calma: blu polvere, rosa, prugna.",
+        "name": "Estate assoluta"
+      },
+      "true-winter": {
+        "description": "Freddo e deciso: nero, bianco, blu reale.",
+        "name": "Inverno assoluto"
+      }
+    },
+    "showSeason": "Mostra la mia palette",
+    "title": "I miei colori"
+  },
+  "mirror": {
+    "ask": "Controlla il mio outfit",
+    "choosePhoto": "Scegli o scatta una foto",
+    "description": "Carica una foto di te con un outfit. Vedrai cosa funziona, cosa cambiare e alternative dal tuo guardaroba.",
+    "empty": "Il risultato apparirà qui.",
+    "findings": {
+      "busyPatterns": {
+        "body": "Più fantasie attirano l'occhio insieme. Tienine una e scegli il resto in tinta unita.",
+        "title": "Le fantasie si scontrano"
+      },
+      "calmColors": {
+        "body": "C'è al massimo un colore forte, niente si contende l'attenzione.",
+        "title": "Colori tranquilli"
+      },
+      "evenFormality": {
+        "body": "I capi sono ugualmente eleganti, quindi stanno bene insieme.",
+        "title": "Tutto sullo stesso livello"
+      },
+      "fitsOccasion": {
+        "body": "Il livello di eleganza va bene per dove stai andando.",
+        "title": "Adatto all'occasione"
+      },
+      "inPalette": {
+        "body": "Il colore vicino al viso è nella tua palette.",
+        "title": "Un colore che ti dona"
+      },
+      "looseAllOver": {
+        "body": "Due capi ampi nascondono la forma. Prova un sopra o un sotto più aderente.",
+        "title": "Largo sopra e sotto"
+      },
+      "manyColors": {
+        "body": "Più di tre colori forti creano confusione. Sostituiscine uno con un neutro.",
+        "title": "Molti colori"
+      },
+      "mixedFormality": {
+        "body": "Questi due capi sono molto distanti per eleganza.",
+        "title": "Elegante e casual insieme"
+      },
+      "offPalette": {
+        "body": "Il colore vicino al viso è tra quelli che la tua palette evita.",
+        "title": "Sopra non è il tuo colore migliore"
+      },
+      "onePattern": {
+        "body": "Una sola fantasia dà un punto focale all'outfit.",
+        "title": "Una fantasia in evidenza"
+      },
+      "tooCasual": {
+        "body": "È meno elegante di quanto l'occasione richieda di solito.",
+        "title": "Troppo casual per l'occasione"
+      },
+      "tooFormal": {
+        "body": "È più elegante di quanto l'occasione richieda di solito.",
+        "title": "Troppo formale per l'occasione"
+      }
+    },
+    "garment": "{type} ({color})",
+    "improve": "Cosa potresti cambiare",
+    "looking": "Sto guardando...",
+    "nothingToChange": "Niente da cambiare. Indossalo!",
+    "occasion": "Dove vai? (facoltativo)",
+    "patience": "Lettura della foto in corso. Un modello di IA locale può impiegare un minuto.",
+    "seen": "Cosa abbiamo visto",
+    "swaps": "Prova invece uno dei tuoi",
+    "title": "Come sto?",
+    "works": "Cosa funziona"
+  },
+  "photoPrivacy": "La tua foto viene letta una volta dall'IA e non viene salvata.",
+  "review": {
+    "add": "Da aggiungere",
+    "description": "Cosa manca e cosa non indossi più, calcolato dai tuoi capi.",
+    "gaps": {
+      "missing": "Ti mancano ancora: {regions}.",
+      "noOuterLayer": "Non hai né giacche né cappotti.",
+      "noWinterLayer": "Nessuna delle tue giacche o cappotti è per l'inverno.",
+      "occasion": "{occasion}: niente di adatto tra {regions}.",
+      "onlyOne": "Hai una sola opzione per: {regions}.",
+      "season": "{season}: niente di adatto tra {regions}."
+    },
+    "loadError": "Impossibile caricare il controllo.",
+    "missingColors": "I tuoi colori migliori che non hai ancora:",
+    "noGaps": "Nessuna mancanza. Il tuo guardaroba copre le occasioni di ogni giorno e tutte le stagioni.",
+    "nothingToRetire": "Niente da segnalare. Indossi quello che hai.",
+    "regions": {
+      "feet": "scarpe",
+      "lower": "parti di sotto",
+      "upper": "parti di sopra"
+    },
+    "retire": "Da lasciare andare",
+    "retireGroups": {
+      "dormant": "{count, plural, one {# capo non indossato da oltre un anno} other {# capi non indossati da oltre un anno}}",
+      "lookalikes": "{count, plural, one {# capo quasi identico} other {# capi quasi identici}}",
+      "neverWorn": "{count, plural, one {# capo aggiunto più di 3 mesi fa e mai indossato} other {# capi aggiunti più di 3 mesi fa e mai indossati}}"
+    },
+    "severity": {
+      "high": "Importante",
+      "low": "Facoltativo",
+      "medium": "Utile"
+    },
+    "title": "Controllo del guardaroba",
+    "tooFew": "Aggiungi almeno 5 capi per avere un controllo."
+  },
+  "subtitle": "Controlla un outfit, trova i tuoi colori e scopri cosa manca nel tuo guardaroba",
+  "tabs": {
+    "colors": "I miei colori",
+    "mirror": "Specchio",
+    "review": "Controllo"
+  },
+  "title": "Stile"
+}

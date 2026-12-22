@@ -16,6 +16,7 @@ const LEARNING = ['learning'] as const;
 const PAIRINGS = ['pairings'] as const;
 const ITEM = ['item'] as const;
 const OUTFIT = ['outfit'] as const;
+const STYLE = ['style'] as const;
 const WEAR_STATS = ['wear-stats'] as const;
 const WEAR_HISTORY = ['wear-history'] as const;
 
@@ -83,6 +84,11 @@ export const queryKeys = {
     all: LEARNING,
     itemPairs: (itemId: string, limit: number) =>
       [...LEARNING, 'item-pairs', itemId, limit] as const,
+  },
+  style: {
+    all: STYLE,
+    colors: [...STYLE, 'colors'] as const,
+    review: [...STYLE, 'wardrobe-review'] as const,
   },
   pairings: {
     all: PAIRINGS,

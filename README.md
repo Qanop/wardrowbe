@@ -47,6 +47,9 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 
 - **Photo-based wardrobe** - Upload photos, AI extracts clothing details automatically
 - **Smart recommendations** - Outfits matched to weather, occasion, and your preferences
+- **Outfit mirror** - Take a photo of what you're wearing and see what works, what to change and which of your own pieces to swap in. The photo is never stored
+- **My colors** - Three questions give you a season palette and show which of your clothes suit you
+- **Wardrobe check** - What your wardrobe is missing and what you no longer wear, worked out without AI
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback
@@ -171,7 +174,7 @@ reported at `GET /api/v1/capabilities`. Defaults keep internal AI **on**, so
 existing deployments are unaffected.
 
 When internal AI is fully off, the web app hides Suggest, Pairings and AI Learning
-from the navigation, sends those pages back to the dashboard, and drops the AI
+from the navigation, hides the outfit mirror, sends those pages back to the dashboard, and drops the AI
 buttons (suggest, generate pairings, re-analyze, the analysis queue, "Let AI finish"
 in the outfit builder and the AI endpoint settings), while adding, editing and
 wearing items and building outfits by hand all keep working. If an external agent

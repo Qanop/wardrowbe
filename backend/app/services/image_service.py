@@ -176,6 +176,20 @@ class ImageService:
         paths["image_hash"] = self._phash_of(image)
         return paths
 
+    def upright_jpeg(self, image_data: bytes, content_type: str) -> bytes:
+        """An upload as a small upright JPEG, for a photo that is looked at once and never stored.
+
+        Raises CodedValueError when it is not a readable photo.
+        """
+        if not self.validate_image(image_data, content_type):
+            raise CodedValueError("Invalid image file", code="INVALID_IMAGE")
+        ext = ".heic" if content_type in ("image/heic", "image/heif") else ".jpg"
+        try:
+            image = ImageOps.exif_transpose(self._open_bounded(image_data, ext))
+            return self.encode_variant(image, VARIANTS[1])
+        except OSError as e:
+            raise CodedValueError("The image is damaged", code="INVALID_IMAGE") from e
+
     def crop_to_jpeg(
         self, image_path: str, left: float, top: float, width: float, height: float
     ) -> bytes:

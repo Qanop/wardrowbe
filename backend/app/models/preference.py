@@ -38,6 +38,10 @@ class UserPreference(Base):
     color_favorites: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     color_avoid: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
 
+    # Seasonal colour analysis: {undertone, depth, clarity}, or NULL until the user saves one.
+    # none_as_null keeps "no profile" a SQL NULL instead of a JSON null.
+    color_profile: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+
     # Style preferences
     style_profile: Mapped[dict] = mapped_column(JSONB, default=dict)
 

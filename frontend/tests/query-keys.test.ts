@@ -56,6 +56,9 @@ describe('queryKeys equal the literal keys they replaced', () => {
       queryKeys.learning.itemPairs('i1', 5),
       ['learning', 'item-pairs', 'i1', 5],
     ],
+    ['style.all', queryKeys.style.all, ['style']],
+    ['style.colors', queryKeys.style.colors, ['style', 'colors']],
+    ['style.review', queryKeys.style.review, ['style', 'wardrobe-review']],
     ['pairings.all', queryKeys.pairings.all, ['pairings']],
     [
       'pairings.list',

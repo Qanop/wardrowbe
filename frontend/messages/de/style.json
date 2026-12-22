@@ -1,0 +1,224 @@
+{
+  "colors": {
+    "applied": "Zu deinen Farbvorlieben hinzugefügt.",
+    "apply": "Für Vorschläge nutzen",
+    "applyHint": "Fügt sie deinen Lieblings- und gemiedenen Farben hinzu. Bereits gewählte Farben bleiben, wie sie sind.",
+    "avoid": "Farben zum Meiden",
+    "avoidItems": "{count, plural, one {# Teil außerhalb deiner Palette} other {# Teile außerhalb deiner Palette}}",
+    "avoidItemsHint": "Du kannst sie trotzdem tragen. Fern vom Gesicht zählt die Farbe weniger.",
+    "best": "Deine besten Farben",
+    "bestItems": "{count, plural, one {# Teil in deinen besten Farben} other {# Teile in deinen besten Farben}}",
+    "description": "Drei Fragen ergeben eine Palette, die zeigt, welche deiner Kleider dir am besten stehen.",
+    "edit": "Antworten ändern",
+    "loadError": "Deine Farben konnten nicht geladen werden.",
+    "quiz": {
+      "clarity": {
+        "bright": {
+          "hint": "Deutlicher, starker Kontrast",
+          "label": "Klar"
+        },
+        "medium": {
+          "hint": "Etwas Kontrast",
+          "label": "Mittel"
+        },
+        "question": "Wie stark ist der Kontrast zwischen Haaren, Haut und Augen?",
+        "soft": {
+          "hint": "Sie gehen ineinander über",
+          "label": "Sanft"
+        }
+      },
+      "depth": {
+        "deep": {
+          "hint": "Dunkelbraun bis schwarz",
+          "label": "Dunkel"
+        },
+        "light": {
+          "hint": "Blonde Haare, helle Augen",
+          "label": "Hell"
+        },
+        "medium": {
+          "hint": "Hell- bis mittelbraun",
+          "label": "Mittel"
+        },
+        "question": "Wie dunkel sind Haare und Augen insgesamt?"
+      },
+      "undertone": {
+        "cool": {
+          "hint": "Rosa oder bläulich, Silber steht dir",
+          "label": "Kühl"
+        },
+        "neutral": {
+          "hint": "Gemischt oder schwer zu sagen",
+          "label": "Neutral"
+        },
+        "question": "Wie wirkt deine Haut bei Tageslicht?",
+        "warm": {
+          "hint": "Golden oder pfirsichfarben, Gold steht dir",
+          "label": "Warm"
+        }
+      }
+    },
+    "remove": "Entfernen",
+    "runnerUp": "Auch nah dran: {season}",
+    "seasons": {
+      "bright-spring": {
+        "description": "Leuchtend und leicht warm: Mohnrot, Türkis, Sonnengelb.",
+        "name": "Klarer Frühling"
+      },
+      "bright-winter": {
+        "description": "Leuchtend und leicht kühl: Kobalt, Fuchsia, Reinweiß.",
+        "name": "Klarer Winter"
+      },
+      "deep-autumn": {
+        "description": "Dunkel und warm: Schokolade, Dunkeloliv, Ziegelrot.",
+        "name": "Dunkler Herbst"
+      },
+      "deep-winter": {
+        "description": "Dunkel und leicht kühl: Schwarz, Burgunder, Tannengrün.",
+        "name": "Dunkler Winter"
+      },
+      "light-spring": {
+        "description": "Hell, warm und frisch: Pfirsich, Creme, helles Aqua.",
+        "name": "Heller Frühling"
+      },
+      "light-summer": {
+        "description": "Hell, kühl und zart: Puderblau, Zartrosa, Lavendel.",
+        "name": "Heller Sommer"
+      },
+      "soft-autumn": {
+        "description": "Gedämpft und leicht warm: Camel, Moos, sanftes Terrakotta.",
+        "name": "Sanfter Herbst"
+      },
+      "soft-summer": {
+        "description": "Gedämpft und leicht kühl: Graublau, Mauve, Salbei.",
+        "name": "Sanfter Sommer"
+      },
+      "true-autumn": {
+        "description": "Warm und erdig: Rost, Oliv, Senf.",
+        "name": "Echter Herbst"
+      },
+      "true-spring": {
+        "description": "Warm und klar: Koralle, Goldgelb, Blattgrün.",
+        "name": "Echter Frühling"
+      },
+      "true-summer": {
+        "description": "Kühl und ruhig: Taubenblau, Rosé, Pflaume.",
+        "name": "Echter Sommer"
+      },
+      "true-winter": {
+        "description": "Kühl und kräftig: Schwarz, Weiß, Königsblau.",
+        "name": "Echter Winter"
+      }
+    },
+    "showSeason": "Meine Palette zeigen",
+    "title": "Meine Farben"
+  },
+  "mirror": {
+    "ask": "Mein Outfit prüfen",
+    "choosePhoto": "Foto auswählen oder aufnehmen",
+    "description": "Lade ein Foto von dir in einem Outfit hoch. Du erfährst, was funktioniert, was du ändern kannst und welche eigenen Teile besser passen.",
+    "empty": "Dein Ergebnis erscheint hier.",
+    "findings": {
+      "busyPatterns": {
+        "body": "Mehrere Muster ziehen gleichzeitig Blicke an. Behalte eines und wähle den Rest einfarbig.",
+        "title": "Muster konkurrieren"
+      },
+      "calmColors": {
+        "body": "Es gibt höchstens eine kräftige Farbe, nichts konkurriert.",
+        "title": "Ruhige Farben"
+      },
+      "evenFormality": {
+        "body": "Die Teile sind gleich elegant und wirken deshalb stimmig.",
+        "title": "Alles auf einem Niveau"
+      },
+      "fitsOccasion": {
+        "body": "Der Stil passt zu dem, was du vorhast.",
+        "title": "Passend zum Anlass"
+      },
+      "inPalette": {
+        "body": "Die Farbe nahe am Gesicht gehört zu deiner Palette.",
+        "title": "Eine Farbe, die dir steht"
+      },
+      "looseAllOver": {
+        "body": "Zwei weite Teile verdecken die Form. Probiere oben oder unten etwas Schmaleres.",
+        "title": "Oben und unten weit"
+      },
+      "manyColors": {
+        "body": "Mehr als drei kräftige Farben wirken unruhig. Tausche eine gegen eine neutrale.",
+        "title": "Viele Farben"
+      },
+      "mixedFormality": {
+        "body": "Diese beiden Teile liegen im Stil weit auseinander.",
+        "title": "Elegant und lässig gemischt"
+      },
+      "offPalette": {
+        "body": "Die Farbe nahe am Gesicht gehört zu denen, die deine Palette meidet.",
+        "title": "Oben nicht deine beste Farbe"
+      },
+      "onePattern": {
+        "body": "Ein einzelnes Muster gibt dem Outfit einen Mittelpunkt.",
+        "title": "Ein Muster sticht heraus"
+      },
+      "tooCasual": {
+        "body": "Das ist weniger elegant, als der Anlass meist verlangt.",
+        "title": "Zu lässig für den Anlass"
+      },
+      "tooFormal": {
+        "body": "Das ist eleganter, als der Anlass meist verlangt.",
+        "title": "Zu förmlich für den Anlass"
+      }
+    },
+    "garment": "{type} ({color})",
+    "improve": "Das könntest du ändern",
+    "looking": "Wird angesehen...",
+    "nothingToChange": "Nichts zu ändern. Zieh es an!",
+    "occasion": "Wohin gehst du? (optional)",
+    "patience": "Dein Foto wird gelesen. Ein lokales KI-Modell kann eine Minute brauchen.",
+    "seen": "Das haben wir gesehen",
+    "swaps": "Probiere stattdessen eines deiner Teile",
+    "title": "Wie sehe ich aus?",
+    "works": "Das funktioniert"
+  },
+  "photoPrivacy": "Dein Foto wird einmal von der KI gelesen und nicht gespeichert.",
+  "review": {
+    "add": "Lohnt sich zu ergänzen",
+    "description": "Was fehlt und was du nicht mehr trägst, ermittelt aus deinen eigenen Teilen.",
+    "gaps": {
+      "missing": "Fehlt noch ganz: {regions}.",
+      "noOuterLayer": "Du hast keine Jacke und keinen Mantel.",
+      "noWinterLayer": "Keine deiner Jacken oder Mäntel ist für den Winter.",
+      "occasion": "{occasion}: Es fehlt etwas Passendes in {regions}.",
+      "onlyOne": "Nur eine Möglichkeit in {regions}.",
+      "season": "{season}: Es fehlt etwas Passendes in {regions}."
+    },
+    "loadError": "Der Check konnte nicht geladen werden.",
+    "missingColors": "Deine besten Farben, die du noch nicht hast:",
+    "noGaps": "Keine Lücken gefunden. Deine Garderobe deckt Alltagsanlässe und alle Jahreszeiten ab.",
+    "nothingToRetire": "Nichts fällt auf. Du trägst, was du hast.",
+    "regions": {
+      "feet": "Schuhe",
+      "lower": "Unterteile",
+      "upper": "Oberteile"
+    },
+    "retire": "Kann vielleicht weg",
+    "retireGroups": {
+      "dormant": "{count, plural, one {# Teil seit über einem Jahr nicht getragen} other {# Teile seit über einem Jahr nicht getragen}}",
+      "lookalikes": "{count, plural, one {# Teil, das fast gleich aussieht} other {# Teile, die fast gleich aussehen}}",
+      "neverWorn": "{count, plural, one {# Teil vor über 3 Monaten hinzugefügt und nie getragen} other {# Teile vor über 3 Monaten hinzugefügt und nie getragen}}"
+    },
+    "severity": {
+      "high": "Wichtig",
+      "low": "Schön zu haben",
+      "medium": "Nützlich"
+    },
+    "title": "Garderoben-Check",
+    "tooFew": "Füge mindestens 5 Teile hinzu, um einen Check zu bekommen."
+  },
+  "subtitle": "Prüfe ein Outfit, finde deine Farben und sieh, was in deiner Garderobe fehlt",
+  "tabs": {
+    "colors": "Meine Farben",
+    "mirror": "Outfit-Spiegel",
+    "review": "Garderoben-Check"
+  },
+  "title": "Stil"
+}

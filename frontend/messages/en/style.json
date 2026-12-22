@@ -1,0 +1,224 @@
+{
+  "colors": {
+    "applied": "Added to your color preferences.",
+    "apply": "Use in suggestions",
+    "applyHint": "Adds these to your favorite and avoided colors. Colors you already chose stay as they are.",
+    "avoid": "Colors to avoid",
+    "avoidItems": "{count, plural, one {# piece outside your palette} other {# pieces outside your palette}}",
+    "avoidItemsHint": "Still fine to wear. Away from the face, color matters less.",
+    "best": "Your best colors",
+    "bestItems": "{count, plural, one {# piece in your best colors} other {# pieces in your best colors}}",
+    "description": "Three questions give you a season palette that shows which of your clothes suit you best.",
+    "edit": "Change answers",
+    "loadError": "Your colors could not be loaded.",
+    "quiz": {
+      "clarity": {
+        "bright": {
+          "hint": "Clear, strong contrast",
+          "label": "Bright"
+        },
+        "medium": {
+          "hint": "Some contrast",
+          "label": "Medium"
+        },
+        "question": "How strong is the contrast between hair, skin and eyes?",
+        "soft": {
+          "hint": "They blend together",
+          "label": "Soft"
+        }
+      },
+      "depth": {
+        "deep": {
+          "hint": "Dark brown to black",
+          "label": "Deep"
+        },
+        "light": {
+          "hint": "Blond hair, light eyes",
+          "label": "Light"
+        },
+        "medium": {
+          "hint": "Light to medium brown",
+          "label": "Medium"
+        },
+        "question": "How dark are your hair and eyes overall?"
+      },
+      "undertone": {
+        "cool": {
+          "hint": "Pink or bluish, silver suits you",
+          "label": "Cool"
+        },
+        "neutral": {
+          "hint": "A mix, or hard to tell",
+          "label": "Neutral"
+        },
+        "question": "How does your skin look in daylight?",
+        "warm": {
+          "hint": "Golden or peachy, gold suits you",
+          "label": "Warm"
+        }
+      }
+    },
+    "remove": "Remove",
+    "runnerUp": "Also close: {season}",
+    "seasons": {
+      "bright-spring": {
+        "description": "Vivid and slightly warm: poppy red, turquoise, sunny yellow.",
+        "name": "Bright Spring"
+      },
+      "bright-winter": {
+        "description": "Vivid and slightly cool: cobalt, fuchsia, pure white.",
+        "name": "Bright Winter"
+      },
+      "deep-autumn": {
+        "description": "Dark and warm: chocolate, dark olive, brick.",
+        "name": "Deep Autumn"
+      },
+      "deep-winter": {
+        "description": "Dark and slightly cool: black, burgundy, pine green.",
+        "name": "Deep Winter"
+      },
+      "light-spring": {
+        "description": "Light, warm and fresh: peach, cream, light aqua.",
+        "name": "Light Spring"
+      },
+      "light-summer": {
+        "description": "Light, cool and gentle: powder blue, soft pink, lavender.",
+        "name": "Light Summer"
+      },
+      "soft-autumn": {
+        "description": "Muted and slightly warm: camel, moss, soft terracotta.",
+        "name": "Soft Autumn"
+      },
+      "soft-summer": {
+        "description": "Muted and slightly cool: gray blue, mauve, sage.",
+        "name": "Soft Summer"
+      },
+      "true-autumn": {
+        "description": "Warm and earthy: rust, olive, mustard.",
+        "name": "True Autumn"
+      },
+      "true-spring": {
+        "description": "Warm and clear: coral, golden yellow, leaf green.",
+        "name": "True Spring"
+      },
+      "true-summer": {
+        "description": "Cool and calm: dusty blue, rose, plum.",
+        "name": "True Summer"
+      },
+      "true-winter": {
+        "description": "Cool and strong: black, white, royal blue.",
+        "name": "True Winter"
+      }
+    },
+    "showSeason": "Show my palette",
+    "title": "My colors"
+  },
+  "mirror": {
+    "ask": "Check my outfit",
+    "choosePhoto": "Choose or take a photo",
+    "description": "Upload a photo of yourself in an outfit. You get what works, what to change, and swaps from your own wardrobe.",
+    "empty": "Your result shows up here.",
+    "findings": {
+      "busyPatterns": {
+        "body": "Several patterns pull attention at once. Keep one and make the rest plain.",
+        "title": "Patterns compete"
+      },
+      "calmColors": {
+        "body": "There is at most one strong color, so nothing fights for attention.",
+        "title": "Calm colors"
+      },
+      "evenFormality": {
+        "body": "The pieces are equally dressy, so they look like they belong together.",
+        "title": "Everything is on the same level"
+      },
+      "fitsOccasion": {
+        "body": "How dressy this is suits where you are going.",
+        "title": "Right for the occasion"
+      },
+      "inPalette": {
+        "body": "The color near your face is in your season palette.",
+        "title": "A color that suits you"
+      },
+      "looseAllOver": {
+        "body": "Two wide pieces hide the shape. Try a slimmer top or bottom.",
+        "title": "Loose on top and below"
+      },
+      "manyColors": {
+        "body": "More than three strong colors look busy. Swap one for a neutral.",
+        "title": "A lot of colors"
+      },
+      "mixedFormality": {
+        "body": "These two pieces are far apart in how dressy they are.",
+        "title": "Dressy and casual are mixed"
+      },
+      "offPalette": {
+        "body": "The color near your face is one your season palette avoids.",
+        "title": "Not your best color up top"
+      },
+      "onePattern": {
+        "body": "A single pattern gives the outfit a focus.",
+        "title": "One pattern stands out"
+      },
+      "tooCasual": {
+        "body": "This is less dressy than the occasion usually asks for.",
+        "title": "Too casual for the occasion"
+      },
+      "tooFormal": {
+        "body": "This is dressier than the occasion usually asks for.",
+        "title": "Too formal for the occasion"
+      }
+    },
+    "garment": "{type} ({color})",
+    "improve": "What you could change",
+    "looking": "Looking...",
+    "nothingToChange": "Nothing to change. Wear it!",
+    "occasion": "Where are you going? (optional)",
+    "patience": "Reading your photo. A local AI model can need a minute.",
+    "seen": "What we saw",
+    "swaps": "Try one of yours instead",
+    "title": "How do I look?",
+    "works": "What works"
+  },
+  "photoPrivacy": "Your photo is read once by the AI and not saved.",
+  "review": {
+    "add": "Worth adding",
+    "description": "What is missing and what you no longer wear, worked out from your own items.",
+    "gaps": {
+      "missing": "You have no {regions} yet.",
+      "noOuterLayer": "You have no jacket or coat.",
+      "noWinterLayer": "None of your jackets or coats is for winter.",
+      "occasion": "{occasion}: nothing suitable among your {regions}.",
+      "onlyOne": "You have only one option for {regions}.",
+      "season": "{season}: nothing suitable among your {regions}."
+    },
+    "loadError": "The check could not be loaded.",
+    "missingColors": "Your best colors that you do not own yet:",
+    "noGaps": "No gaps found. Your wardrobe covers everyday occasions and all seasons.",
+    "nothingToRetire": "Nothing stands out. You wear what you own.",
+    "regions": {
+      "feet": "shoes",
+      "lower": "bottoms",
+      "upper": "tops"
+    },
+    "retire": "Worth letting go",
+    "retireGroups": {
+      "dormant": "{count, plural, one {# piece not worn for over a year} other {# pieces not worn for over a year}}",
+      "lookalikes": "{count, plural, one {# piece that looks nearly the same} other {# pieces that look nearly the same}}",
+      "neverWorn": "{count, plural, one {# piece added over 3 months ago and never worn} other {# pieces added over 3 months ago and never worn}}"
+    },
+    "severity": {
+      "high": "Important",
+      "low": "Nice to have",
+      "medium": "Useful"
+    },
+    "title": "Wardrobe check",
+    "tooFew": "Add at least 5 items to get a check."
+  },
+  "subtitle": "Check an outfit, find your colors and see what your wardrobe is missing",
+  "tabs": {
+    "colors": "My colors",
+    "mirror": "Outfit mirror",
+    "review": "Wardrobe check"
+  },
+  "title": "Style"
+}

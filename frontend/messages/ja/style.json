@@ -1,0 +1,224 @@
+{
+  "colors": {
+    "applied": "色の好みに追加しました。",
+    "apply": "提案に使う",
+    "applyHint": "好きな色と避ける色に追加します。すでに選んだ色はそのままです。",
+    "avoid": "避けたい色",
+    "avoidItems": "{count, plural, other {パレット外の服 #点}}",
+    "avoidItemsHint": "着ても問題ありません。顔から離れた位置では色の影響は小さくなります。",
+    "best": "得意な色",
+    "bestItems": "{count, plural, other {得意な色の服 #点}}",
+    "description": "3つの質問でシーズンパレットがわかり、手持ちの服のどれが似合うかを確認できます。",
+    "edit": "回答を変更",
+    "loadError": "色を読み込めませんでした。",
+    "quiz": {
+      "clarity": {
+        "bright": {
+          "hint": "はっきり強いコントラスト",
+          "label": "ブライト"
+        },
+        "medium": {
+          "hint": "少しコントラストがある",
+          "label": "中間"
+        },
+        "question": "髪・肌・目のコントラストはどのくらい強いですか？",
+        "soft": {
+          "hint": "なじんでいる",
+          "label": "ソフト"
+        }
+      },
+      "depth": {
+        "deep": {
+          "hint": "濃い茶色から黒",
+          "label": "暗い"
+        },
+        "light": {
+          "hint": "金髪、明るい目",
+          "label": "明るい"
+        },
+        "medium": {
+          "hint": "明るめから中間の茶色",
+          "label": "中間"
+        },
+        "question": "髪と目は全体的にどのくらい暗いですか？"
+      },
+      "undertone": {
+        "cool": {
+          "hint": "ピンクや青み、シルバーが似合う",
+          "label": "クール"
+        },
+        "neutral": {
+          "hint": "混ざっている、または判断しにくい",
+          "label": "ニュートラル"
+        },
+        "question": "自然光で肌はどう見えますか？",
+        "warm": {
+          "hint": "黄みやピーチ、ゴールドが似合う",
+          "label": "ウォーム"
+        }
+      }
+    },
+    "remove": "削除",
+    "runnerUp": "近いタイプ：{season}",
+    "seasons": {
+      "bright-spring": {
+        "description": "鮮やかでやや温かい：ポピーレッド、ターコイズ、明るい黄色。",
+        "name": "ブライトスプリング"
+      },
+      "bright-winter": {
+        "description": "鮮やかでやや涼しげ：コバルト、フューシャ、純白。",
+        "name": "ブライトウィンター"
+      },
+      "deep-autumn": {
+        "description": "暗く温かい：チョコレート、ダークオリーブ、レンガ色。",
+        "name": "ディープオータム"
+      },
+      "deep-winter": {
+        "description": "暗くやや涼しげ：黒、バーガンディ、パイングリーン。",
+        "name": "ディープウィンター"
+      },
+      "light-spring": {
+        "description": "明るく温かみがあり爽やか：ピーチ、クリーム、淡いアクア。",
+        "name": "ライトスプリング"
+      },
+      "light-summer": {
+        "description": "明るく涼しげでやさしい：パウダーブルー、淡いピンク、ラベンダー。",
+        "name": "ライトサマー"
+      },
+      "soft-autumn": {
+        "description": "くすんでやや温かい：キャメル、モス、淡いテラコッタ。",
+        "name": "ソフトオータム"
+      },
+      "soft-summer": {
+        "description": "くすんでやや涼しげ：グレーブルー、モーブ、セージ。",
+        "name": "ソフトサマー"
+      },
+      "true-autumn": {
+        "description": "温かく大地のよう：ラスト、オリーブ、マスタード。",
+        "name": "トゥルーオータム"
+      },
+      "true-spring": {
+        "description": "温かくクリア：コーラル、黄金色、若葉色。",
+        "name": "トゥルースプリング"
+      },
+      "true-summer": {
+        "description": "涼しく落ち着いた：くすみブルー、ローズ、プラム。",
+        "name": "トゥルーサマー"
+      },
+      "true-winter": {
+        "description": "涼しく力強い：黒、白、ロイヤルブルー。",
+        "name": "トゥルーウィンター"
+      }
+    },
+    "showSeason": "パレットを見る",
+    "title": "似合う色"
+  },
+  "mirror": {
+    "ask": "コーデをチェック",
+    "choosePhoto": "写真を選ぶ・撮る",
+    "description": "コーデを着た自分の写真をアップロードしてください。良い点、変えられる点、手持ちの代わりの服がわかります。",
+    "empty": "結果はここに表示されます。",
+    "findings": {
+      "busyPatterns": {
+        "body": "複数の柄が同時に目を引きます。1つだけ残して、ほかは無地にしましょう。",
+        "title": "柄がぶつかっている"
+      },
+      "calmColors": {
+        "body": "強い色は多くても1色で、互いに競い合いません。",
+        "title": "落ち着いた配色"
+      },
+      "evenFormality": {
+        "body": "どのアイテムも同じくらいのきちんと感で、まとまって見えます。",
+        "title": "きちんと感がそろっている"
+      },
+      "fitsOccasion": {
+        "body": "きちんと感が行き先に合っています。",
+        "title": "場面に合っている"
+      },
+      "inPalette": {
+        "body": "顔まわりの色があなたのパレットに入っています。",
+        "title": "似合う色"
+      },
+      "looseAllOver": {
+        "body": "ゆったりした服が2つ重なると形が隠れます。上か下を細身にしてみましょう。",
+        "title": "上下ともゆったり"
+      },
+      "manyColors": {
+        "body": "強い色が3色を超えるとにぎやかに見えます。1つをベーシックカラーに替えましょう。",
+        "title": "色が多い"
+      },
+      "mixedFormality": {
+        "body": "この2点はきちんと感が大きく離れています。",
+        "title": "フォーマルとカジュアルが混在"
+      },
+      "offPalette": {
+        "body": "顔まわりの色は、あなたのパレットが避ける色です。",
+        "title": "顔まわりが得意な色ではない"
+      },
+      "onePattern": {
+        "body": "1つだけの柄がコーデの主役になります。",
+        "title": "柄が1つ際立つ"
+      },
+      "tooCasual": {
+        "body": "その場面で普通求められるよりカジュアルです。",
+        "title": "場面に対してカジュアルすぎる"
+      },
+      "tooFormal": {
+        "body": "その場面で普通求められるよりフォーマルです。",
+        "title": "場面に対してフォーマルすぎる"
+      }
+    },
+    "garment": "{type}（{color}）",
+    "improve": "変えられる点",
+    "looking": "確認中...",
+    "nothingToChange": "変えるところはありません。そのまま着ましょう！",
+    "occasion": "どこへ行きますか？（任意）",
+    "patience": "写真を読み取っています。ローカルAIモデルでは1分ほどかかることがあります。",
+    "seen": "見えたもの",
+    "swaps": "手持ちのこちらを試す",
+    "title": "似合ってる？",
+    "works": "良い点"
+  },
+  "photoPrivacy": "写真はAIが一度読み取るだけで、保存されません。",
+  "review": {
+    "add": "追加するとよいもの",
+    "description": "足りないものと着なくなったものを、手持ちのアイテムから調べます。",
+    "gaps": {
+      "missing": "{regions}がまだありません。",
+      "noOuterLayer": "ジャケットやコートがありません。",
+      "noWinterLayer": "冬向きのジャケットやコートがありません。",
+      "occasion": "{occasion}：{regions}に合うものがありません。",
+      "onlyOne": "{regions}の選択肢が1つしかありません。",
+      "season": "{season}：{regions}に合うものがありません。"
+    },
+    "loadError": "診断を読み込めませんでした。",
+    "missingColors": "まだ持っていない得意な色：",
+    "noGaps": "不足はありません。普段の場面とすべての季節に対応できます。",
+    "nothingToRetire": "気になるものはありません。持っている服を着ています。",
+    "regions": {
+      "feet": "シューズ",
+      "lower": "ボトムス",
+      "upper": "トップス"
+    },
+    "retire": "手放してもよいもの",
+    "retireGroups": {
+      "dormant": "{count, plural, other {1年以上着ていない服 #点}}",
+      "lookalikes": "{count, plural, other {ほぼ同じに見える服 #点}}",
+      "neverWorn": "{count, plural, other {追加から3か月以上たって一度も着ていない服 #点}}"
+    },
+    "severity": {
+      "high": "重要",
+      "low": "余裕があれば",
+      "medium": "あると便利"
+    },
+    "title": "ワードローブ診断",
+    "tooFew": "診断には5点以上のアイテムが必要です。"
+  },
+  "subtitle": "コーデをチェックし、似合う色を見つけ、ワードローブに足りないものを確認",
+  "tabs": {
+    "colors": "似合う色",
+    "mirror": "コーデミラー",
+    "review": "ワードローブ診断"
+  },
+  "title": "スタイル"
+}

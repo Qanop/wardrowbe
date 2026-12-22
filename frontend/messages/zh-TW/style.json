@@ -1,0 +1,224 @@
+{
+  "colors": {
+    "applied": "已加入你的顏色偏好。",
+    "apply": "用於推薦",
+    "applyHint": "會加入你喜歡和避免的顏色中。你已選擇的顏色保持不變。",
+    "avoid": "應避免的顏色",
+    "avoidItems": "{count, plural, other {# 件色盤之外的單品}}",
+    "avoidItemsHint": "仍然可以穿。離臉部越遠，顏色的影響越小。",
+    "best": "最適合你的顏色",
+    "bestItems": "{count, plural, other {# 件適合你顏色的單品}}",
+    "description": "回答三個問題，得到你的季型色盤，看看哪些衣服最適合你。",
+    "edit": "修改答案",
+    "loadError": "無法載入你的色彩。",
+    "quiz": {
+      "clarity": {
+        "bright": {
+          "hint": "清晰強烈的對比",
+          "label": "鮮明"
+        },
+        "medium": {
+          "hint": "有一些對比",
+          "label": "中等"
+        },
+        "question": "頭髮、皮膚和眼睛之間的對比有多強？",
+        "soft": {
+          "hint": "彼此融合",
+          "label": "柔和"
+        }
+      },
+      "depth": {
+        "deep": {
+          "hint": "深棕到黑色",
+          "label": "深"
+        },
+        "light": {
+          "hint": "金髮，淺色眼睛",
+          "label": "淺"
+        },
+        "medium": {
+          "hint": "淺棕到中棕",
+          "label": "中等"
+        },
+        "question": "你的頭髮和眼睛整體有多深？"
+      },
+      "undertone": {
+        "cool": {
+          "hint": "偏粉或偏藍，適合銀飾",
+          "label": "冷調"
+        },
+        "neutral": {
+          "hint": "兩者混合，或難以判斷",
+          "label": "中性"
+        },
+        "question": "在自然光下你的皮膚看起來如何？",
+        "warm": {
+          "hint": "偏金或偏桃色，適合金飾",
+          "label": "暖調"
+        }
+      }
+    },
+    "remove": "移除",
+    "runnerUp": "也很接近：{season}",
+    "seasons": {
+      "bright-spring": {
+        "description": "鮮豔且略暖：罌粟紅、綠松石、明黃。",
+        "name": "亮春型"
+      },
+      "bright-winter": {
+        "description": "鮮豔且略冷：鈷藍、紫紅、純白。",
+        "name": "亮冬型"
+      },
+      "deep-autumn": {
+        "description": "深沉而溫暖：巧克力色、深橄欖、磚紅。",
+        "name": "深秋型"
+      },
+      "deep-winter": {
+        "description": "深沉且略冷：黑色、酒紅、松綠。",
+        "name": "深冬型"
+      },
+      "light-spring": {
+        "description": "淺淡、溫暖、清新：桃色、奶油色、淺水藍。",
+        "name": "淺春型"
+      },
+      "light-summer": {
+        "description": "淺淡、清涼、柔和：粉藍、淺粉、薰衣草色。",
+        "name": "淺夏型"
+      },
+      "soft-autumn": {
+        "description": "低飽和且略暖：駝色、苔蘚綠、淺陶土色。",
+        "name": "柔秋型"
+      },
+      "soft-summer": {
+        "description": "低飽和且略冷：灰藍、藕紫、鼠尾草綠。",
+        "name": "柔夏型"
+      },
+      "true-autumn": {
+        "description": "溫暖的大地色：鐵鏽色、橄欖綠、芥末黃。",
+        "name": "正秋型"
+      },
+      "true-spring": {
+        "description": "溫暖而明淨：珊瑚色、金黃、葉綠。",
+        "name": "正春型"
+      },
+      "true-summer": {
+        "description": "清涼而沉靜：灰藍、玫瑰色、梅子色。",
+        "name": "正夏型"
+      },
+      "true-winter": {
+        "description": "冷而強烈：黑、白、寶藍。",
+        "name": "正冬型"
+      }
+    },
+    "showSeason": "查看我的色盤",
+    "title": "我的色彩"
+  },
+  "mirror": {
+    "ask": "檢查我的穿搭",
+    "choosePhoto": "選擇或拍攝照片",
+    "description": "上傳一張你穿著整套衣服的照片。你會看到哪裡搭得好、哪裡可以改，以及衣櫥裡可以替換的單品。",
+    "empty": "結果會顯示在這裡。",
+    "findings": {
+      "busyPatterns": {
+        "body": "多個圖案同時吸引目光。保留一個，其餘選素色。",
+        "title": "圖案互相衝突"
+      },
+      "calmColors": {
+        "body": "最多只有一種強烈的顏色，不會互相爭搶。",
+        "title": "配色沉穩"
+      },
+      "evenFormality": {
+        "body": "各件單品的正式程度相當，看起來很協調。",
+        "title": "正式程度一致"
+      },
+      "fitsOccasion": {
+        "body": "正式程度適合你要去的地方。",
+        "title": "適合場合"
+      },
+      "inPalette": {
+        "body": "靠近臉部的顏色在你的色彩季型中。",
+        "title": "適合你的顏色"
+      },
+      "looseAllOver": {
+        "body": "兩件寬鬆的衣服會掩蓋輪廓。試試更合身的上身或下身。",
+        "title": "上下都寬鬆"
+      },
+      "manyColors": {
+        "body": "超過三種強烈的顏色會顯得雜亂。把其中一件換成中性色。",
+        "title": "顏色很多"
+      },
+      "mixedFormality": {
+        "body": "這兩件單品的正式程度相差很大。",
+        "title": "正式與休閒混搭"
+      },
+      "offPalette": {
+        "body": "靠近臉部的顏色是你的季型應避免的。",
+        "title": "上身不是最適合你的顏色"
+      },
+      "onePattern": {
+        "body": "單一圖案讓整套穿搭有了重點。",
+        "title": "一個圖案突出"
+      },
+      "tooCasual": {
+        "body": "比這個場合通常要求的更隨意。",
+        "title": "對這個場合來說太隨意"
+      },
+      "tooFormal": {
+        "body": "比這個場合通常要求的更正式。",
+        "title": "對這個場合來說太正式"
+      }
+    },
+    "garment": "{type}（{color}）",
+    "improve": "可以改變的地方",
+    "looking": "正在查看...",
+    "nothingToChange": "不用改，就這樣穿！",
+    "occasion": "你要去哪裡？（選填）",
+    "patience": "正在讀取照片。本機 AI 模型可能需要一分鐘。",
+    "seen": "我們看到的",
+    "swaps": "試試你自己的這件",
+    "title": "我看起來怎麼樣？",
+    "works": "搭得好的地方"
+  },
+  "photoPrivacy": "照片只會被 AI 讀取一次，不會儲存。",
+  "review": {
+    "add": "值得添購",
+    "description": "根據你自己的單品，看看缺什麼、哪些已經不穿了。",
+    "gaps": {
+      "missing": "你還沒有{regions}。",
+      "noOuterLayer": "你沒有夾克或大衣。",
+      "noWinterLayer": "你的夾克和大衣都不適合冬天。",
+      "occasion": "{occasion}：{regions}中沒有合適的。",
+      "onlyOne": "{regions}只有一個選擇。",
+      "season": "{season}：{regions}中沒有合適的。"
+    },
+    "loadError": "無法載入檢查結果。",
+    "missingColors": "適合你但還沒有的顏色：",
+    "noGaps": "沒有發現缺口。你的衣櫥能應對日常場合和所有季節。",
+    "nothingToRetire": "沒有特別需要處理的。你擁有的都在穿。",
+    "regions": {
+      "feet": "鞋子",
+      "lower": "下身",
+      "upper": "上身"
+    },
+    "retire": "可以放手",
+    "retireGroups": {
+      "dormant": "{count, plural, other {# 件超過一年沒穿}}",
+      "lookalikes": "{count, plural, other {# 件看起來幾乎一樣}}",
+      "neverWorn": "{count, plural, other {# 件新增超過 3 個月卻從未穿過}}"
+    },
+    "severity": {
+      "high": "重要",
+      "low": "錦上添花",
+      "medium": "有用"
+    },
+    "title": "衣櫥檢查",
+    "tooFew": "至少新增 5 件單品才能檢查。"
+  },
+  "subtitle": "檢查穿搭，找到適合你的顏色，看看衣櫥還缺什麼",
+  "tabs": {
+    "colors": "我的色彩",
+    "mirror": "穿搭鏡",
+    "review": "衣櫥檢查"
+  },
+  "title": "風格"
+}

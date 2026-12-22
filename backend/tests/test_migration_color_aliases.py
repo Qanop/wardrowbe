@@ -54,6 +54,13 @@ async def test_remaps_and_deduplicates_colours_idempotently(
     db_session: AsyncSession, test_user: User
 ):
     user_id = test_user.id
+    # Written at head, because the model has columns the older schema below does not.
+    db_session.add(
+        UserPreference(
+            user_id=user_id,
+            color_favorites=["khaki", "tan", "NAVY", "charcoal", "Army Green"],
+        )
+    )
     async with migration_downgrade(db_session, PREVIOUS):
         db_session.add_all(
             [
@@ -98,10 +105,6 @@ async def test_remaps_and_deduplicates_colours_idempotently(
                     type="scarf",
                     image_path="v.jpg",
                     primary_color="\u00a0\u200b\t ",
-                ),
-                UserPreference(
-                    user_id=user_id,
-                    color_favorites=["khaki", "tan", "NAVY", "charcoal", "Army Green"],
                 ),
             ]
         )

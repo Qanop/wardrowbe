@@ -1,0 +1,224 @@
+{
+  "colors": {
+    "applied": "색상 선호에 추가했습니다.",
+    "apply": "추천에 사용",
+    "applyHint": "좋아하는 색과 피하는 색에 추가합니다. 이미 고른 색은 그대로 유지돼요.",
+    "avoid": "피할 색",
+    "avoidItems": "{count, plural, other {팔레트 밖의 옷 #개}}",
+    "avoidItemsHint": "그래도 입어도 괜찮아요. 얼굴에서 멀수록 색의 영향이 줄어요.",
+    "best": "가장 어울리는 색",
+    "bestItems": "{count, plural, other {어울리는 색의 옷 #개}}",
+    "description": "질문 세 개로 계절 팔레트를 찾고 어떤 옷이 가장 잘 어울리는지 알아보세요.",
+    "edit": "답변 바꾸기",
+    "loadError": "내 색상을 불러오지 못했습니다.",
+    "quiz": {
+      "clarity": {
+        "bright": {
+          "hint": "뚜렷하고 강한 대비",
+          "label": "선명함"
+        },
+        "medium": {
+          "hint": "약간의 대비",
+          "label": "중간"
+        },
+        "question": "머리, 피부, 눈의 대비는 얼마나 강한가요?",
+        "soft": {
+          "hint": "서로 자연스럽게 어우러짐",
+          "label": "부드러움"
+        }
+      },
+      "depth": {
+        "deep": {
+          "hint": "짙은 갈색에서 검은색",
+          "label": "어두움"
+        },
+        "light": {
+          "hint": "금발, 밝은 눈",
+          "label": "밝음"
+        },
+        "medium": {
+          "hint": "밝은 갈색에서 중간 갈색",
+          "label": "중간"
+        },
+        "question": "머리와 눈은 전체적으로 얼마나 어두운가요?"
+      },
+      "undertone": {
+        "cool": {
+          "hint": "분홍빛이나 푸른빛, 은색이 어울림",
+          "label": "쿨"
+        },
+        "neutral": {
+          "hint": "섞여 있거나 판단하기 어려움",
+          "label": "뉴트럴"
+        },
+        "question": "자연광에서 피부가 어떻게 보이나요?",
+        "warm": {
+          "hint": "황금빛이나 복숭앗빛, 금색이 어울림",
+          "label": "웜"
+        }
+      }
+    },
+    "remove": "삭제",
+    "runnerUp": "비슷한 유형: {season}",
+    "seasons": {
+      "bright-spring": {
+        "description": "선명하고 약간 따뜻함: 양귀비 빨강, 청록, 햇살 노랑.",
+        "name": "브라이트 스프링"
+      },
+      "bright-winter": {
+        "description": "선명하고 약간 시원함: 코발트, 푸크시아, 순백색.",
+        "name": "브라이트 윈터"
+      },
+      "deep-autumn": {
+        "description": "어둡고 따뜻함: 초콜릿, 다크 올리브, 벽돌색.",
+        "name": "딥 오텀"
+      },
+      "deep-winter": {
+        "description": "어둡고 약간 시원함: 검정, 버건디, 솔잎 초록.",
+        "name": "딥 윈터"
+      },
+      "light-spring": {
+        "description": "밝고 따뜻하고 산뜻함: 복숭아색, 크림색, 연한 아쿠아.",
+        "name": "라이트 스프링"
+      },
+      "light-summer": {
+        "description": "밝고 시원하고 부드러움: 파우더 블루, 연분홍, 라벤더.",
+        "name": "라이트 서머"
+      },
+      "soft-autumn": {
+        "description": "탁하고 약간 따뜻함: 카멜, 이끼색, 연한 테라코타.",
+        "name": "소프트 오텀"
+      },
+      "soft-summer": {
+        "description": "탁하고 약간 시원함: 회청색, 모브, 세이지.",
+        "name": "소프트 서머"
+      },
+      "true-autumn": {
+        "description": "따뜻하고 흙빛: 러스트, 올리브, 머스터드.",
+        "name": "트루 오텀"
+      },
+      "true-spring": {
+        "description": "따뜻하고 맑음: 코랄, 황금 노랑, 잎사귀 초록.",
+        "name": "트루 스프링"
+      },
+      "true-summer": {
+        "description": "시원하고 차분함: 더스티 블루, 장미색, 자두색.",
+        "name": "트루 서머"
+      },
+      "true-winter": {
+        "description": "시원하고 강렬함: 검정, 흰색, 로열 블루.",
+        "name": "트루 윈터"
+      }
+    },
+    "showSeason": "내 팔레트 보기",
+    "title": "내 색상"
+  },
+  "mirror": {
+    "ask": "내 코디 확인",
+    "choosePhoto": "사진 선택 또는 촬영",
+    "description": "코디를 입은 사진을 올려 주세요. 잘 어울리는 점, 바꿀 점, 내 옷장에서 바꿔 입을 옷을 알려 드려요.",
+    "empty": "결과가 여기에 표시됩니다.",
+    "findings": {
+      "busyPatterns": {
+        "body": "여러 무늬가 동시에 눈길을 끌어요. 하나만 남기고 나머지는 무지로 고르세요.",
+        "title": "무늬가 서로 부딪힘"
+      },
+      "calmColors": {
+        "body": "강한 색이 많아야 하나라서 서로 경쟁하지 않아요.",
+        "title": "차분한 색"
+      },
+      "evenFormality": {
+        "body": "모든 옷의 격식이 비슷해서 잘 어우러져요.",
+        "title": "격식 수준이 고름"
+      },
+      "fitsOccasion": {
+        "body": "격식 수준이 가려는 곳에 어울려요.",
+        "title": "상황에 맞음"
+      },
+      "inPalette": {
+        "body": "얼굴 가까이의 색이 내 팔레트에 있어요.",
+        "title": "잘 어울리는 색"
+      },
+      "looseAllOver": {
+        "body": "넉넉한 옷 두 벌이 형태를 가려요. 위나 아래를 더 슬림하게 입어 보세요.",
+        "title": "위아래 모두 헐렁함"
+      },
+      "manyColors": {
+        "body": "강한 색이 세 가지를 넘으면 복잡해 보여요. 하나를 기본색으로 바꿔 보세요.",
+        "title": "색이 많음"
+      },
+      "mixedFormality": {
+        "body": "이 두 옷은 격식 차이가 커요.",
+        "title": "격식과 캐주얼이 섞임"
+      },
+      "offPalette": {
+        "body": "얼굴 가까이의 색이 내 팔레트에서 피하는 색이에요.",
+        "title": "상의가 가장 어울리는 색이 아님"
+      },
+      "onePattern": {
+        "body": "무늬 하나가 코디의 중심이 돼요.",
+        "title": "무늬 하나가 돋보임"
+      },
+      "tooCasual": {
+        "body": "보통 이 상황에 필요한 것보다 격식이 낮아요.",
+        "title": "상황에 비해 너무 캐주얼함"
+      },
+      "tooFormal": {
+        "body": "보통 이 상황에 필요한 것보다 격식이 높아요.",
+        "title": "상황에 비해 너무 격식 있음"
+      }
+    },
+    "garment": "{type} ({color})",
+    "improve": "바꿔 볼 점",
+    "looking": "살펴보는 중...",
+    "nothingToChange": "바꿀 것이 없어요. 그대로 입으세요!",
+    "occasion": "어디에 가나요? (선택)",
+    "patience": "사진을 읽고 있어요. 로컬 AI 모델은 1분 정도 걸릴 수 있어요.",
+    "seen": "확인한 옷",
+    "swaps": "내 옷 중 이걸 입어 보세요",
+    "title": "나 어때 보여?",
+    "works": "잘 어울리는 점"
+  },
+  "photoPrivacy": "사진은 AI가 한 번만 읽고 저장하지 않습니다.",
+  "review": {
+    "add": "추가하면 좋은 것",
+    "description": "부족한 것과 더 이상 입지 않는 것을 내 옷을 바탕으로 알려 드려요.",
+    "gaps": {
+      "missing": "아직 없는 종류: {regions}.",
+      "noOuterLayer": "재킷이나 코트가 없어요.",
+      "noWinterLayer": "겨울용 재킷이나 코트가 없어요.",
+      "occasion": "{occasion}: 알맞은 옷이 없는 종류 - {regions}.",
+      "onlyOne": "선택지가 하나뿐인 종류: {regions}.",
+      "season": "{season}: 알맞은 옷이 없는 종류 - {regions}."
+    },
+    "loadError": "점검 결과를 불러오지 못했습니다.",
+    "missingColors": "어울리지만 아직 없는 색:",
+    "noGaps": "부족한 것이 없어요. 일상 상황과 모든 계절에 입을 옷이 있어요.",
+    "nothingToRetire": "눈에 띄는 것이 없어요. 가진 옷을 잘 입고 있어요.",
+    "regions": {
+      "feet": "신발",
+      "lower": "하의",
+      "upper": "상의"
+    },
+    "retire": "정리해도 좋은 것",
+    "retireGroups": {
+      "dormant": "{count, plural, other {1년 넘게 입지 않은 옷 #개}}",
+      "lookalikes": "{count, plural, other {거의 똑같아 보이는 옷 #개}}",
+      "neverWorn": "{count, plural, other {추가한 지 3개월이 넘었지만 한 번도 입지 않은 옷 #개}}"
+    },
+    "severity": {
+      "high": "중요",
+      "low": "있으면 좋음",
+      "medium": "유용"
+    },
+    "title": "옷장 점검",
+    "tooFew": "점검하려면 옷을 5개 이상 추가하세요."
+  },
+  "subtitle": "코디를 확인하고, 어울리는 색을 찾고, 옷장에 부족한 것을 알아보세요",
+  "tabs": {
+    "colors": "내 색상",
+    "mirror": "코디 거울",
+    "review": "옷장 점검"
+  },
+  "title": "스타일"
+}

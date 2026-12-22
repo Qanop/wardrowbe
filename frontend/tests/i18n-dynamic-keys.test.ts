@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { OCCASION_VALUES } from '@/lib/generated/garment-vocabulary';
 import { CLOTHING_COLORS, CLOTHING_SUBTYPES, CLOTHING_TYPES, OUTFIT_STATUSES } from '@/lib/types';
+import { COLOR_TRAITS } from '@/lib/hooks/use-style';
 import { SUPPORTED_LOCALES } from '@/lib/i18n/locales';
 
 // scripts/i18n-keys.mjs resolves t('literal') call sites, but several components build the key at
@@ -48,6 +49,23 @@ const SIZE_FIELDS = ['shirt_size', 'pants_size', 'dress_size', 'shoe_size'] as c
 const STYLE_VALUES = ['bold', 'casual', 'formal', 'minimalist', 'sporty'] as const;
 const WEATHER_CONDITIONS = ['clear', 'cloudy', 'rain', 'snow'] as const;
 
+// The style codes come from the backend, so they are read from its source rather than repeated.
+const BACKEND = resolve(__dirname, '..', '..', 'backend', 'app');
+const codesIn = (file: string, pattern: RegExp) => {
+  const codes = Array.from(readFileSync(join(BACKEND, 'services', file), 'utf8').matchAll(pattern), (m) => m[1]);
+  return Array.from(new Set(codes));
+};
+const COLOR_SEASONS = Object.keys(
+  JSON.parse(readFileSync(join(BACKEND, 'data', 'color_seasons.json'), 'utf8')).seasons,
+);
+const MIRROR_FINDINGS = [
+  ...codesIn('outfit_mirror.py', /Finding\(\s*"(\w+)"/g),
+  'tooCasual',
+  'tooFormal',
+];
+const WARDROBE_GAPS = codesIn('wardrobe_review.py', /Gap\(\s*"(\w+)"/g);
+const RETIRE_GROUPS = codesIn('wardrobe_review.py', /_group\(\s*"(\w+)"/g);
+
 const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['constants.types', CLOTHING_TYPES.map((t) => t.value)],
   ['constants.colors', CLOTHING_COLORS.map((c) => c.value)],
@@ -61,9 +79,28 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['wardrobe.sort', WARDROBE_SORTS],
   ['settings.body.fields', BODY_FIELDS],
   ['settings.body.sizePlaceholders', SIZE_FIELDS],
+  ['style.colors.seasons', COLOR_SEASONS.flatMap((s) => [`${s}.name`, `${s}.description`])],
+  [
+    'style.colors.quiz',
+    Object.entries(COLOR_TRAITS).flatMap(([trait, options]) => [
+      `${trait}.question`,
+      ...options.flatMap((o) => [`${trait}.${o}.label`, `${trait}.${o}.hint`]),
+    ]),
+  ],
+  ['style.mirror.findings', MIRROR_FINDINGS.flatMap((f) => [`${f}.title`, `${f}.body`])],
+  ['style.review.gaps', WARDROBE_GAPS],
+  ['style.review.retireGroups', RETIRE_GROUPS],
+  ['style.review.regions', ['upper', 'lower', 'feet']],
+  ['style.review.severity', ['high', 'medium', 'low']],
 ];
 
 describe('runtime-built translation keys', () => {
+  it('reads the style codes out of the backend source', () => {
+    expect(MIRROR_FINDINGS).toHaveLength(12);
+    expect(WARDROBE_GAPS).toHaveLength(6);
+    expect(RETIRE_GROUPS).toHaveLength(3);
+  });
+
   for (const [namespace, values] of DYNAMIC_KEYS) {
     it(`${namespace} covers all ${values.length} values`, () => {
       const missing = values.filter((v) => en[`${namespace}.${v}`] === undefined);

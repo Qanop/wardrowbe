@@ -5,12 +5,11 @@ turning an answer into a short list of sane boxes: inside the photo, not tiny, n
 top of each other. Nothing here touches the network or the database.
 """
 
-import json
 import logging
-import re
 from dataclasses import dataclass, field
 
 from app.utils.garment_vocabulary import TYPES, normalize_color
+from app.utils.llm_json import json_values
 
 logger = logging.getLogger(__name__)
 
@@ -26,7 +25,6 @@ PERCENT_LIMIT = 150.0
 BOX_2D_SCALE = 1000.0
 
 _VALID_TYPES = frozenset(TYPES)
-_JSON_OPENER = re.compile(r"[\[{]")
 
 DETECTION_EXAMPLE = {
     "garments": [
@@ -51,25 +49,6 @@ class DetectedGarment:
     height: float = 0.0
 
 
-def _json_values(text: str) -> list[object]:
-    try:
-        return [json.loads(text.strip())]
-    except json.JSONDecodeError:
-        pass
-
-    decoder = json.JSONDecoder()
-    values: list[object] = []
-    position = 0
-    while match := _JSON_OPENER.search(text, position):
-        try:
-            value, position = decoder.raw_decode(text, match.start())
-        except json.JSONDecodeError:
-            position = match.start() + 1
-            continue
-        values.append(value)
-    return values
-
-
 def _garment_entries(value: object) -> list | None:
     if isinstance(value, dict) and isinstance(value.get("garments"), list):
         return value["garments"]
@@ -82,7 +61,7 @@ def _extract_entries(text: str) -> list | None:
     """The last non-empty answer in the reply, else an empty one; echoed examples never count."""
     answers = [
         entries
-        for value in _json_values(text)
+        for value in json_values(text)
         if value != DETECTION_EXAMPLE and (entries := _garment_entries(value)) is not None
     ]
     non_empty = [entries for entries in answers if entries]

@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Iterable
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -114,6 +115,29 @@ class PreferenceService:
                 update_data["color_favorites"] = stripped
 
         return update_data
+
+    async def set_color_profile(
+        self, user_id: uuid.UUID, profile: dict[str, str] | None
+    ) -> UserPreference:
+        preferences = await self.get_or_create_preferences(user_id)
+        preferences.color_profile = profile
+        await self.db.commit()
+        await self.db.refresh(preferences)
+        return preferences
+
+    async def add_season_colors(
+        self, user_id: uuid.UUID, best: Iterable[str], avoid: Iterable[str]
+    ) -> UserPreference:
+        """Add a season's colours to the saved ones. A colour the user already placed stays put."""
+        preferences = await self.get_or_create_preferences(user_id)
+        favorites = list(preferences.color_favorites or [])
+        avoided = list(preferences.color_avoid or [])
+        placed = {*favorites, *avoided}
+        preferences.color_favorites = favorites + [c for c in best if c not in placed]
+        preferences.color_avoid = avoided + [c for c in avoid if c not in placed]
+        await self.db.commit()
+        await self.db.refresh(preferences)
+        return preferences
 
     async def reset_preferences(self, user_id: uuid.UUID) -> UserPreference:
         preferences = await self.get_preferences(user_id)

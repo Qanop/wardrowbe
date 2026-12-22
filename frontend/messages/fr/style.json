@@ -1,0 +1,224 @@
+{
+  "colors": {
+    "applied": "Ajouté à vos préférences de couleurs.",
+    "apply": "Utiliser dans les suggestions",
+    "applyHint": "Les ajoute à vos couleurs favorites et à éviter. Celles que vous avez déjà choisies ne changent pas.",
+    "avoid": "Couleurs à éviter",
+    "avoidItems": "{count, plural, one {# pièce hors de votre palette} other {# pièces hors de votre palette}}",
+    "avoidItemsHint": "Vous pouvez quand même les porter. Loin du visage, la couleur compte moins.",
+    "best": "Vos meilleures couleurs",
+    "bestItems": "{count, plural, one {# pièce dans vos meilleures couleurs} other {# pièces dans vos meilleures couleurs}}",
+    "description": "Trois questions donnent une palette qui montre lesquels de vos vêtements vous vont le mieux.",
+    "edit": "Modifier les réponses",
+    "loadError": "Vos couleurs n'ont pas pu être chargées.",
+    "quiz": {
+      "clarity": {
+        "bright": {
+          "hint": "Contraste net et fort",
+          "label": "Vif"
+        },
+        "medium": {
+          "hint": "Un peu de contraste",
+          "label": "Moyen"
+        },
+        "question": "Quel est le contraste entre cheveux, peau et yeux ?",
+        "soft": {
+          "hint": "Ils se fondent ensemble",
+          "label": "Doux"
+        }
+      },
+      "depth": {
+        "deep": {
+          "hint": "Brun foncé à noir",
+          "label": "Foncés"
+        },
+        "light": {
+          "hint": "Cheveux blonds, yeux clairs",
+          "label": "Clairs"
+        },
+        "medium": {
+          "hint": "Brun clair à moyen",
+          "label": "Moyens"
+        },
+        "question": "Vos cheveux et vos yeux sont-ils foncés ?"
+      },
+      "undertone": {
+        "cool": {
+          "hint": "Rosée ou bleutée, l'argent vous va",
+          "label": "Froide"
+        },
+        "neutral": {
+          "hint": "Un mélange, ou difficile à dire",
+          "label": "Neutre"
+        },
+        "question": "Comment est votre peau à la lumière du jour ?",
+        "warm": {
+          "hint": "Dorée ou pêche, l'or vous va",
+          "label": "Chaude"
+        }
+      }
+    },
+    "remove": "Supprimer",
+    "runnerUp": "Proche aussi : {season}",
+    "seasons": {
+      "bright-spring": {
+        "description": "Vif et légèrement chaud : coquelicot, turquoise, jaune soleil.",
+        "name": "Printemps vif"
+      },
+      "bright-winter": {
+        "description": "Vif et légèrement froid : cobalt, fuchsia, blanc pur.",
+        "name": "Hiver vif"
+      },
+      "deep-autumn": {
+        "description": "Foncé et chaud : chocolat, olive foncé, brique.",
+        "name": "Automne profond"
+      },
+      "deep-winter": {
+        "description": "Foncé et légèrement froid : noir, bordeaux, vert sapin.",
+        "name": "Hiver profond"
+      },
+      "light-spring": {
+        "description": "Clair, chaud et frais : pêche, crème, aqua clair.",
+        "name": "Printemps clair"
+      },
+      "light-summer": {
+        "description": "Clair, froid et délicat : bleu poudré, rose tendre, lavande.",
+        "name": "Été clair"
+      },
+      "soft-autumn": {
+        "description": "Atténué et légèrement chaud : camel, mousse, terre cuite douce.",
+        "name": "Automne doux"
+      },
+      "soft-summer": {
+        "description": "Atténué et légèrement froid : bleu gris, mauve, sauge.",
+        "name": "Été doux"
+      },
+      "true-autumn": {
+        "description": "Chaud et terreux : rouille, olive, moutarde.",
+        "name": "Automne pur"
+      },
+      "true-spring": {
+        "description": "Chaud et net : corail, jaune doré, vert feuille.",
+        "name": "Printemps pur"
+      },
+      "true-summer": {
+        "description": "Froid et calme : bleu cendré, rose, prune.",
+        "name": "Été pur"
+      },
+      "true-winter": {
+        "description": "Froid et fort : noir, blanc, bleu roi.",
+        "name": "Hiver pur"
+      }
+    },
+    "showSeason": "Voir ma palette",
+    "title": "Mes couleurs"
+  },
+  "mirror": {
+    "ask": "Vérifier ma tenue",
+    "choosePhoto": "Choisir ou prendre une photo",
+    "description": "Envoyez une photo de vous dans une tenue. Vous verrez ce qui fonctionne, ce qui peut changer et des échanges tirés de votre garde-robe.",
+    "empty": "Votre résultat s'affichera ici.",
+    "findings": {
+      "busyPatterns": {
+        "body": "Plusieurs motifs attirent l'œil à la fois. Gardez-en un et choisissez le reste uni.",
+        "title": "Les motifs se concurrencent"
+      },
+      "calmColors": {
+        "body": "Il y a au plus une couleur forte, rien ne se dispute l'attention.",
+        "title": "Couleurs calmes"
+      },
+      "evenFormality": {
+        "body": "Les pièces sont aussi habillées les unes que les autres, l'ensemble est cohérent.",
+        "title": "Tout est au même niveau"
+      },
+      "fitsOccasion": {
+        "body": "Le niveau d'élégance convient à l'endroit où vous allez.",
+        "title": "Adapté à l'occasion"
+      },
+      "inPalette": {
+        "body": "La couleur près du visage fait partie de votre palette.",
+        "title": "Une couleur qui vous va"
+      },
+      "looseAllOver": {
+        "body": "Deux pièces larges cachent la silhouette. Essayez un haut ou un bas plus ajusté.",
+        "title": "Ample en haut et en bas"
+      },
+      "manyColors": {
+        "body": "Plus de trois couleurs fortes, c'est chargé. Remplacez-en une par un neutre.",
+        "title": "Beaucoup de couleurs"
+      },
+      "mixedFormality": {
+        "body": "Ces deux pièces sont très éloignées en élégance.",
+        "title": "Habillé et décontracté mélangés"
+      },
+      "offPalette": {
+        "body": "La couleur près du visage fait partie de celles que votre palette évite.",
+        "title": "Pas votre meilleure couleur en haut"
+      },
+      "onePattern": {
+        "body": "Un seul motif donne un point central à la tenue.",
+        "title": "Un motif ressort"
+      },
+      "tooCasual": {
+        "body": "C'est moins habillé que ce que l'occasion demande d'habitude.",
+        "title": "Trop décontracté pour l'occasion"
+      },
+      "tooFormal": {
+        "body": "C'est plus habillé que ce que l'occasion demande d'habitude.",
+        "title": "Trop formel pour l'occasion"
+      }
+    },
+    "garment": "{type} ({color})",
+    "improve": "Ce que vous pourriez changer",
+    "looking": "Analyse...",
+    "nothingToChange": "Rien à changer. Portez-la !",
+    "occasion": "Où allez-vous ? (facultatif)",
+    "patience": "Lecture de votre photo. Un modèle d'IA local peut prendre une minute.",
+    "seen": "Ce que nous avons vu",
+    "swaps": "Essayez plutôt une de vos pièces",
+    "title": "De quoi ai-je l'air ?",
+    "works": "Ce qui fonctionne"
+  },
+  "photoPrivacy": "Votre photo est lue une seule fois par l'IA et n'est pas enregistrée.",
+  "review": {
+    "add": "À ajouter",
+    "description": "Ce qui manque et ce que vous ne portez plus, calculé à partir de vos propres pièces.",
+    "gaps": {
+      "missing": "Il vous manque encore : {regions}.",
+      "noOuterLayer": "Vous n'avez ni veste ni manteau.",
+      "noWinterLayer": "Aucune de vos vestes ni aucun de vos manteaux n'est prévu pour l'hiver.",
+      "occasion": "{occasion} : rien d'adapté parmi vos {regions}.",
+      "onlyOne": "Une seule option pour : {regions}.",
+      "season": "{season} : rien d'adapté parmi vos {regions}."
+    },
+    "loadError": "Le bilan n'a pas pu être chargé.",
+    "missingColors": "Vos meilleures couleurs que vous n'avez pas encore :",
+    "noGaps": "Aucun manque. Votre garde-robe couvre les occasions courantes et toutes les saisons.",
+    "nothingToRetire": "Rien à signaler. Vous portez ce que vous avez.",
+    "regions": {
+      "feet": "chaussures",
+      "lower": "bas",
+      "upper": "hauts"
+    },
+    "retire": "À laisser partir",
+    "retireGroups": {
+      "dormant": "{count, plural, one {# pièce non portée depuis plus d'un an} other {# pièces non portées depuis plus d'un an}}",
+      "lookalikes": "{count, plural, one {# pièce presque identique} other {# pièces presque identiques}}",
+      "neverWorn": "{count, plural, one {# pièce ajoutée il y a plus de 3 mois et jamais portée} other {# pièces ajoutées il y a plus de 3 mois et jamais portées}}"
+    },
+    "severity": {
+      "high": "Important",
+      "low": "En bonus",
+      "medium": "Utile"
+    },
+    "title": "Bilan de la garde-robe",
+    "tooFew": "Ajoutez au moins 5 pièces pour obtenir un bilan."
+  },
+  "subtitle": "Vérifiez une tenue, trouvez vos couleurs et voyez ce qui manque à votre garde-robe",
+  "tabs": {
+    "colors": "Mes couleurs",
+    "mirror": "Miroir",
+    "review": "Bilan"
+  },
+  "title": "Style"
+}

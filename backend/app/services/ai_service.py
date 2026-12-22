@@ -6,7 +6,7 @@ import logging
 import math
 import re
 from pathlib import Path
-from typing import Literal
+from typing import BinaryIO, Literal
 from urllib.parse import urlsplit
 
 import httpx
@@ -338,7 +338,7 @@ class AIService:
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
-    def _preprocess_image(self, image_path: str | Path) -> str:
+    def _preprocess_image(self, image_path: str | Path | BinaryIO) -> str:
         """
         Preprocess image for AI analysis.
         Returns base64-encoded JPEG string.
@@ -695,6 +695,29 @@ class AIService:
         if content is None:
             raise error or AIUnusableResponseError("AI returned nothing usable")
         return parse_detection(content)
+
+    async def read_photo(self, image: bytes, system_prompt: str, task_name: str) -> str:
+        """The vision model's raw reply about a photo that is never written to disk.
+
+        Raises when no endpoint gave an answer.
+        """
+        image_base64 = await asyncio.to_thread(self._preprocess_image, io.BytesIO(image))
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {
+                "role": "user",
+                "content": [
+                    {
+                        "type": "image_url",
+                        "image_url": {"url": f"data:image/jpeg;base64,{image_base64}"},
+                    },
+                ],
+            },
+        ]
+        content, error, _ = await self._call_with_fallback(messages, task_name)
+        if content is None:
+            raise error or AIUnusableResponseError("AI returned nothing usable")
+        return content
 
     async def check_health(self) -> dict:
         """Check health of all configured AI endpoints."""
