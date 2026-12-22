@@ -119,8 +119,9 @@ describe('usePendingOutfits', () => {
   it('asks only for unworn suggestions, never studio outfits', async () => {
     renderHook(() => usePendingOutfits(2), { wrapper })
 
-    await waitFor(() => expect(api.get).toHaveBeenCalled())
-    const params = vi.mocked(api.get).mock.lastCall?.[1]?.params as Record<string, string>
+    const listCall = () => vi.mocked(api.get).mock.calls.find(([path]) => path === '/outfits')
+    await waitFor(() => expect(listCall()).toBeDefined())
+    const params = listCall()?.[1]?.params as Record<string, string>
     expect(params.status).toBe('pending')
     expect(params.worn).toBe('false')
     expect(params.source.split(',').sort()).toEqual(['external', 'on_demand', 'pairing', 'scheduled'])

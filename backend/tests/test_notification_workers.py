@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.models.item import ClothingItem
 from app.models.notification import Notification, NotificationSettings, NotificationStatus
-from app.models.outfit import Outfit, OutfitSource, OutfitStatus
+from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
 from app.models.schedule import Schedule
 from app.models.user import User
 from app.services.notification_providers import EXPO_PUSH_URL
@@ -310,6 +310,38 @@ class TestProcessScheduledNotification:
             .all()
         )
         assert (row.channel, row.status) == ("ntfy", NotificationStatus.sent)
+
+    @pytest.mark.asyncio
+    async def test_sends_the_outfit_planned_for_the_day(
+        self, db_session: AsyncSession, schedule_user: User, ntfy_channel
+    ):
+        schedule = _make_due_schedule(schedule_user)
+        item = ClothingItem(user_id=schedule_user.id, type="shirt", image_path="test/plan.jpg")
+        db_session.add_all([schedule, item])
+        await db_session.flush()
+        now = datetime.now(UTC)
+        outfit = Outfit(
+            user_id=schedule_user.id,
+            occasion="casual",
+            scheduled_for=now.date(),
+            created_at=now - timedelta(days=2),
+            status=OutfitStatus.pending,
+            source=OutfitSource.on_demand,
+            items=[OutfitItem(item_id=item.id, position=0)],
+        )
+        db_session.add(outfit)
+        await db_session.commit()
+
+        with (
+            patch("app.workers.notifications.get_db_session", return_value=db_session),
+            patch.object(db_session, "close", new_callable=AsyncMock),
+            patch("app.workers.notifications.RecommendationService") as recommendations,
+            patch.object(httpx.AsyncClient, "post", _fake_post()),
+        ):
+            result = await process_scheduled_notification({"job_try": 1}, str(schedule.id))
+
+        assert result == {"status": "sent", "outfit_id": str(outfit.id)}
+        recommendations.assert_not_called()
 
     @pytest.mark.asyncio
     async def test_bad_stored_timezone_targets_utc_today(

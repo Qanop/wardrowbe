@@ -10,7 +10,8 @@ import { api } from '@/lib/api';
 import { BulkBatchResponse, drainCursor } from '@/lib/bulk-batches';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
 import type { FamilyRating, Outfit, OutfitStatus } from '@/lib/types';
-import { formatDateKey } from '@/lib/utils';
+import { addDays, formatDateKey } from '@/lib/utils';
+import { useUserToday } from '@/lib/hooks/use-user';
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from '@/lib/pagination';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { invalidateEveryItemWearCache, invalidateOutfitCaches } from '@/lib/hooks/cache-invalidation';
@@ -197,6 +198,29 @@ export function useRejectOutfit() {
   });
 }
 
+export function usePlanDay() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (plan: { date: string; occasion?: string; replaces?: string }) =>
+      api.post<Outfit>('/outfits/plan-day', plan),
+    onSettled: (_data, _error, { replaces }) => invalidateOutfitCaches(queryClient, replaces),
+  });
+}
+
+export function useSkipOutfits() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (outfitIds: string[]) =>
+      Promise.all(outfitIds.map((id) => api.post<Outfit>(`/outfits/${id}/skip`))),
+    onSettled: () => {
+      invalidateOutfitCaches(queryClient);
+      queryClient.invalidateQueries({ queryKey: queryKeys.everyOutfit });
+    },
+  });
+}
+
 export function useSubmitFeedback() {
   const queryClient = useQueryClient();
 
@@ -317,6 +341,8 @@ export function useCalendarOutfits(year: number, month: number, filters: OutfitF
 export function usePendingOutfits(limit = 3) {
   const { status } = useSession();
   useSetTokenIfAvailable();
+  // A week planned ahead would crowd out what needs an answer now.
+  const dateTo = addDays(useUserToday()(), 1);
 
   const params: Record<string, string> = {
     page: '1',
@@ -324,10 +350,11 @@ export function usePendingOutfits(limit = 3) {
     status: 'pending',
     source: SUGGESTION_SOURCES.join(','),
     worn: 'false',
+    date_to: dateTo,
   };
 
   return useQuery({
-    queryKey: queryKeys.pendingOutfits.list(limit),
+    queryKey: queryKeys.pendingOutfits.list(limit, dateTo),
     queryFn: () => api.get<OutfitListResponse>('/outfits', { params }),
     enabled: status !== 'loading',
   });

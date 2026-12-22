@@ -117,6 +117,7 @@
   "PAIRING_NOT_FOUND": "Pairing not found",
   "PAIRING_PARTNER_REQUIRED": "A pairing needs at least one more item besides the source item.",
   "PATCH_EMPTY": "There is nothing to update.",
+  "PLAN_DATE_OUT_OF_RANGE": "You can plan outfits for today and up to 15 days ahead.",
   "PROXY_EMAIL_INVALID": "The auth proxy sent a Remote-Email that is not a valid email address.",
   "PROXY_HEADERS_MISSING": "The auth proxy must send the Remote-User and Remote-Email headers.",
   "PROXY_HEADER_REPEATED": "The auth proxy sent the {header} header more than once.",

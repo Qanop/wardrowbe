@@ -309,6 +309,15 @@ export interface WeatherData {
 // /weather/current serves the same snapshot outfits store, minus the wearing-window range.
 export type CurrentWeather = Omit<WeatherData, 'window_min' | 'window_max'>;
 
+export interface ForecastDay {
+  date: string;
+  temp_min: number;
+  temp_max: number;
+  precipitation_chance: number;
+  condition: string;
+  condition_code: number;
+}
+
 export interface WoreInsteadItem {
   id: string;
   type: string;

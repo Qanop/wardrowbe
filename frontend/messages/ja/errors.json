@@ -117,6 +117,7 @@
   "PAIRING_NOT_FOUND": "ペアリングが見つかりません",
   "PAIRING_PARTNER_REQUIRED": "ペアリングには、元のアイテムのほかに少なくとも1つのアイテムが必要です。",
   "PATCH_EMPTY": "更新する内容がありません。",
+  "PLAN_DATE_OUT_OF_RANGE": "コーデは今日から15日先まで計画できます。",
   "PROXY_EMAIL_INVALID": "認証プロキシが送った Remote-Email は有効なメールアドレスではありません。",
   "PROXY_HEADERS_MISSING": "認証プロキシは Remote-User と Remote-Email ヘッダーを送る必要があります。",
   "PROXY_HEADER_REPEATED": "認証プロキシが {header} ヘッダーを複数回送信しました。",

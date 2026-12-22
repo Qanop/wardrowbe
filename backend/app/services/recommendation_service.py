@@ -79,11 +79,14 @@ logger = logging.getLogger(__name__)
 CACHED_SUGGESTION_TEMP_TOLERANCE = 3.0
 INCOMPLETE_OUTFIT_ERROR = "AI suggested an outfit that cannot be completed from your wardrobe"
 
+# One example per highlight: with an open list a small model kept adding highlights until it
+# ran out of tokens, minutes later.
 SINGLE_OUTFIT_FORMAT = (
     "Respond with valid JSON:\n"
     '{"items": [item numbers], "headline": "Short catchy outfit title (max 5 words)", '
-    '"highlights": ["One short sentence each — vary your reasoning across color, texture, '
-    'proportion, occasion, weather, or time of day"], '
+    '"highlights": ["One short sentence on color or texture", '
+    '"One short sentence on proportion or occasion", '
+    '"One short sentence on the weather or time of day"], '
     '"styling_tip": "One specific, actionable styling detail — do not suggest rolling up '
     'sleeves every time, vary your advice"}'
 )
@@ -263,8 +266,7 @@ class RecommendationService:
         )
         return {row[0]: row[1] for row in result.all()}
 
-    async def _get_today_rejected_item_ids(self, user: User, occasion: str) -> set[UUID]:
-        user_today = get_user_today(user)
+    async def _get_rejected_item_ids(self, user: User, occasion: str, day: date) -> set[UUID]:
         result = await self.db.execute(
             select(OutfitItem.item_id)
             .join(Outfit, OutfitItem.outfit_id == Outfit.id)
@@ -272,7 +274,7 @@ class RecommendationService:
                 and_(
                     Outfit.user_id == user.id,
                     Outfit.status == OutfitStatus.rejected,
-                    Outfit.scheduled_for == user_today,
+                    Outfit.scheduled_for == day,
                     Outfit.occasion == occasion,
                 )
             )
@@ -782,6 +784,40 @@ class RecommendationService:
         logger.info(f"Created outfit {outfit.id} with {len(valid_ids)} items")
         return outfit
 
+    async def _coordinates(self, user: User) -> tuple[float, float]:
+        lat = float(user.location_lat) if user.location_lat is not None else None
+        lon = float(user.location_lon) if user.location_lon is not None else None
+
+        if (lat is None and lon is None) and user.location_name:
+            try:
+                geocoded = await self.weather_service.geocode_location_name(user.location_name)
+            except GeocodingServiceError as e:
+                logger.error(f"Geocoding failed for outfit generation: {e}")
+                raise CodedValueError(
+                    "Could not resolve location. Please update your location in settings.",
+                    code="LOCATION_UNRESOLVED",
+                ) from e
+            if geocoded:
+                lat, lon, _ = geocoded
+
+        if lat is None or lon is None:
+            raise CodedValueError(
+                "User location not set. Please set location in settings.",
+                code="LOCATION_NOT_SET",
+            )
+        return lat, lon
+
+    async def forecast_for(self, user: User, day: date) -> WeatherData:
+        lat, lon = await self._coordinates(user)
+        try:
+            return await self.weather_service.get_weather_for_day(lat, lon, day)
+        except WeatherServiceError as e:
+            logger.error(f"Weather forecast failed: {e}")
+            raise CodedValueError(
+                "Could not fetch weather data. Please try again or provide weather manually.",
+                code="WEATHER_UNAVAILABLE",
+            ) from e
+
     async def generate_recommendations(
         self,
         user: User,
@@ -808,8 +844,10 @@ class RecommendationService:
         # Determine cache eligibility before auto-merge
         use_cache = not exclude_items and not single_outfit and not note
 
-        # Auto-exclude today's rejected items for this occasion
-        rejected_ids = await self._get_today_rejected_item_ids(user, occasion)
+        # Auto-exclude the day's rejected items for this occasion
+        rejected_ids = await self._get_rejected_item_ids(
+            user, occasion, scheduled_date or get_user_today(user)
+        )
         if rejected_ids:
             exclude_items = list(set(exclude_items) | rejected_ids)
             logger.info(f"Auto-excluding {len(rejected_ids)} rejected items for user {user.id}")
@@ -817,26 +855,7 @@ class RecommendationService:
         if weather_override:
             weather = weather_override
         else:
-            lat = float(user.location_lat) if user.location_lat is not None else None
-            lon = float(user.location_lon) if user.location_lon is not None else None
-
-            if (lat is None and lon is None) and user.location_name:
-                try:
-                    geocoded = await self.weather_service.geocode_location_name(user.location_name)
-                except GeocodingServiceError as e:
-                    logger.error(f"Geocoding failed for outfit generation: {e}")
-                    raise CodedValueError(
-                        "Could not resolve location. Please update your location in settings.",
-                        code="LOCATION_UNRESOLVED",
-                    ) from e
-                if geocoded:
-                    lat, lon, _ = geocoded
-
-            if lat is None or lon is None:
-                raise CodedValueError(
-                    "User location not set. Please set location in settings.",
-                    code="LOCATION_NOT_SET",
-                )
+            lat, lon = await self._coordinates(user)
             try:
                 weather = await self.weather_service.get_current_weather(lat, lon)
             except WeatherServiceError as e:

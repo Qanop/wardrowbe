@@ -26,6 +26,7 @@ export const queryKeys = {
   userProfile: ['user-profile'] as const,
   features: ['features'] as const,
   weather: ['weather'] as const,
+  forecast: (days: number) => ['forecast', days] as const,
   preferences: ['preferences'] as const,
   family: ['family'] as const,
 
@@ -67,7 +68,7 @@ export const queryKeys = {
   },
   pendingOutfits: {
     all: PENDING_OUTFITS,
-    list: (limit: number) => [...PENDING_OUTFITS, limit] as const,
+    list: (limit: number, dateTo: string) => [...PENDING_OUTFITS, limit, dateTo] as const,
   },
   familyOutfits: {
     all: FAMILY_OUTFITS,

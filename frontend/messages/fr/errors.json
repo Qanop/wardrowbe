@@ -117,6 +117,7 @@
   "PAIRING_NOT_FOUND": "Combinaison introuvable",
   "PAIRING_PARTNER_REQUIRED": "Une combinaison nécessite au moins un autre article en plus de l'article d'origine.",
   "PATCH_EMPTY": "Il n'y a rien à mettre à jour.",
+  "PLAN_DATE_OUT_OF_RANGE": "Vous pouvez planifier des tenues pour aujourd’hui et jusqu’à 15 jours à l’avance.",
   "PROXY_EMAIL_INVALID": "Le proxy d'authentification a envoyé un Remote-Email qui n'est pas une adresse e-mail valide.",
   "PROXY_HEADERS_MISSING": "Le proxy d'authentification doit envoyer les en-têtes Remote-User et Remote-Email.",
   "PROXY_HEADER_REPEATED": "Le proxy d'authentification a envoyé l'en-tête {header} plusieurs fois.",

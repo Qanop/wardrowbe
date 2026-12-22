@@ -117,6 +117,7 @@
   "PAIRING_NOT_FOUND": "未找到该搭配",
   "PAIRING_PARTNER_REQUIRED": "搭配中除了源单品，至少还需要一件单品。",
   "PATCH_EMPTY": "没有需要更新的内容。",
+  "PLAN_DATE_OUT_OF_RANGE": "可以安排今天及未来 15 天内的穿搭。",
   "PROXY_EMAIL_INVALID": "认证代理发送的 Remote-Email 不是有效的邮箱地址。",
   "PROXY_HEADERS_MISSING": "认证代理必须发送 Remote-User 和 Remote-Email 请求头。",
   "PROXY_HEADER_REPEATED": "认证代理多次发送了 {header} 请求头。",

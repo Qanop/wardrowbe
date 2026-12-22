@@ -15,6 +15,7 @@ import {
   Users,
   Bell,
   HeartHandshake,
+  CalendarDays,
   Palette,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -31,6 +32,7 @@ export function Sidebar() {
     { name: t('dashboard'), href: '/dashboard', icon: Home },
     { name: t('wardrobe'), href: '/dashboard/wardrobe', icon: Shirt },
     { name: t('suggestOutfit'), href: '/dashboard/suggest', icon: Sparkles },
+    { name: t('plan'), href: '/dashboard/plan', icon: CalendarDays },
     { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
     { name: t('style'), href: '/dashboard/style', icon: Palette },
     { name: t('pairings'), href: '/dashboard/pairings', icon: Layers },

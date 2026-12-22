@@ -93,6 +93,12 @@ export function formatDateKey(date: Date): string {
   return `${date.getFullYear()}-${month}-${day}`;
 }
 
+export function addDays(dateKey: string, days: number): string {
+  const date = parseDateString(dateKey);
+  date.setDate(date.getDate() + days);
+  return formatDateKey(date);
+}
+
 // A bare YYYY-MM-DD goes through parseDateString because new Date() would read
 // it as UTC midnight and show the previous day west of UTC.
 function toDate(value: string | Date): Date {

@@ -1021,7 +1021,7 @@ class TestHotDayLegwear:
             ) as pop,
             patch("app.services.recommendation_service.push_suggestions", AsyncMock()) as push,
             patch.object(service, "_format_items_for_prompt", return_value=("", number_map)),
-            patch.object(service, "_get_today_rejected_item_ids", AsyncMock(return_value=rejected)),
+            patch.object(service, "_get_rejected_item_ids", AsyncMock(return_value=rejected)),
             patch.object(service, "get_candidate_items", extras_first),
         ):
             outfits = await service.generate_recommendations(

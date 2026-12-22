@@ -1,0 +1,18 @@
+{
+  "another": "Anderes Outfit",
+  "description": "Sieh dir das Wetter der Woche an und entscheide vorab, was du trägst. Ein Oberteil wird nicht zweimal pro Woche eingeplant, wenn du genug davon hast.",
+  "empty": "Kein Outfit geplant",
+  "forecastFailed": "Die Vorhersage konnte nicht geladen werden. Versuche es später noch einmal.",
+  "needsLocation": "Lege in den Einstellungen deinen Standort fest, damit die Outfits zur Vorhersage passen.",
+  "occasion": "Anlass für {day}",
+  "outfit": "Outfit für {day}",
+  "plan": "Outfit planen",
+  "planAll": "Leere Tage planen",
+  "planning": "Wird geplant ...",
+  "rain": "{percent} % Regenwahrscheinlichkeit",
+  "remove": "Entfernen",
+  "setLocation": "Einstellungen öffnen",
+  "stop": "Stopp",
+  "title": "Wochenplan",
+  "worn": "Getragen"
+}

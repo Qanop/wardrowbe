@@ -117,6 +117,7 @@
   "PAIRING_NOT_FOUND": "Abbinamento non trovato",
   "PAIRING_PARTNER_REQUIRED": "Un abbinamento richiede almeno un altro capo oltre a quello di partenza.",
   "PATCH_EMPTY": "Non c'è nulla da aggiornare.",
+  "PLAN_DATE_OUT_OF_RANGE": "Puoi pianificare gli outfit per oggi e fino a 15 giorni in anticipo.",
   "PROXY_EMAIL_INVALID": "Il proxy di autenticazione ha inviato un Remote-Email che non è un indirizzo e-mail valido.",
   "PROXY_HEADERS_MISSING": "Il proxy di autenticazione deve inviare gli header Remote-User e Remote-Email.",
   "PROXY_HEADER_REPEATED": "Il proxy di autenticazione ha inviato l'header {header} più volte.",

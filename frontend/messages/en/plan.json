@@ -1,0 +1,18 @@
+{
+  "another": "Another outfit",
+  "description": "See the week's weather and decide what to wear before the day starts. A top is not planned twice in a week if you have enough of them.",
+  "empty": "No outfit planned",
+  "forecastFailed": "We couldn't get the forecast. Try again later.",
+  "needsLocation": "Set your location in Settings so outfits can match the forecast.",
+  "occasion": "Occasion for {day}",
+  "outfit": "Outfit for {day}",
+  "plan": "Plan outfit",
+  "planAll": "Plan the empty days",
+  "planning": "Planning...",
+  "rain": "{percent}% chance of rain",
+  "remove": "Remove",
+  "setLocation": "Open Settings",
+  "stop": "Stop",
+  "title": "Week plan",
+  "worn": "Worn"
+}

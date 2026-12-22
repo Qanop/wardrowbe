@@ -18,6 +18,7 @@ from app.services.ai_service import AIDisabledError
 from app.services.learning_service import LearningService
 from app.services.notification_providers import NotificationMessage
 from app.services.notification_service import NotificationDispatcher
+from app.services.planner_service import find_planned_outfit
 from app.services.recommendation_service import InsufficientWardrobeError, RecommendationService
 from app.services.weather_service import WeatherService
 from app.utils.redis_lock import distributed_lock
@@ -189,9 +190,9 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
 
         # The outfit is committed before it is sent, so a retry must not generate a second one,
         # and once a notification row exists the dispatcher's own retry job owns delivery.
-        outfit = None
+        outfit = await find_planned_outfit(db, user, target_date, schedule.occasion)
         if ctx.get("job_try", 1) > 1:
-            outfit = await _outfit_from_earlier_try(
+            outfit = outfit or await _outfit_from_earlier_try(
                 db, user.id, schedule.occasion, target_date, enqueued_at
             )
             if outfit and await _has_notification(db, outfit.id):

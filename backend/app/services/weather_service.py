@@ -1,7 +1,7 @@
 import json
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 import httpx
 import redis.asyncio as aioredis
@@ -445,11 +445,11 @@ class WeatherService:
         uv_indexes = daily.get("uv_index_max", [])
 
         forecasts = []
-        for i, date in enumerate(dates):
+        for i, day in enumerate(dates):
             code = weather_codes[i] if i < len(weather_codes) else 0
             forecasts.append(
                 DailyForecast(
-                    date=date,
+                    date=day,
                     temp_max=temp_maxs[i] if i < len(temp_maxs) else 0,
                     temp_min=temp_mins[i] if i < len(temp_mins) else 0,
                     precipitation_chance=precip_probs[i] if i < len(precip_probs) else 0,
@@ -486,27 +486,41 @@ class WeatherService:
 
         tomorrow = forecasts[1]  # Index 0 is today, 1 is tomorrow
 
+        return self._day_weather(tomorrow)
+
+    async def get_weather_for_day(
+        self, latitude: float, longitude: float, day: date
+    ) -> WeatherData:
+        """The forecast for one day, today included."""
+        forecasts = await self.get_daily_forecast(latitude, longitude, days=16)
+        for forecast in forecasts:
+            if forecast.date == day.isoformat():
+                return self._day_weather(forecast)
+        raise WeatherServiceError(f"No forecast for {day}")
+
+    @staticmethod
+    def _day_weather(day: DailyForecast) -> WeatherData:
         # Use average of min/max for the representative temperature
-        avg_temp = (tomorrow.temp_min + tomorrow.temp_max) / 2
+        avg_temp = (day.temp_min + day.temp_max) / 2
         # Use the max temp for feels_like (daytime outfit)
-        feels_like = tomorrow.temp_max
+        feels_like = day.temp_max
 
         return WeatherData(
             temperature=round(avg_temp, 1),
             feels_like=round(feels_like, 1),
-            humidity=tomorrow.humidity if tomorrow.humidity is not None else 50,
-            precipitation_chance=tomorrow.precipitation_chance,
+            humidity=day.humidity if day.humidity is not None else 50,
+            precipitation_chance=day.precipitation_chance,
             precipitation_mm=0,  # Open-Meteo's daily precipitation_sum is a different quantity than the mm-in-next-hour field this dataclass models
-            wind_speed=tomorrow.wind_speed if tomorrow.wind_speed is not None else 0,
-            condition=tomorrow.condition,
-            condition_code=tomorrow.condition_code,
+            wind_speed=day.wind_speed if day.wind_speed is not None else 0,
+            condition=day.condition,
+            condition_code=day.condition_code,
             is_day=True,  # Assume daytime for outfit recommendations
-            uv_index=tomorrow.uv_index if tomorrow.uv_index is not None else 0,
+            uv_index=day.uv_index if day.uv_index is not None else 0,
             timestamp=datetime.utcnow(),
-            temp_min=tomorrow.temp_min,
-            temp_max=tomorrow.temp_max,
-            window_min=tomorrow.temp_min,
-            window_max=tomorrow.temp_max,
+            temp_min=day.temp_min,
+            temp_max=day.temp_max,
+            window_min=day.temp_min,
+            window_max=day.temp_max,
         )
 
     async def check_health(self) -> dict:

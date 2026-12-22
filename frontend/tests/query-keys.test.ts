@@ -40,7 +40,7 @@ describe('queryKeys equal the literal keys they replaced', () => {
       ['calendarOutfits', 2026, 10, outfitFilters],
     ],
     ['pendingOutfits.all', queryKeys.pendingOutfits.all, ['pendingOutfits']],
-    ['pendingOutfits.list', queryKeys.pendingOutfits.list(3), ['pendingOutfits', 3]],
+    ['pendingOutfits.list', queryKeys.pendingOutfits.list(3, '2026-01-01'), ['pendingOutfits', 3, '2026-01-01']],
     ['familyOutfits.all', queryKeys.familyOutfits.all, ['familyOutfits']],
     [
       'familyOutfits.list',

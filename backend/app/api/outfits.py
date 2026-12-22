@@ -1,5 +1,8 @@
 import logging
-from datetime import date, datetime
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta
+from datetime import date as date_type
 from typing import Annotated
 from uuid import UUID
 
@@ -51,6 +54,7 @@ from app.services.outfit_service import (
     parse_enum_csv,
     worn_outfit_clause,
 )
+from app.services.planner_service import PLAN_DAYS, PlannerService
 from app.services.recommendation_service import (
     AIRecommendationError,
     InsufficientWardrobeError,
@@ -465,29 +469,10 @@ def outfit_to_response(
     )
 
 
-@router.post("/suggest", response_model=OutfitResponse)
-async def suggest_outfit(
-    request: SuggestRequest,
-    db: DbSession,
-    current_user: Annotated[User, Depends(get_current_user)],
-) -> OutfitResponse:
-    await rate_limit_by_user(str(current_user.id), "suggest", max_requests=10, window_seconds=60)
-    weather_override = request.weather_override.to_weather() if request.weather_override else None
-
-    service = RecommendationService(db)
-
-    occasion = request.occasion or _default_occasion(current_user)
-
+@contextmanager
+def suggestion_errors() -> Iterator[None]:
     try:
-        outfit = await service.generate_recommendation(
-            user=current_user,
-            occasion=occasion,
-            weather_override=weather_override,
-            exclude_items=request.exclude_items,
-            include_items=request.include_items,
-            time_of_day=request.time_of_day,
-            note=request.note,
-        )
+        yield
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
     except AIDisabledError:
@@ -501,6 +486,31 @@ async def suggest_outfit(
         raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, e, "AI_SERVICE_UNAVAILABLE") from e
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_INPUT") from e
+
+
+@router.post("/suggest", response_model=OutfitResponse)
+async def suggest_outfit(
+    request: SuggestRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    await rate_limit_by_user(str(current_user.id), "suggest", max_requests=10, window_seconds=60)
+    weather_override = request.weather_override.to_weather() if request.weather_override else None
+
+    service = RecommendationService(db)
+
+    occasion = request.occasion or _default_occasion(current_user)
+
+    with suggestion_errors():
+        outfit = await service.generate_recommendation(
+            user=current_user,
+            occasion=occasion,
+            weather_override=weather_override,
+            exclude_items=request.exclude_items,
+            include_items=request.include_items,
+            time_of_day=request.time_of_day,
+            note=request.note,
+        )
 
     item_service = ItemService(db)
     total_items = await item_service.get_ready_item_count(current_user.id)
@@ -523,7 +533,7 @@ async def suggest_outfit_options(
 
     occasion = request.occasion or _default_occasion(current_user)
 
-    try:
+    with suggestion_errors():
         outfits = await service.generate_recommendations(
             user=current_user,
             occasion=occasion,
@@ -534,19 +544,6 @@ async def suggest_outfit_options(
             note=request.note,
             count=3,
         )
-    except InsufficientWardrobeError as e:
-        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
-    except AIDisabledError:
-        raise CodedHTTPException(
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-            "AI_SUGGESTIONS_DISABLED",
-            "Internal AI is disabled; outfit suggestions are deferred to an external agent.",
-        ) from None
-    except AIRecommendationError as e:
-        logger.error(f"AI recommendation error: {e}")
-        raise http_error(status.HTTP_503_SERVICE_UNAVAILABLE, e, "AI_SERVICE_UNAVAILABLE") from e
-    except ValueError as e:
-        raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_INPUT") from e
 
     item_service = ItemService(db)
     total_items = await item_service.get_ready_item_count(current_user.id)
@@ -557,6 +554,46 @@ async def suggest_outfit_options(
         outfit_to_response(outfit, wore_instead_map, is_starter_suggestion=is_starter)
         for outfit in outfits
     ]
+
+
+class PlanDayRequest(BaseModel):
+    date: date_type = Field(description="Today or a day the forecast reaches")
+    occasion: Occasion | None = None
+    replaces: UUID | None = Field(None, description="The outfit planned for that day until now")
+
+
+@router.post("/plan-day", response_model=OutfitResponse)
+async def plan_day(
+    request: PlanDayRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    await rate_limit_by_user(str(current_user.id), "plan-day", max_requests=20, window_seconds=60)
+    today = get_user_today(current_user)
+    if not today <= request.date < today + timedelta(days=PLAN_DAYS):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "PLAN_DATE_OUT_OF_RANGE",
+            "Outfits can be planned for today and the days the weather forecast reaches",
+        )
+    if request.replaces:
+        old = await get_outfit_awaiting_response(db, request.replaces, current_user.id)
+        if old.scheduled_for != request.date:
+            raise CodedHTTPException(
+                status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found on that day"
+            )
+
+    with suggestion_errors():
+        outfit = await PlannerService(db).plan_day(
+            current_user,
+            request.date,
+            request.occasion or _default_occasion(current_user),
+            request.replaces,
+        )
+    # Only now, so that a failed try leaves the day as it was.
+    if request.replaces:
+        await OutfitService(db).set_status(request.replaces, current_user.id, OutfitStatus.skipped)
+    return outfit_to_response(outfit)
 
 
 class SuggestionCreateRequest(OutfitAttributeFields):

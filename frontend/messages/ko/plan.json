@@ -1,0 +1,18 @@
+{
+  "another": "다른 코디",
+  "description": "한 주의 날씨를 보고 입을 옷을 미리 정하세요. 상의가 충분하면 같은 상의가 한 주에 두 번 들어가지 않습니다.",
+  "empty": "계획된 코디 없음",
+  "forecastFailed": "예보를 가져오지 못했습니다. 나중에 다시 시도하세요.",
+  "needsLocation": "예보에 맞는 코디를 위해 설정에서 위치를 지정하세요.",
+  "occasion": "{day} 상황",
+  "outfit": "{day} 코디",
+  "plan": "코디 계획하기",
+  "planAll": "빈 날 모두 계획하기",
+  "planning": "계획 중...",
+  "rain": "강수 확률 {percent}%",
+  "remove": "삭제",
+  "setLocation": "설정 열기",
+  "stop": "중지",
+  "title": "주간 계획",
+  "worn": "착용함"
+}

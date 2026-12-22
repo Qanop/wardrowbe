@@ -1,0 +1,18 @@
+{
+  "another": "換一套",
+  "description": "查看一週天氣，提前決定穿什麼。如果上衣足夠多，同一件不會在一週內安排兩次。",
+  "empty": "尚未安排穿搭",
+  "forecastFailed": "無法取得天氣預報，請稍後再試。",
+  "needsLocation": "請在設定中填寫位置，以便依預報搭配。",
+  "occasion": "{day}的場合",
+  "outfit": "{day}的穿搭",
+  "plan": "安排穿搭",
+  "planAll": "安排空白日期",
+  "planning": "正在安排...",
+  "rain": "降雨機率 {percent}%",
+  "remove": "移除",
+  "setLocation": "開啟設定",
+  "stop": "停止",
+  "title": "一週計畫",
+  "worn": "已穿"
+}

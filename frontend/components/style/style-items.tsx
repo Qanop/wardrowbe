@@ -7,7 +7,10 @@ import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import type { StyleItem } from '@/lib/hooks/use-style';
 
 /** Thumbnails that open the item, wrapping onto as many rows as they need. */
-export function StyleItems({ items, label }: { items: StyleItem[]; label: string }) {
+export function StyleItems({ items, label }: {
+  items: Pick<StyleItem, 'id' | 'name' | 'type' | 'thumbnail_url'>[];
+  label: string;
+}) {
   const typeLabel = useTypeLabel();
 
   return (
