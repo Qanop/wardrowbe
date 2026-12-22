@@ -65,5 +65,14 @@
   },
   "subtitle": "Approfondimenti e statistiche del tuo guardaroba",
   "title": "Analisi",
+  "value": {
+    "best": "I più convenienti",
+    "empty": "Aggiungi un prezzo d’acquisto ai tuoi capi per vedere quanto costa ogni utilizzo.",
+    "perWear": "{price} per utilizzo",
+    "title": "Valore",
+    "total": "{total} spesi per {count, plural, one {{count} capo} other {{count} capi}} con un prezzo",
+    "unworn": "{price}, mai indossato",
+    "worst": "Non ancora ammortizzati"
+  },
   "wearCount": "{count}x"
 }

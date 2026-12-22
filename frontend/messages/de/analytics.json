@@ -65,5 +65,14 @@
   },
   "subtitle": "Deine Kleiderschrank-Einblicke und Statistiken",
   "title": "Statistiken",
+  "value": {
+    "best": "Am meisten gelohnt",
+    "empty": "Trage bei deinen Teilen einen Kaufpreis ein, um die Kosten pro Tragen zu sehen.",
+    "perWear": "{price} pro Tragen",
+    "title": "Wert",
+    "total": "{total} für {count, plural, one {{count} Teil} other {{count} Teile}} mit Preis ausgegeben",
+    "unworn": "{price}, noch nie getragen",
+    "worst": "Noch nicht gelohnt"
+  },
   "wearCount": "{count}x"
 }

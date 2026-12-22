@@ -355,6 +355,49 @@ describe('editing an item with the tag editor', () => {
   })
 })
 
+describe('purchase price and cleared fields', () => {
+  beforeEach(() => {
+    vi.mocked(api.get).mockReset()
+    vi.mocked(api.get).mockImplementation(emptyApiGet)
+    vi.mocked(api.patch).mockReset()
+    vi.mocked(api.patch).mockResolvedValue(item)
+  })
+
+  it('saves the price with two decimals, and the purchase date', async () => {
+    renderDialog()
+    startEditing()
+    fireEvent.change(screen.getByLabelText(labels.purchasePrice), { target: { value: '49.9' } })
+    fireEvent.change(screen.getByLabelText(labels.purchaseDate), { target: { value: '2026-03-01' } })
+    expect((await save()).body).toEqual({ purchase_price: '49.90', purchase_date: '2026-03-01' })
+  })
+
+  it('sends null for emptied fields, because undefined would not reach the server', async () => {
+    renderDialog({ brand: 'Acme', notes: 'Gift', purchase_price: '49.90', wash_interval: 4 })
+    startEditing()
+    for (const shown of ['Oxford', 'Acme', 'Gift', '49.90', '4']) {
+      fireEvent.change(screen.getByDisplayValue(shown), { target: { value: '' } })
+    }
+    expect((await save()).body).toEqual({
+      name: null,
+      brand: null,
+      notes: null,
+      purchase_price: null,
+      wash_interval: null,
+    })
+  })
+
+  it('shows what each wear has cost once the item was worn', () => {
+    renderDialog({ purchase_price: '50.00', wear_count: 4, cost_per_wear: 12.5 })
+    expect(screen.getByText(/€50\.00/)).toHaveTextContent('€50.00 (€12.50 per wear)')
+  })
+
+  it('shows only the price of an unworn item', () => {
+    renderDialog({ purchase_price: '50.00', cost_per_wear: 50 })
+    expect(screen.getByText('€50.00')).toBeInTheDocument()
+    expect(screen.queryByText(/per wear/)).not.toBeInTheDocument()
+  })
+})
+
 describe('item detail icon-only buttons', () => {
   beforeEach(() => {
     vi.mocked(api.get).mockReset()

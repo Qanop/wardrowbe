@@ -34,10 +34,11 @@ import { Preferences, StyleProfile, AIEndpoint } from '@/lib/types';
 import { useClothingColors, useOccasionOptions } from '@/lib/hooks/use-translated-constants';
 import { toF, toCelsius } from '@/lib/temperature';
 import { PREFERENCE_DEFAULTS } from '@/lib/generated/preference-defaults';
+import { CURRENCIES, currencyLabel } from '@/lib/hooks/use-format-price';
 import { AVOID_REPEAT_DAYS, STYLE_SCORE, TEMPERATURE_THRESHOLDS_CELSIUS } from '@/lib/generated/scales';
 import { DEFAULT_STYLE_PROFILE } from '@/lib/preferences';
 import { toast } from 'sonner';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 // Kept out of the catalogs because model names are example input, identical in every locale.
 const EXAMPLE_VISION_MODEL = 'moondream';
@@ -175,6 +176,7 @@ function StyleSlider({
 
 export default function SettingsPage() {
   const t = useTranslations('settings');
+  const locale = useLocale();
   const aiUiEnabled = useAiUiEnabled();
   const tc = useTranslations('common');
   const tConst = useTranslations('constants');
@@ -189,6 +191,7 @@ export default function SettingsPage() {
   const updateUserProfile = useUpdateUserProfile({ toastsOwnErrors: true });
 
   const [formData, setFormData] = useState<Partial<Preferences>>({});
+  const currency = formData.currency || PREFERENCE_DEFAULTS.currency;
   const occasions = useOccasionOptions([formData.default_occasion, preferences?.default_occasion]);
   const [hasChanges, setHasChanges] = useState(false);
   const [endpointTests, setEndpointTests] = useState<Record<number, EndpointTestResult>>({});
@@ -571,6 +574,23 @@ export default function SettingsPage() {
               <div className="space-y-2">
                 <Label>{t('account.email')}</Label>
                 <Input value={userProfile?.email || ''} disabled />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="currency">{t('account.currency')}</Label>
+                <Select value={currency} onValueChange={(v) => updateField('currency', v)}>
+                  <SelectTrigger id="currency">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {/* A code set through the API may be one the list does not offer. */}
+                    {Array.from(new Set([...CURRENCIES, currency])).map((code) => (
+                      <SelectItem key={code} value={code}>
+                        {currencyLabel(code, locale)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">{t('account.currencyHint')}</p>
               </div>
             </div>
           </CardContent>

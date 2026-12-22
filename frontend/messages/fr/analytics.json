@@ -65,5 +65,14 @@
   },
   "subtitle": "Vos aperçus et statistiques de garde-robe",
   "title": "Statistiques",
+  "value": {
+    "best": "Les plus rentables",
+    "empty": "Ajoutez un prix d’achat à vos articles pour voir le coût de chaque port.",
+    "perWear": "{price} par port",
+    "title": "Valeur",
+    "total": "{total} dépensés pour {count, plural, one {{count} article} other {{count} articles}} avec un prix",
+    "unworn": "{price}, jamais porté",
+    "worst": "Pas encore rentabilisés"
+  },
   "wearCount": "{count}x"
 }

@@ -13,6 +13,7 @@ DEFAULT_PREFERENCES_RESPONSE = {
     "style_profile": {"casual": 50, "formal": 50, "sporty": 50, "minimalist": 50, "bold": 50},
     "style_rules": None,
     "default_occasion": "casual",
+    "currency": "EUR",
     "temperature_unit": "celsius",
     "temperature_sensitivity": "normal",
     "cold_threshold": 10,

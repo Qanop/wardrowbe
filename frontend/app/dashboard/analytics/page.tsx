@@ -8,12 +8,14 @@ import {
   Lightbulb,
   PieChart,
   BarChart,
+  Wallet,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
-import { useAnalytics } from '@/lib/hooks/use-analytics';
+import { useAnalytics, type WardrobeValue } from '@/lib/hooks/use-analytics';
+import { useFormatPrice } from '@/lib/hooks/use-format-price';
 import { AcceptanceTrendChart } from '@/components/acceptance-trend-chart';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useAnalyticsInsightLines } from '@/lib/hooks/use-insight-text';
@@ -117,7 +119,13 @@ function ColorBar({ color, percentage }: { color: string; percentage: number }) 
   );
 }
 
-function ItemCard({ item }: { item: { id: string; name: string | null; type: string; thumbnail_url: string | null; wear_count: number } }) {
+function ItemCard({
+  item,
+  detail,
+}: {
+  item: { id: string; name: string | null; type: string; thumbnail_url: string | null; wear_count: number };
+  detail?: string;
+}) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('analytics');
   return (
@@ -142,10 +150,61 @@ function ItemCard({ item }: { item: { id: string; name: string | null; type: str
       </div>
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{item.name || typeLabel(item.type)}</p>
-        <p className="text-sm text-muted-foreground capitalize">{typeLabel(item.type)}</p>
+        {detail ? (
+          <p className="text-sm text-muted-foreground">{detail}</p>
+        ) : (
+          <p className="text-sm text-muted-foreground capitalize">{typeLabel(item.type)}</p>
+        )}
       </div>
       <Badge variant="secondary">{t('wearCount', { count: item.wear_count })}</Badge>
     </Link>
+  );
+}
+
+function ValueCard({ value }: { value: WardrobeValue }) {
+  const t = useTranslations('analytics');
+  const formatPrice = useFormatPrice();
+  const lists = [
+    { key: 'best', title: t('value.best'), items: value.best },
+    { key: 'worst', title: t('value.worst'), items: value.worst },
+  ].filter((list) => list.items.length > 0);
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Wallet className="h-5 w-5" />
+          {t('value.title')}
+        </CardTitle>
+        <CardDescription>
+          {value.priced_items === 0
+            ? t('value.empty')
+            : t('value.total', { total: formatPrice(value.total_spent), count: value.priced_items })}
+        </CardDescription>
+      </CardHeader>
+      {lists.length > 0 && (
+        <CardContent className="grid gap-6 md:grid-cols-2">
+          {lists.map((list) => (
+            <div key={list.key} className="min-w-0">
+              <h3 className="text-sm font-medium mb-1">{list.title}</h3>
+              <div className="space-y-1">
+                {list.items.map((item) => (
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    detail={
+                      item.wear_count > 0
+                        ? t('value.perWear', { price: formatPrice(item.cost_per_wear) })
+                        : t('value.unworn', { price: formatPrice(item.purchase_price) })
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+        </CardContent>
+      )}
+    </Card>
   );
 }
 
@@ -347,6 +406,8 @@ export default function AnalyticsPage() {
           </CardContent>
         </Card>
       </div>
+
+      {data.value && <ValueCard value={data.value} />}
 
       {/* Acceptance Trend */}
       {acceptance_trend.length > 0 && acceptance_trend.some((t) => t.total > 0) && (

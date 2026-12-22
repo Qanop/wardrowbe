@@ -65,5 +65,14 @@
   },
   "subtitle": "ワードローブのインサイトと統計",
   "title": "分析",
+  "value": {
+    "best": "コスパが良いアイテム",
+    "empty": "アイテムに購入価格を入力すると、着用1回あたりの費用がわかります。",
+    "perWear": "1回あたり{price}",
+    "title": "コスパ",
+    "total": "価格を入力した{count}点に合計{total}",
+    "unworn": "{price}、未着用",
+    "worst": "まだ元が取れていないアイテム"
+  },
   "wearCount": "{count}回"
 }

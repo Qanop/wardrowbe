@@ -260,6 +260,8 @@
       "washIntervalDefault": "デフォルト：{count}"
     },
     "primaryColor": "メインカラー",
+    "purchaseDate": "購入日",
+    "purchasePrice": "購入価格",
     "replaceAnalysis": {
       "alreadyQueued": "このアイテムはすでに分析中のため、何も置き換えられませんでした。完了後にもう一度お試しください。",
       "confirm": "再分析して置き換える",
@@ -313,8 +315,10 @@
       "aiAnalysis": "AI分析",
       "aiAnalyzing": "AI分析中...",
       "avgPerMonth": "月平均",
+      "boughtOn": "{date}に購入",
       "complete": "{percent}%完了",
       "confident": "信頼度 {percent}%",
+      "costPerWear": "（1回あたり{price}）",
       "daysAgo": "{count}日前",
       "fitBadge": "{fit}フィット",
       "last6Months": "過去6ヶ月",

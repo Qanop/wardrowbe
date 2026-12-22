@@ -1,5 +1,7 @@
 {
   "account": {
+    "currency": "货币",
+    "currencyHint": "与购买价格一起显示。已有金额不会换算。",
     "description": "您的个人资料信息",
     "email": "邮箱",
     "name": "名称",

@@ -1,6 +1,6 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal, NamedTuple
+from typing import Annotated, Any, Literal, NamedTuple
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
@@ -11,6 +11,14 @@ from app.schemas.outfit import Occasion
 from app.utils.errors import ErrorParams
 from app.utils.garment_vocabulary import DEFAULT_WASH_INTERVALS
 from app.utils.signed_urls import sign_image_url, sign_optional
+
+# The column is NUMERIC(10, 2); anything larger would fail in the database.
+Price = Annotated[Decimal, Field(ge=0, max_digits=10, decimal_places=2)]
+
+
+def cost_per_wear(price: Decimal | None, wear_count: int) -> float | None:
+    """What each wear has cost so far. Unworn counts as one wear: the first is still to come."""
+    return None if price is None else round(float(price) / max(wear_count, 1), 2)
 
 
 class ItemTags(BaseModel):
@@ -42,7 +50,7 @@ class ItemBase(BaseModel):
     brand: str | None = Field(None, max_length=100)
     notes: str | None = None
     purchase_date: date | None = None
-    purchase_price: Decimal | None = Field(None, ge=0)
+    purchase_price: Price | None = None
     favorite: bool = False
 
 
@@ -59,7 +67,7 @@ class ItemUpdate(BaseModel):
     brand: str | None = Field(None, max_length=100)
     notes: str | None = None
     purchase_date: date | None = None
-    purchase_price: Decimal | None = Field(None, ge=0)
+    purchase_price: Price | None = None
     favorite: bool | None = None
     tags: ItemTags | None = None
     colors: ColorList | None = None
@@ -174,6 +182,11 @@ class ItemResponse(ItemBase):
     @property
     def medium_url(self) -> str | None:
         return sign_optional(self.medium_path)
+
+    @computed_field
+    @property
+    def cost_per_wear(self) -> float | None:
+        return cost_per_wear(self.purchase_price, self.wear_count)
 
     @computed_field
     @property

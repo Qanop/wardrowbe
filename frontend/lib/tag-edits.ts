@@ -14,8 +14,13 @@ export interface TagChanges {
   primary_color?: string | null;
 }
 
-// An item update where tags is a change set rather than a full tags object.
-export type ItemEdits = Omit<Partial<Item>, 'tags'> & { tags?: TagChanges };
+type ClearableField = 'name' | 'brand' | 'notes' | 'purchase_date' | 'purchase_price' | 'wash_interval';
+
+// An item update where tags is a change set rather than a full tags object. null empties a
+// field; undefined is dropped from the request and changes nothing.
+export type ItemEdits = Omit<Partial<Item>, 'tags' | ClearableField> & {
+  [Field in ClearableField]?: Item[Field] | null;
+} & { tags?: TagChanges };
 
 // What the tag editor is showing. The primary colour is not part of it: the edit form already
 // has a primary colour field (with the eyedropper), so the editor only handles the colours after it.

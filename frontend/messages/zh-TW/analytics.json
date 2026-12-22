@@ -65,5 +65,14 @@
   },
   "subtitle": "你的衣櫥洞察與統計",
   "title": "數據分析",
+  "value": {
+    "best": "最划算",
+    "empty": "為單品新增購買價格，即可查看每次穿著的成本。",
+    "perWear": "每次穿著 {price}",
+    "title": "價值",
+    "total": "{count} 件已填寫價格的單品共花費 {total}",
+    "unworn": "{price}，尚未穿過",
+    "worst": "尚未穿回本"
+  },
   "wearCount": "{count} 次"
 }

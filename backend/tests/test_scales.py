@@ -9,6 +9,7 @@ from app.schemas.preference import PreferenceBase, PreferenceUpdate, StyleProfil
 from app.utils.garment_vocabulary import OCCASIONS
 from app.utils.locale import DEFAULT_LOCALE, SUPPORTED_LOCALES
 from app.utils.preference_defaults import (
+    DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -110,6 +111,7 @@ def test_preference_defaults_come_from_the_shared_file():
 
     assert {
         "default_occasion": DEFAULT_OCCASION,
+        "currency": DEFAULT_CURRENCY,
         "temperature_unit": DEFAULT_TEMPERATURE_UNIT,
         "temperature_sensitivity": DEFAULT_TEMPERATURE_SENSITIVITY,
         "layering_preference": DEFAULT_LAYERING_PREFERENCE,

@@ -260,6 +260,8 @@
       "washIntervalDefault": "默认：{count}"
     },
     "primaryColor": "主要颜色",
+    "purchaseDate": "购买日期",
+    "purchasePrice": "购买价格",
     "replaceAnalysis": {
       "alreadyQueued": "该单品已在分析中，因此没有替换任何内容。请在分析完成后重试。",
       "confirm": "重新分析并替换",
@@ -313,8 +315,10 @@
       "aiAnalysis": "AI 分析",
       "aiAnalyzing": "AI 分析中...",
       "avgPerMonth": "月均",
+      "boughtOn": "购于 {date}",
       "complete": "{percent}% 完成",
       "confident": "{percent}% 置信度",
+      "costPerWear": "（每次穿着 {price}）",
       "daysAgo": "{count}天前",
       "fitBadge": "{fit}版型",
       "last6Months": "近6个月",

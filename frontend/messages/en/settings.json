@@ -1,5 +1,7 @@
 {
   "account": {
+    "currency": "Currency",
+    "currencyHint": "Shown with your purchase prices. Existing amounts are not converted.",
     "description": "Your profile information",
     "email": "Email",
     "name": "Name",

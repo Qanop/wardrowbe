@@ -29,6 +29,18 @@ export interface WearStats {
   last_worn_at: string | null;
 }
 
+export interface ItemValue extends WearStats {
+  purchase_price: number;
+  cost_per_wear: number;
+}
+
+export interface WardrobeValue {
+  priced_items: number;
+  total_spent: number;
+  best: ItemValue[];
+  worst: ItemValue[];
+}
+
 export interface AcceptanceRateTrend {
   period: string;
   period_start: string;
@@ -57,6 +69,8 @@ export interface AnalyticsData {
   least_worn: WearStats[];
   never_worn: WearStats[];
   acceptance_trend: AcceptanceRateTrend[];
+  // Missing from older API versions.
+  value?: WardrobeValue;
   // English sentences from older API versions; insight_items is what the UI renders.
   insights: string[];
   insight_items?: KeyedInsight[];

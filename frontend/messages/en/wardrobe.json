@@ -260,6 +260,8 @@
       "washIntervalDefault": "Default: {count}"
     },
     "primaryColor": "Primary Color",
+    "purchaseDate": "Purchase date",
+    "purchasePrice": "Purchase price",
     "replaceAnalysis": {
       "alreadyQueued": "This item is already being analyzed, so nothing was replaced. Try again when it finishes.",
       "confirm": "Re-analyze and replace",
@@ -313,8 +315,10 @@
       "aiAnalysis": "AI Analysis",
       "aiAnalyzing": "AI Analyzing...",
       "avgPerMonth": "Avg/month",
+      "boughtOn": "Bought on {date}",
       "complete": "{percent}% complete",
       "confident": "{percent}% confident",
+      "costPerWear": "({price} per wear)",
       "daysAgo": "{count}d ago",
       "fitBadge": "{fit} fit",
       "last6Months": "Last 6 months",

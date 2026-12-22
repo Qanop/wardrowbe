@@ -260,6 +260,8 @@
       "washIntervalDefault": "기본값: {count}"
     },
     "primaryColor": "메인 색상",
+    "purchaseDate": "구매일",
+    "purchasePrice": "구매 가격",
     "replaceAnalysis": {
       "alreadyQueued": "이 아이템은 이미 분석 중이라 아무것도 바뀌지 않았어요. 분석이 끝나면 다시 시도해 주세요.",
       "confirm": "다시 분석하고 바꾸기",
@@ -313,8 +315,10 @@
       "aiAnalysis": "AI 분석",
       "aiAnalyzing": "AI 분석 중...",
       "avgPerMonth": "월 평균",
+      "boughtOn": "{date} 구매",
       "complete": "{percent}% 완료",
       "confident": "{percent}% 확신",
+      "costPerWear": "(1회 착용당 {price})",
       "daysAgo": "{count}일 전",
       "fitBadge": "{fit} 핏",
       "last6Months": "최근 6개월",

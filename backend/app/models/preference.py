@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 from app.utils.preference_defaults import (
+    DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -51,6 +52,11 @@ class UserPreference(Base):
     # Occasion settings
     default_occasion: Mapped[str] = mapped_column(String(50), default=DEFAULT_OCCASION)
     occasion_preferences: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+    # Shown next to purchase prices; amounts are never converted
+    currency: Mapped[str] = mapped_column(
+        String(3), default=DEFAULT_CURRENCY, server_default=DEFAULT_CURRENCY
+    )
 
     # Temperature/comfort
     temperature_unit: Mapped[str] = mapped_column(String(20), default=DEFAULT_TEMPERATURE_UNIT)

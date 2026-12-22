@@ -1,5 +1,7 @@
 {
   "account": {
+    "currency": "通貨",
+    "currencyHint": "購入価格と一緒に表示されます。既存の金額は換算されません。",
     "description": "プロフィール情報",
     "email": "メールアドレス",
     "name": "名前",

@@ -30,7 +30,9 @@ export interface Item {
   brand?: string;
   notes?: string;
   purchase_date?: string;
-  purchase_price?: number;
+  // A decimal string, as the API sends it.
+  purchase_price?: string;
+  cost_per_wear?: number | null;
   favorite: boolean;
   image_path: string;
   thumbnail_path?: string;
@@ -165,6 +167,7 @@ export interface Preferences {
   color_avoid: string[];
   style_profile: StyleProfile;
   style_rules: string | null;
+  currency: string;
   default_occasion: string;
   temperature_unit: 'celsius' | 'fahrenheit';
   temperature_sensitivity: 'low' | 'normal' | 'high';

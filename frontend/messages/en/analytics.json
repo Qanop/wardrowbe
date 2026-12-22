@@ -65,5 +65,14 @@
   },
   "subtitle": "Your wardrobe insights and statistics",
   "title": "Analytics",
+  "value": {
+    "best": "Best value",
+    "empty": "Add a purchase price to your items to see what each wear costs.",
+    "perWear": "{price} per wear",
+    "title": "Value",
+    "total": "{total} spent on {count, plural, one {{count} item} other {{count} items}} with a price",
+    "unworn": "{price}, not worn yet",
+    "worst": "Not earning their price yet"
+  },
   "wearCount": "{count}x"
 }

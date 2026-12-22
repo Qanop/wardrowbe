@@ -13,6 +13,7 @@ from app.services.preference_service import PreferenceService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
 from app.utils.preference_defaults import (
+    DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -39,6 +40,7 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         else StyleProfile().model_dump(),
         style_rules=preferences.style_rules,
         default_occasion=stored_occasion_or_default(preferences.default_occasion),
+        currency=preferences.currency or DEFAULT_CURRENCY,
         temperature_unit=preferences.temperature_unit
         if preferences.temperature_unit is not None
         else DEFAULT_TEMPERATURE_UNIT,

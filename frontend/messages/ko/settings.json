@@ -1,5 +1,7 @@
 {
   "account": {
+    "currency": "통화",
+    "currencyHint": "구매 가격과 함께 표시됩니다. 기존 금액은 환산되지 않습니다.",
     "description": "프로필 정보",
     "email": "이메일",
     "name": "이름",

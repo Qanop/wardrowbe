@@ -65,5 +65,14 @@
   },
   "subtitle": "옷장 인사이트와 통계",
   "title": "분석",
+  "value": {
+    "best": "가성비가 좋은 아이템",
+    "empty": "아이템에 구매 가격을 입력하면 착용 1회당 비용을 볼 수 있습니다.",
+    "perWear": "1회 착용당 {price}",
+    "title": "가치",
+    "total": "가격이 입력된 아이템 {count}개에 총 {total} 지출",
+    "unworn": "{price}, 아직 착용 안 함",
+    "worst": "아직 본전을 못 뽑은 아이템"
+  },
   "wearCount": "{count}회"
 }

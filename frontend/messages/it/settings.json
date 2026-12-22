@@ -1,5 +1,7 @@
 {
   "account": {
+    "currency": "Valuta",
+    "currencyHint": "Mostrata con i prezzi d’acquisto. Gli importi esistenti non vengono convertiti.",
     "description": "Le informazioni del tuo profilo",
     "email": "Email",
     "name": "Nome",

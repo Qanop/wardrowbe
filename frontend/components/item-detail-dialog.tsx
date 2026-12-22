@@ -32,6 +32,7 @@ import {
   ImageIcon,
   EyeOff,
   CalendarClock,
+  Wallet,
 } from 'lucide-react';
 import {
   Dialog,
@@ -94,6 +95,7 @@ import { ItemTagsEditor } from '@/components/item-tags-editor';
 import { ItemUsage } from '@/components/item-usage';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
+import { useFormatPrice } from '@/lib/hooks/use-format-price';
 import { useUserToday } from '@/lib/hooks/use-user';
 import {
   diffTags,
@@ -124,6 +126,8 @@ interface EditForm {
   notes: string;
   favorite: boolean;
   wash_interval: number | undefined;
+  purchase_price: string;
+  purchase_date: string;
 }
 
 // The sign-in redirect handles these, as in the global error handler.
@@ -143,6 +147,8 @@ function editFormFromItem(item: Item): EditForm {
     notes: item.notes || '',
     favorite: item.favorite,
     wash_interval: item.wash_interval ?? undefined,
+    purchase_price: item.purchase_price ?? '',
+    purchase_date: item.purchase_date ?? '',
   };
 }
 
@@ -152,6 +158,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const tc = useTranslations('common');
   const tw = useTranslations('wardrobe');
   const locale = useLocale();
+  const formatPrice = useFormatPrice();
   const describeError = useDescribeError();
   const router = useRouter();
   const { data: preferences } = usePreferences();
@@ -181,6 +188,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     notes: '',
     favorite: false,
     wash_interval: undefined,
+    purchase_price: '',
+    purchase_date: '',
   });
   const [tagDraft, setTagDraft] = useState<TagDraft>(() =>
     draftFromTags(item?.tags ?? { colors: [], style: [], season: [] }, primaryColorOfItem(item)),
@@ -257,18 +266,26 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
     // Only what the person changed since editing began; an untouched field is not sent at all.
     const before: EditForm = { ...editFormFromItem(base), subtype: base.subtype || '' };
     const data: ItemEdits = {};
-    if (editForm.name !== before.name) data.name = editForm.name || undefined;
+    // null (not undefined) so clearing a field actually clears it server-side.
+    if (editForm.name !== before.name) data.name = editForm.name || null;
     if (editForm.type !== before.type) data.type = editForm.type;
     const subtype = editForm.subtype.trim();
-    // null (not undefined) so clearing the field actually clears it server-side.
     if (subtype !== before.subtype) data.subtype = subtype || null;
-    if (editForm.brand !== before.brand) data.brand = editForm.brand || undefined;
+    if (editForm.brand !== before.brand) data.brand = editForm.brand || null;
     if (editForm.primary_color !== before.primary_color) {
       data.primary_color = editForm.primary_color || undefined;
     }
-    if (editForm.notes !== before.notes) data.notes = editForm.notes || undefined;
+    if (editForm.notes !== before.notes) data.notes = editForm.notes || null;
     if (editForm.favorite !== before.favorite) data.favorite = editForm.favorite;
-    if (editForm.wash_interval !== before.wash_interval) data.wash_interval = editForm.wash_interval;
+    if (editForm.wash_interval !== before.wash_interval) {
+      data.wash_interval = editForm.wash_interval ?? null;
+    }
+    if (editForm.purchase_price !== before.purchase_price) {
+      data.purchase_price = editForm.purchase_price ? Number(editForm.purchase_price).toFixed(2) : null;
+    }
+    if (editForm.purchase_date !== before.purchase_date) {
+      data.purchase_date = editForm.purchase_date || null;
+    }
     const tagChanges = diffTags(
       base.tags,
       tagDraft,
@@ -877,6 +894,29 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                       rows={3}
                     />
                   </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="item-price">{t('purchasePrice')}</Label>
+                      <Input
+                        id="item-price"
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        step="0.01"
+                        value={editForm.purchase_price}
+                        onChange={(e) => setEditForm({ ...editForm, purchase_price: e.target.value })}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="item-purchase-date">{t('purchaseDate')}</Label>
+                      <Input
+                        id="item-purchase-date"
+                        type="date"
+                        value={editForm.purchase_date}
+                        onChange={(e) => setEditForm({ ...editForm, purchase_date: e.target.value })}
+                      />
+                    </div>
+                  </div>
                   <div className="space-y-2">
                     <Label>{t('washInterval')} ({t('view.wears')})</Label>
                     <Input
@@ -947,6 +987,25 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                           style={{ backgroundColor: colorInfo.hex }}
                         />
                         <span>{colorInfo.name}</span>
+                      </div>
+                    )}
+                    {item.purchase_price != null && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <Wallet className="h-4 w-4 text-muted-foreground" />
+                        <span>
+                          {formatPrice(item.purchase_price)}
+                          {item.wear_count > 0 && item.cost_per_wear != null && (
+                            <span className="text-muted-foreground">
+                              {' '}{t('view.costPerWear', { price: formatPrice(item.cost_per_wear) })}
+                            </span>
+                          )}
+                        </span>
+                      </div>
+                    )}
+                    {item.purchase_date && (
+                      <div className="flex items-center gap-2 text-sm">
+                        <CalendarClock className="h-4 w-4 text-muted-foreground" />
+                        <span>{t('view.boughtOn', { date: formatDate(item.purchase_date, locale) })}</span>
                       </div>
                     )}
                     {item.wear_count > 0 && (

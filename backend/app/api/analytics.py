@@ -10,6 +10,7 @@ from app.database import DbSession
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitStatus, UserFeedback
 from app.models.user import User
+from app.services.wardrobe_value import WardrobeValue, wardrobe_value
 from app.utils.auth import get_current_user
 from app.utils.clothing import WardrobeComposition, count_composition
 from app.utils.signed_urls import sign_optional
@@ -112,6 +113,7 @@ class AnalyticsResponse(BaseModel):
     least_worn: list[WearStats]
     never_worn: list[WearStats]
     acceptance_trend: list[AcceptanceRateTrend]
+    value: WardrobeValue
     # English sentences, kept for clients that predate insight_items.
     insights: list[str]
     insight_items: list[Insight]
@@ -345,6 +347,16 @@ async def get_analytics(
         )
     ).scalar_one()
 
+    # === Value ===
+    priced_result = await db.execute(
+        select(ClothingItem).where(
+            ClothingItem.user_id == current_user.id,
+            ClothingItem.status == ItemStatus.ready,
+            ClothingItem.purchase_price.isnot(None),
+        )
+    )
+    value = wardrobe_value(priced_result.scalars().all())
+
     # === Acceptance Rate Trend (weekly) ===
     acceptance_trend = []
     weeks = min(days // 7, 12)  # Max 12 weeks
@@ -435,6 +447,7 @@ async def get_analytics(
         least_worn=least_worn,
         never_worn=never_worn,
         acceptance_trend=acceptance_trend,
+        value=value,
         insights=[insight_text_en(insight) for insight in insights],
         insight_items=insights,
     )

@@ -260,6 +260,8 @@
       "washIntervalDefault": "Predefinito: {count}"
     },
     "primaryColor": "Colore principale",
+    "purchaseDate": "Data d’acquisto",
+    "purchasePrice": "Prezzo d’acquisto",
     "replaceAnalysis": {
       "alreadyQueued": "Questo capo è già in analisi, quindi non è stato sostituito nulla. Riprova quando ha finito.",
       "confirm": "Rianalizza e sostituisci",
@@ -313,8 +315,10 @@
       "aiAnalysis": "Analisi IA",
       "aiAnalyzing": "Analisi IA in corso...",
       "avgPerMonth": "Media/mese",
+      "boughtOn": "Acquistato il {date}",
       "complete": "{percent}% completato",
       "confident": "{percent}% fiducia",
+      "costPerWear": "({price} per utilizzo)",
       "daysAgo": "{count}g fa",
       "fitBadge": "Vestibilità {fit}",
       "last6Months": "Ultimi 6 mesi",

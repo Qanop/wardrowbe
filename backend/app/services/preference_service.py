@@ -8,6 +8,7 @@ from sqlalchemy.orm.attributes import flag_modified
 from app.models.preference import UserPreference
 from app.schemas.preference import PreferenceUpdate, StyleProfile
 from app.utils.preference_defaults import (
+    DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -44,6 +45,7 @@ class PreferenceService:
             color_avoid=[],
             style_profile=StyleProfile().model_dump(),
             default_occasion=DEFAULT_OCCASION,
+            currency=DEFAULT_CURRENCY,
             temperature_unit=DEFAULT_TEMPERATURE_UNIT,
             temperature_sensitivity=DEFAULT_TEMPERATURE_SENSITIVITY,
             cold_threshold=DEFAULT_COLD_THRESHOLD,

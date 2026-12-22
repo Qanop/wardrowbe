@@ -1,5 +1,7 @@
 {
   "account": {
+    "currency": "Währung",
+    "currencyHint": "Wird bei deinen Kaufpreisen angezeigt. Vorhandene Beträge werden nicht umgerechnet.",
     "description": "Deine Profilinformationen",
     "email": "E-Mail",
     "name": "Name",

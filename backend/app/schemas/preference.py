@@ -6,6 +6,7 @@ from pydantic import AfterValidator, BaseModel, Field
 from app.schemas.color import ColorList
 from app.schemas.outfit import Occasion
 from app.utils.preference_defaults import (
+    DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_OCCASION,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
@@ -96,6 +97,8 @@ class PreferenceBase(BaseModel):
         default=DEFAULT_OCCASION, description="Default occasion for recommendations"
     )
 
+    currency: str = Field(default=DEFAULT_CURRENCY, description="ISO 4217 code shown with prices")
+
     # Temperature/comfort
     temperature_unit: str = Field(
         default=DEFAULT_TEMPERATURE_UNIT,
@@ -158,6 +161,8 @@ class PreferenceUpdate(BaseModel):
     style_profile: StyleProfile | None = None
     style_rules: StyleRules | None = None
     default_occasion: Occasion | None = None
+    # Left out means "no change"; null is refused, because the column is not nullable.
+    currency: str = Field(default=DEFAULT_CURRENCY, pattern="^[A-Z]{3}$")
     temperature_unit: str | None = Field(default=None, pattern="^(celsius|fahrenheit)$")
     temperature_sensitivity: str | None = Field(default=None, pattern="^(low|normal|high)$")
     cold_threshold: int | None = Field(default=None, ge=COLD_THRESHOLD_MIN, le=COLD_THRESHOLD_MAX)
