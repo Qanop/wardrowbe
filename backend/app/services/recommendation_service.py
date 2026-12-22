@@ -68,11 +68,11 @@ INCOMPLETE_OUTFIT_ERROR = "AI suggested an outfit that cannot be completed from 
 
 SINGLE_OUTFIT_FORMAT = (
     "Respond with valid JSON:\n"
-    '{{"items": [item numbers], "headline": "Short catchy outfit title (max 5 words)", '
+    '{"items": [item numbers], "headline": "Short catchy outfit title (max 5 words)", '
     '"highlights": ["One short sentence each — vary your reasoning across color, texture, '
     'proportion, occasion, weather, or time of day"], '
     '"styling_tip": "One specific, actionable styling detail — do not suggest rolling up '
-    'sleeves every time, vary your advice"}}'
+    'sleeves every time, vary your advice"}'
 )
 
 
