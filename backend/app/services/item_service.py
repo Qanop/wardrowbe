@@ -837,12 +837,12 @@ class ItemService:
         avg_per_month = round(len(recent_wears) / 6, 1) if recent_wears else 0
 
         # Wear by month (last 6 months)
-        wear_by_month: dict[str, int] = {}
-        for i in range(5, -1, -1):
-            d = user_today - timedelta(days=30 * i)
-            key = d.strftime("%Y-%m")
-            wear_by_month[key] = 0
-        for h in recent_wears:
+        this_month = user_today.year * 12 + user_today.month - 1
+        wear_by_month = {
+            f"{month // 12}-{month % 12 + 1:02d}": 0
+            for month in range(this_month - 5, this_month + 1)
+        }
+        for h in history:
             key = h.worn_at.strftime("%Y-%m")
             if key in wear_by_month:
                 wear_by_month[key] += 1
