@@ -37,6 +37,7 @@ from app.services.item_scorer import (
     stays_above_hot_threshold,
     temperature_band,
 )
+from app.services.outfit_mirror import style_problems
 from app.services.suggestion_cache import pop_suggestion, push_suggestions
 from app.services.weather_service import (
     GeocodingServiceError,
@@ -1111,6 +1112,9 @@ class RecommendationService:
                 else:
                     complete.append((od, item_ids))
 
+            # Of the AI's options, the ones the outfit mirror would criticise go last.
+            by_id = {item.id: item for item in candidates}
+            complete.sort(key=lambda c: style_problems([by_id[i] for i in c[1]], occasion))
             chosen = complete[:count]
             # Filling in a piece the AI did not choose is a last resort, because the AI's
             # own complete options are better matched than anything added here.

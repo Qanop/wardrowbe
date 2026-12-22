@@ -1,4 +1,8 @@
 {
+  "check": {
+    "noProblems": "没有不协调的地方。",
+    "title": "搭配检查"
+  },
   "colors": {
     "applied": "已添加到你的颜色偏好。",
     "apply": "用于推荐",

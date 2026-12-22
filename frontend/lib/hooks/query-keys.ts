@@ -90,6 +90,8 @@ export const queryKeys = {
     all: STYLE,
     colors: [...STYLE, 'colors'] as const,
     review: [...STYLE, 'wardrobe-review'] as const,
+    check: (items: string[], occasion: string | null) =>
+      [...STYLE, 'check', items, occasion] as const,
   },
   pairings: {
     all: PAIRINGS,

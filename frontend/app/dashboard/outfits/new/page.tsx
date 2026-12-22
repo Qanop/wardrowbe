@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { CanvasPanel } from '@/components/studio/canvas-panel';
+import { StyleCheck } from '@/components/studio/style-check';
 import { DetailsPanel } from '@/components/studio/details-panel';
 import { ItemPicker } from '@/components/shared/item-picker';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
@@ -419,6 +420,16 @@ export default function StudioEditorPage() {
               <CanvasPanel
                 items={state.items}
                 onRemove={(id) => dispatch({ type: 'REMOVE_ITEM', itemId: id })}
+              />
+              <StyleCheck
+                items={state.items}
+                occasion={state.occasion}
+                onReplace={(itemId, replacement) =>
+                  dispatch({
+                    type: 'REPLACE_CANVAS',
+                    items: state.items.map((item) => (item.id === itemId ? replacement : item)),
+                  })
+                }
               />
             </div>
             <div>

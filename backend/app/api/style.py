@@ -10,7 +10,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
-from pydantic import BaseModel, ConfigDict, computed_field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 from sqlalchemy import select
 
 from app.config import get_settings
@@ -27,11 +27,18 @@ from app.services.color_season import (
     traits_from_stored,
 )
 from app.services.image_service import ImageService
-from app.services.outfit_mirror import mirror_prompt, parse_reading, review_outfit
+from app.services.outfit_mirror import (
+    Finding,
+    WornGarment,
+    mirror_prompt,
+    parse_reading,
+    review_outfit,
+)
 from app.services.preference_service import PreferenceService
 from app.services.wardrobe_review import review_wardrobe
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
+from app.utils.garment_vocabulary import ITEM_ROLE
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
 from app.utils.timezone import get_user_today
@@ -106,6 +113,16 @@ class MirrorFinding(BaseModel):
     # Positions in `garments`.
     garments: list[int]
     swaps: list[StyleItem]
+
+
+class StyleCheckRequest(BaseModel):
+    items: list[UUID] = Field(min_length=2, max_length=20)
+    occasion: Occasion | None = None
+
+
+class StyleCheckResponse(BaseModel):
+    # `garments` in a finding are positions in the request's `items`.
+    findings: list[MirrorFinding]
 
 
 class MirrorResponse(BaseModel):
@@ -261,6 +278,59 @@ async def apply_colors(db: DbSession, current_user: CurrentUser) -> None:
     await PreferenceService(db).add_season_colors(current_user.id, season.best, season.avoid)
 
 
+async def _wearable_items(
+    db: DbSession, user: User, preferences: UserPreference | None
+) -> list[ClothingItem]:
+    """What may be offered as a swap: ready, clean and not set to never be suggested."""
+    never_suggest = set(preferences.excluded_item_ids or []) if preferences else set()
+    return [
+        item
+        for item in await _ready_items(db, user)
+        if not item.needs_wash and item.id not in never_suggest
+    ]
+
+
+def _finding_response(finding: Finding, positions: list[int]) -> MirrorFinding:
+    return MirrorFinding(
+        code=finding.code,
+        tone=finding.tone,
+        garments=[positions[i] for i in finding.garments],
+        swaps=[StyleItem.model_validate(item) for item in finding.swaps],
+    )
+
+
+@router.post("/check", response_model=StyleCheckResponse)
+async def check_outfit(
+    body: StyleCheckRequest, db: DbSession, current_user: CurrentUser
+) -> StyleCheckResponse:
+    """The mirror's verdict on an outfit made of the user's own items. Uses no AI."""
+    preferences = await _preferences(db, current_user)
+    result = await db.execute(
+        select(ClothingItem).where(
+            ClothingItem.id.in_(body.items), ClothingItem.user_id == current_user.id
+        )
+    )
+    owned = {item.id: item for item in result.scalars()}
+    if owned.keys() != set(body.items):
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "ITEMS_NOT_FOUND", "One or more items were not found"
+        )
+    # An item whose type is not known yet cannot be judged.
+    judged = [(n, owned[i]) for n, i in enumerate(body.items) if owned[i].type in ITEM_ROLE]
+    findings = review_outfit(
+        [WornGarment.from_item(item) for _, item in judged],
+        [
+            item
+            for item in await _wearable_items(db, current_user, preferences)
+            if item.id not in owned
+        ],
+        occasion=body.occasion,
+        season=season_from_stored(preferences.color_profile) if preferences else None,
+    )
+    positions = [n for n, _ in judged]
+    return StyleCheckResponse(findings=[_finding_response(f, positions) for f in findings])
+
+
 @router.post("/mirror", response_model=MirrorResponse)
 async def outfit_mirror(
     db: DbSession,
@@ -283,15 +353,9 @@ async def outfit_mirror(
             status.HTTP_422_UNPROCESSABLE_CONTENT, "NO_OUTFIT_FOUND", "No outfit in the photo"
         )
 
-    never_suggest = set(preferences.excluded_item_ids or []) if preferences else set()
-    wearable = [
-        item
-        for item in await _ready_items(db, current_user)
-        if not item.needs_wash and item.id not in never_suggest
-    ]
     findings = review_outfit(
         reading.garments,
-        wearable,
+        await _wearable_items(db, current_user, preferences),
         occasion=occasion,
         season=season_from_stored(preferences.color_profile) if preferences else None,
     )
@@ -302,15 +366,7 @@ async def outfit_mirror(
             )
             for g in reading.garments
         ],
-        findings=[
-            MirrorFinding(
-                code=f.code,
-                tone=f.tone,
-                garments=f.garments,
-                swaps=[StyleItem.model_validate(item) for item in f.swaps],
-            )
-            for f in findings
-        ],
+        findings=[_finding_response(f, list(range(len(reading.garments)))) for f in findings],
         comment=reading.comment,
     )
 

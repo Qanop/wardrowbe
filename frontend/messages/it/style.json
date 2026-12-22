@@ -1,4 +1,8 @@
 {
+  "check": {
+    "noProblems": "Qui niente stona.",
+    "title": "Controllo stile"
+  },
   "colors": {
     "applied": "Aggiunto alle tue preferenze di colore.",
     "apply": "Usa nei suggerimenti",

@@ -1,4 +1,8 @@
 {
+  "check": {
+    "noProblems": "어울리지 않는 부분이 없습니다.",
+    "title": "스타일 체크"
+  },
   "colors": {
     "applied": "색상 선호에 추가했습니다.",
     "apply": "추천에 사용",

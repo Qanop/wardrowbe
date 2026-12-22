@@ -1,47 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { CheckCircle2, Lightbulb, Loader2, Sparkles } from 'lucide-react';
-import { useFormatter, useTranslations } from 'next-intl';
+import { Loader2, Sparkles } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Finding } from '@/components/style/finding';
 import { PhotoField } from '@/components/style/photo-field';
-import { StyleItems } from '@/components/style/style-items';
 import { OccasionChips } from '@/components/shared/occasion-chips';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { colorSwatch } from '@/lib/colors';
 import { useColorLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
-import { useOutfitMirror, type MirrorFinding, type MirrorResult } from '@/lib/hooks/use-style';
-
-function Finding({ finding, garments }: { finding: MirrorFinding; garments: string[] }) {
-  const t = useTranslations('style.mirror');
-  const format = useFormatter();
-  const works = finding.tone === 'works';
-  const Icon = works ? CheckCircle2 : Lightbulb;
-  const names = finding.garments.map((index) => garments[index]).filter(Boolean);
-
-  return (
-    <li className="space-y-3 rounded-lg border p-4">
-      <div className="flex gap-3">
-        <Icon
-          className={`mt-0.5 h-5 w-5 shrink-0 ${works ? 'text-green-600' : 'text-amber-500'}`}
-          aria-hidden="true"
-        />
-        <div className="space-y-1">
-          <h4 className="font-medium">{t(`findings.${finding.code}.title`)}</h4>
-          <p className="text-sm text-muted-foreground">{t(`findings.${finding.code}.body`)}</p>
-          {names.length > 0 && <p className="text-sm">{format.list(names)}</p>}
-        </div>
-      </div>
-      {finding.swaps.length > 0 && (
-        <div className="space-y-2 pl-8">
-          <p className="text-sm font-medium">{t('swaps')}</p>
-          <StyleItems items={finding.swaps} label={t('swaps')} />
-        </div>
-      )}
-    </li>
-  );
-}
+import { useOutfitMirror, type MirrorResult } from '@/lib/hooks/use-style';
 
 function Result({ result }: { result: MirrorResult }) {
   const t = useTranslations('style.mirror');

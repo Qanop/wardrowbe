@@ -1,4 +1,8 @@
 {
+  "check": {
+    "noProblems": "Hier beißt sich nichts.",
+    "title": "Stil-Check"
+  },
   "colors": {
     "applied": "Zu deinen Farbvorlieben hinzugefügt.",
     "apply": "Für Vorschläge nutzen",

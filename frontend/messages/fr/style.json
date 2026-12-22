@@ -1,4 +1,8 @@
 {
+  "check": {
+    "noProblems": "Rien ne jure ici.",
+    "title": "Vérification du style"
+  },
   "colors": {
     "applied": "Ajouté à vos préférences de couleurs.",
     "apply": "Utiliser dans les suggestions",

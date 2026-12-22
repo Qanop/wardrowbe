@@ -71,6 +71,16 @@ class WornGarment:
     formality: str | None = None
     fit: str | None = None
 
+    @classmethod
+    def from_item(cls, item: ClothingItem) -> "WornGarment":
+        return cls(
+            type=item.type,
+            color=normalize_color(item.primary_color) if item.primary_color else None,
+            pattern=item.pattern,
+            formality=item.formality,
+            fit=(item.tags or {}).get("fit"),
+        )
+
     @property
     def role(self) -> str:
         return ITEM_ROLE[self.type]
@@ -173,6 +183,12 @@ class _Wardrobe:
 def _near_formality(item: ClothingItem, garment: WornGarment) -> bool:
     theirs, ours = _level(item.formality), _level(garment.formality)
     return theirs is None or ours is None or abs(theirs - ours) <= 1
+
+
+def style_problems(outfit: Iterable[ClothingItem], occasion: str | None) -> int:
+    """How many things the mirror would change about an outfit made of these pieces."""
+    garments = [WornGarment.from_item(item) for item in outfit if item.type in ITEM_ROLE]
+    return sum(f.tone == "improve" for f in review_outfit(garments, [], occasion=occasion))
 
 
 def review_outfit(

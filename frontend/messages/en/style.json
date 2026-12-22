@@ -1,4 +1,8 @@
 {
+  "check": {
+    "noProblems": "Nothing here clashes.",
+    "title": "Style check"
+  },
   "colors": {
     "applied": "Added to your color preferences.",
     "apply": "Use in suggestions",

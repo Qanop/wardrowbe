@@ -1166,6 +1166,13 @@ class TestHotDayLegwear:
         assert "_filled_item_ids" not in self.raw_responses[0]
 
     @pytest.mark.asyncio
+    async def test_an_option_the_mirror_would_criticise_goes_last(self, db_session, test_user):
+        with patch("app.services.recommendation_service.style_problems", side_effect=[2, 0]):
+            await self._hot_day_outfits(db_session, test_user, [[3, 2, 4], [2, 3, 4]])
+        assert self.reasonings == ["AI 2"]
+        assert self.pushed == [[3, 2, 4]]
+
+    @pytest.mark.asyncio
     async def test_incomplete_leftovers_are_not_cached(self, db_session, test_user):
         await self._hot_day_outfits(db_session, test_user, [[3, 2, 4], [3, 2], [2, 3, 4]])
         assert self.pushed == [[2, 3, 4]]

@@ -344,6 +344,7 @@ class TestStyleEndpoints:
             ("DELETE", "/colors"),
             ("POST", "/colors/apply"),
             ("POST", "/mirror"),
+            ("POST", "/check"),
             ("GET", "/wardrobe-review"),
         ],
     )
@@ -441,6 +442,41 @@ class TestStyleEndpoints:
         assert [g["type"] for g in body["garments"]] == ["suit", "sneakers"]
         casual = next(f for f in body["findings"] if f["code"] == "tooCasual")
         assert [i["name"] for i in casual["swaps"]] == ["clean"]
+
+    async def test_check_judges_own_items_and_offers_others(
+        self, client: AsyncClient, db_session: AsyncSession, test_user: User, auth_headers
+    ):
+        odd = _item("unknown", name="odd")
+        top = _item("shirt", name="top", pattern="plaid", formality="casual")
+        bottom = _item("pants", name="bottom", pattern="striped", formality="casual")
+        plain = _item("pants", name="plain", pattern="solid", formality="casual")
+        dirty = _item("pants", name="dirty", pattern="solid", formality="casual", needs_wash=True)
+        await _own(db_session, test_user, odd, top, bottom, plain, dirty)
+
+        response = await client.post(
+            "/api/v1/style/check",
+            json={"items": [str(i.id) for i in (odd, top, bottom)], "occasion": "casual"},
+            headers=auth_headers,
+        )
+
+        assert response.status_code == 200, response.json()
+        [clash] = [f for f in response.json()["findings"] if f["tone"] == "improve"]
+        assert (clash["code"], clash["garments"]) == ("busyPatterns", [1, 2])
+        assert [i["name"] for i in clash["swaps"]] == ["plain"]
+
+    async def test_check_refuses_items_of_someone_else(
+        self, client: AsyncClient, db_session: AsyncSession, test_user: User, auth_headers
+    ):
+        mine = _item("shirt")
+        await _own(db_session, test_user, mine)
+
+        response = await client.post(
+            "/api/v1/style/check",
+            json={"items": [str(mine.id), "00000000-0000-0000-0000-000000000001"]},
+            headers=auth_headers,
+        )
+
+        assert (response.status_code, response.json()["error_code"]) == (404, "ITEMS_NOT_FOUND")
 
     async def test_the_mirror_photo_is_sent_to_the_model_but_never_stored(
         self, client: AsyncClient, auth_headers, tmp_path

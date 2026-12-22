@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Session } from 'next-auth';
 import { useSession } from 'next-auth/react';
 import { API_BASE_PATH, api, apiErrorFromBody, getAccessToken, networkErrorNow } from '@/lib/api';
@@ -167,6 +167,30 @@ export function useApplyStyleColors() {
       queryClient.invalidateQueries({ queryKey: queryKeys.preferences });
       queryClient.invalidateQueries({ queryKey: queryKeys.learning.all });
     },
+  });
+}
+
+/** The mirror's verdict on the user's own items, without a photo or AI. */
+export function useStyleCheck(items: string[], occasion: string | null) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.style.check(items, occasion),
+    queryFn: async () => {
+      const { findings } = await api.post<{ findings: MirrorFinding[] }>('/style/check', {
+        items,
+        occasion: occasion ?? undefined,
+      });
+      // Findings point at positions in these items, which may have changed since.
+      return { items, findings };
+    },
+    enabled: status !== 'loading' && items.length >= 2,
+    // Keeps the panel from jumping while the next answer loads.
+    placeholderData: keepPreviousData,
+    retry: false,
+    // Advice on the side: the outfit can be built and saved without it.
+    meta: { toastsOwnErrors: true },
   });
 }
 

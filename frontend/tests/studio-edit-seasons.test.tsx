@@ -47,6 +47,7 @@ vi.mock("@/lib/hooks/use-user", () => ({
 }));
 vi.mock("@/lib/hooks/use-features", () => ({ useAiUiEnabled: () => true }));
 vi.mock("@/components/shared/item-picker", () => ({ ItemPicker: () => null }));
+vi.mock("@/components/studio/style-check", () => ({ StyleCheck: () => null }));
 vi.mock("@/components/shared/clone-to-lookbook-dialog", () => ({
   CloneToLookbookDialog: () => null,
 }));
