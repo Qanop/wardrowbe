@@ -1,0 +1,31 @@
+{
+  "byHand": "Von Hand auswählen",
+  "defaultTitle": "Meine Teile",
+  "download": "PNG herunterladen",
+  "downloadFailed": "Das Bild konnte nicht erstellt werden. Versuche es noch einmal.",
+  "emptyPick": "Wähle die Teile für die Übersicht aus.",
+  "emptyPlan": "Für diese Tage ist kein Outfit geplant. Wähle andere Tage oder such die Teile von Hand aus.",
+  "from": "Erster Tag",
+  "fromPlan": "Aus geplanten Outfits",
+  "invalidRange": "Der letzte Tag darf nicht vor dem ersten liegen, und die Übersicht umfasst höchstens {max} Tage.",
+  "link": "Packliste",
+  "loadFailed": "Die Teile konnten nicht geladen werden.",
+  "missingPhotos": "{count, plural, one {# Foto konnte nicht geladen werden und fehlt} other {# Fotos konnten nicht geladen werden und fehlen}} auf dem Bild.",
+  "openPlan": "Wochenplan öffnen",
+  "otherPieces": "Sonstiges",
+  "outfits": "Outfits",
+  "packing": {
+    "clear": "Alle Häkchen entfernen",
+    "extra": "Weiteres zum Einpacken",
+    "extraExample": "z. B. Zahnbürste",
+    "progress": "{done} von {total} eingepackt",
+    "remove": "{name} entfernen",
+    "title": "Packliste"
+  },
+  "print": "Drucken",
+  "sheetDescription": "Beschreibung (optional)",
+  "sheetTitle": "Titel",
+  "subtitle": "Die Kleidung für eine Reise oder eine Woche auf einem Bild, dazu eine Checkliste zum Packen. In diesem Browser gespeichert.",
+  "title": "Outfit-Übersicht und Packliste",
+  "to": "Letzter Tag"
+}

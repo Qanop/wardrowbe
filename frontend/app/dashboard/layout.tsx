@@ -58,18 +58,24 @@ export default function DashboardLayout({
   return (
     <LightboxProvider>
       <div className="min-h-screen bg-background">
-        <Sidebar />
-        <MobileSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-        <div className="lg:pl-72">
-          <Header onMenuClick={() => setSidebarOpen(true)} />
-          <main className="py-6 px-4 sm:px-6 lg:px-8 pb-20 lg:pb-6 overflow-x-hidden">
+        <div className="print:hidden">
+          <Sidebar />
+          <MobileSidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+        </div>
+        <div className="lg:pl-72 print:pl-0">
+          <div className="contents print:hidden">
+            <Header onMenuClick={() => setSidebarOpen(true)} />
+          </div>
+          <main className="py-6 px-4 sm:px-6 lg:px-8 pb-20 lg:pb-6 overflow-x-hidden print:overflow-visible print:p-0">
             <AiRouteGuard>{children}</AiRouteGuard>
           </main>
         </div>
-        <MobileNav />
-        <OfflineIndicator />
-        <UploadQueueIndicator />
-        <ImageLightbox />
+        <div className="print:hidden">
+          <MobileNav />
+          <OfflineIndicator />
+          <UploadQueueIndicator />
+          <ImageLightbox />
+        </div>
       </div>
     </LightboxProvider>
   );

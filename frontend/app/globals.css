@@ -71,3 +71,28 @@
 html {
   touch-action: manipulation;
 }
+
+/* Paper is white, so a page printed from dark mode uses the light colours. */
+@media print {
+  .dark {
+    color-scheme: light !important;
+    --background: 0 0% 100%;
+    --foreground: 224 71.4% 4.1%;
+    --card: 0 0% 100%;
+    --card-foreground: 224 71.4% 4.1%;
+    --primary: 220.9 39.3% 11%;
+    --primary-foreground: 210 20% 98%;
+    --muted: 220 14.3% 95.9%;
+    --muted-foreground: 220 8.9% 46.1%;
+    --border: 220 13% 91%;
+  }
+  html, body {
+    overflow: visible;
+  }
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+  @page {
+    margin: 12mm;
+  }
+}

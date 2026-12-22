@@ -1,0 +1,31 @@
+{
+  "byHand": "Choisir à la main",
+  "defaultTitle": "Mes pièces",
+  "download": "Télécharger en PNG",
+  "downloadFailed": "Impossible de créer l’image. Réessayez.",
+  "emptyPick": "Choisissez les pièces à mettre sur la fiche.",
+  "emptyPlan": "Aucune tenue n’est prévue ces jours-là. Choisissez d’autres jours ou sélectionnez les pièces à la main.",
+  "from": "Premier jour",
+  "fromPlan": "Depuis les tenues prévues",
+  "invalidRange": "Le dernier jour ne peut pas précéder le premier, et la fiche couvre {max} jours au maximum.",
+  "link": "Liste de valise",
+  "loadFailed": "Impossible de charger les pièces.",
+  "missingPhotos": "{count, plural, one {# photo n’a pas pu être chargée et manque} other {# photos n’ont pas pu être chargées et manquent}} sur l’image.",
+  "openPlan": "Ouvrir le plan de la semaine",
+  "otherPieces": "Autres",
+  "outfits": "Tenues",
+  "packing": {
+    "clear": "Tout décocher",
+    "extra": "Autre chose à emporter",
+    "extraExample": "p. ex. Brosse à dents",
+    "progress": "{done} sur {total} dans la valise",
+    "remove": "Retirer {name}",
+    "title": "Liste de valise"
+  },
+  "print": "Imprimer",
+  "sheetDescription": "Description (facultative)",
+  "sheetTitle": "Titre",
+  "subtitle": "Les vêtements d’un voyage ou d’une semaine en une image, avec une liste à cocher pour la valise. Enregistré dans ce navigateur.",
+  "title": "Fiche des tenues et liste de valise",
+  "to": "Dernier jour"
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { MapPin, Sparkles } from 'lucide-react';
+import { Luggage, MapPin, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { DayCard } from '@/components/plan/day-card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -22,6 +22,7 @@ const DAYS = 7;
 
 export default function PlanPage() {
   const t = useTranslations('plan');
+  const tSheet = useTranslations('sheet');
   const today = useUserToday()();
   const { data: preferences, isLoading: preferencesLoading } = usePreferences();
   const forecast = useForecast(DAYS);
@@ -129,19 +130,27 @@ export default function PlanPage() {
           <h1 className="text-2xl font-bold tracking-tight">{t('title')}</h1>
           <p className="text-muted-foreground">{t('description')}</p>
         </div>
-        {planningAll ? (
-          <Button variant="outline" onClick={() => (stopped.current = true)}>
-            {t('stop')}
+        <div className="flex flex-wrap gap-3">
+          <Button asChild variant="outline">
+            <Link href="/dashboard/outfits/sheet">
+              <Luggage className="mr-2 h-4 w-4" aria-hidden="true" />
+              {tSheet('link')}
+            </Link>
           </Button>
-        ) : (
-          outfits.isSuccess &&
-          emptyDays.length > 0 && (
-            <Button onClick={planEmptyDays} disabled={busy}>
-              <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
-              {t('planAll')}
+          {planningAll ? (
+            <Button variant="outline" onClick={() => (stopped.current = true)}>
+              {t('stop')}
             </Button>
-          )
-        )}
+          ) : (
+            outfits.isSuccess &&
+            emptyDays.length > 0 && (
+              <Button onClick={planEmptyDays} disabled={busy}>
+                <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+                {t('planAll')}
+              </Button>
+            )
+          )}
+        </div>
       </div>
       {body}
     </div>
