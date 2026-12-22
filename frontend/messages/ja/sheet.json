@@ -1,0 +1,31 @@
+{
+  "byHand": "手動で選ぶ",
+  "defaultTitle": "マイアイテム",
+  "download": "PNGをダウンロード",
+  "downloadFailed": "画像を作成できませんでした。もう一度お試しください。",
+  "emptyPick": "シートに載せるアイテムを選んでください。",
+  "emptyPlan": "この期間に予定されたコーデはありません。別の日を選ぶか、手動でアイテムを選んでください。",
+  "from": "最初の日",
+  "fromPlan": "予定したコーデから",
+  "invalidRange": "最後の日は最初の日以降にしてください。期間は最大{max}日です。",
+  "link": "持ち物リスト",
+  "loadFailed": "アイテムを読み込めませんでした。",
+  "missingPhotos": "{count, plural, other {#枚の写真}}を読み込めなかったため、画像に含まれていません。",
+  "openPlan": "週間プランを開く",
+  "otherPieces": "その他",
+  "outfits": "コーデ",
+  "packing": {
+    "clear": "チェックをすべて外す",
+    "extra": "その他の持ち物",
+    "extraExample": "例: 歯ブラシ",
+    "progress": "{total}点中{done}点を準備済み",
+    "remove": "{name}を削除",
+    "title": "持ち物リスト"
+  },
+  "print": "印刷",
+  "sheetDescription": "説明（任意）",
+  "sheetTitle": "タイトル",
+  "subtitle": "旅行や1週間分の服を1枚の画像にまとめ、持ち物チェックリストも作れます。このブラウザに保存されます。",
+  "title": "コーデシートと持ち物リスト",
+  "to": "最後の日"
+}

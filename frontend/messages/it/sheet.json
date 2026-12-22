@@ -1,0 +1,31 @@
+{
+  "byHand": "Scegli a mano",
+  "defaultTitle": "I miei capi",
+  "download": "Scarica PNG",
+  "downloadFailed": "Impossibile creare l’immagine. Riprova.",
+  "emptyPick": "Scegli i capi da mettere nella scheda.",
+  "emptyPlan": "Nessun outfit pianificato in questi giorni. Scegli altri giorni o seleziona i capi a mano.",
+  "from": "Primo giorno",
+  "fromPlan": "Dagli outfit pianificati",
+  "invalidRange": "L’ultimo giorno non può precedere il primo e la scheda copre al massimo {max} giorni.",
+  "link": "Lista valigia",
+  "loadFailed": "Impossibile caricare i capi.",
+  "missingPhotos": "{count, plural, one {# foto non è stata caricata e manca} other {# foto non sono state caricate e mancano}} nell’immagine.",
+  "openPlan": "Apri il piano della settimana",
+  "otherPieces": "Altro",
+  "outfits": "Outfit",
+  "packing": {
+    "clear": "Deseleziona tutto",
+    "extra": "Altro da mettere in valigia",
+    "extraExample": "ad es. Spazzolino",
+    "progress": "{done} di {total} in valigia",
+    "remove": "Rimuovi {name}",
+    "title": "Lista valigia"
+  },
+  "print": "Stampa",
+  "sheetDescription": "Descrizione (facoltativa)",
+  "sheetTitle": "Titolo",
+  "subtitle": "I vestiti per un viaggio o una settimana in una sola immagine, con una lista da spuntare per la valigia. Salvato in questo browser.",
+  "title": "Scheda outfit e lista valigia",
+  "to": "Ultimo giorno"
+}

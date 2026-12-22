@@ -1,0 +1,31 @@
+{
+  "byHand": "Pick by hand",
+  "defaultTitle": "My pieces",
+  "download": "Download PNG",
+  "downloadFailed": "The picture could not be made. Try again.",
+  "emptyPick": "Pick the pieces to put on the sheet.",
+  "emptyPlan": "No outfits are planned on these days. Choose other days or pick the pieces by hand.",
+  "from": "First day",
+  "fromPlan": "From planned outfits",
+  "invalidRange": "The last day cannot be before the first, and the sheet covers {max} days at most.",
+  "link": "Packing list",
+  "loadFailed": "The pieces could not be loaded.",
+  "missingPhotos": "{count, plural, one {# photo} other {# photos}} could not be loaded and {count, plural, one {is} other {are}} missing from the picture.",
+  "openPlan": "Open the week plan",
+  "otherPieces": "Other",
+  "outfits": "Outfits",
+  "packing": {
+    "clear": "Untick all",
+    "extra": "Something else to pack",
+    "extraExample": "e.g. Toothbrush",
+    "progress": "{done} of {total} packed",
+    "remove": "Remove {name}",
+    "title": "Packing list"
+  },
+  "print": "Print",
+  "sheetDescription": "Description (optional)",
+  "sheetTitle": "Title",
+  "subtitle": "The clothes for a trip or a week in one picture, and a checklist to pack them. Saved in this browser.",
+  "title": "Cheat sheet and packing list",
+  "to": "Last day"
+}

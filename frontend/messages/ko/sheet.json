@@ -1,0 +1,31 @@
+{
+  "byHand": "직접 고르기",
+  "defaultTitle": "내 아이템",
+  "download": "PNG 다운로드",
+  "downloadFailed": "이미지를 만들지 못했습니다. 다시 시도하세요.",
+  "emptyPick": "시트에 넣을 아이템을 고르세요.",
+  "emptyPlan": "이 기간에 계획된 코디가 없습니다. 다른 날짜를 선택하거나 아이템을 직접 고르세요.",
+  "from": "첫날",
+  "fromPlan": "계획한 코디에서",
+  "invalidRange": "마지막 날은 첫날보다 빠를 수 없으며, 최대 {max}일까지 가능합니다.",
+  "link": "짐 목록",
+  "loadFailed": "아이템을 불러오지 못했습니다.",
+  "missingPhotos": "사진 {count, plural, other {#장}}을 불러오지 못해 이미지에서 빠졌습니다.",
+  "openPlan": "주간 계획 열기",
+  "otherPieces": "기타",
+  "outfits": "코디",
+  "packing": {
+    "clear": "모두 선택 해제",
+    "extra": "추가로 챙길 것",
+    "extraExample": "예: 칫솔",
+    "progress": "{total}개 중 {done}개 챙김",
+    "remove": "{name} 삭제",
+    "title": "짐 목록"
+  },
+  "print": "인쇄",
+  "sheetDescription": "설명(선택 사항)",
+  "sheetTitle": "제목",
+  "subtitle": "여행이나 한 주 동안 입을 옷을 한 장의 이미지로 모으고, 체크리스트로 짐을 챙기세요. 이 브라우저에 저장됩니다.",
+  "title": "코디 시트와 짐 목록",
+  "to": "마지막 날"
+}

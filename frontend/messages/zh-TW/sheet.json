@@ -1,0 +1,31 @@
+{
+  "byHand": "手動選擇",
+  "defaultTitle": "我的單品",
+  "download": "下載 PNG",
+  "downloadFailed": "無法產生圖片，請再試一次。",
+  "emptyPick": "請選擇要放入圖中的單品。",
+  "emptyPlan": "這幾天沒有安排穿搭。請選擇其他日期，或手動選擇單品。",
+  "from": "第一天",
+  "fromPlan": "來自已安排的穿搭",
+  "invalidRange": "最後一天不能早於第一天，且最多 {max} 天。",
+  "link": "打包清單",
+  "loadFailed": "無法載入單品。",
+  "missingPhotos": "{count, plural, other {# 張照片}}無法載入，未包含在圖片中。",
+  "openPlan": "開啟一週計畫",
+  "otherPieces": "其他",
+  "outfits": "穿搭",
+  "packing": {
+    "clear": "全部取消勾選",
+    "extra": "其他要帶的物品",
+    "extraExample": "例如：牙刷",
+    "progress": "已打包 {done}/{total}",
+    "remove": "移除{name}",
+    "title": "打包清單"
+  },
+  "print": "列印",
+  "sheetDescription": "說明（選填）",
+  "sheetTitle": "標題",
+  "subtitle": "把一次旅行或一週的衣服彙整成一張圖，並附上打包清單。儲存在此瀏覽器中。",
+  "title": "穿搭速覽和打包清單",
+  "to": "最後一天"
+}
