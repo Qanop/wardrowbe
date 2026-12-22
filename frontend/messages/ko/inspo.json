@@ -1,0 +1,37 @@
+{
+  "addPhoto": "사진 추가",
+  "deleteDescription": "사진이 완전히 삭제돼요. 위시리스트의 아이템은 그대로 남아요.",
+  "deleteLook": "코디 삭제",
+  "deleteTitle": "이 코디를 삭제할까요?",
+  "empty": "아직 코디가 없어요. 마음에 드는 코디 사진을 추가해 보세요.",
+  "garment": "{type} ({details})",
+  "loadError": "코디를 불러오지 못했어요.",
+  "missing": "옷장에 없어요",
+  "notRead": "아직 읽지 않음",
+  "notReadAiOff": "사진을 저장했어요. AI를 켜면 아이템을 정리할 수 있어요.",
+  "notReadHint": "이 사진의 아이템이 아직 정리되지 않았어요.",
+  "ownedCount": "{total}개 중 {owned}개 보유",
+  "patience": "사진을 읽고 있어요. 로컬 AI 모델은 1분 정도 걸릴 수 있어요.",
+  "photoAlt": "코디 사진",
+  "photoPrivacy": "이 사진은 나만 볼 수 있어요.",
+  "read": "아이템 찾기",
+  "reading": "아이템을 찾는 중...",
+  "savedOn": "{date}에 저장함",
+  "subtitle": "마음에 드는 코디 사진을 저장하고 이미 가진 옷을 확인하세요",
+  "tabs": {
+    "board": "코디",
+    "wishlist": "위시리스트"
+  },
+  "title": "영감 보드",
+  "wish": "위시리스트에 추가",
+  "wished": "위시리스트에 있음",
+  "wishlist": {
+    "description": "코디에서 갖고 싶은 아이템이에요. 구하면 체크하세요.",
+    "done": "구했어요: {piece}",
+    "empty": "아직 아무것도 없어요. 코디를 열고 없는 아이템을 추가해 보세요.",
+    "ownNow": "이제 비슷한 옷이 있어요",
+    "remove": "{piece} 삭제",
+    "showLook": "코디 보기"
+  },
+  "youOwn": "이미 가지고 있어요"
+}

@@ -88,6 +88,7 @@
   "LEGACY_IDENTITY_CONFLICT": "Questo nome utente appartiene a un account precedente con un altro indirizzo e-mail.",
   "LOCATION_NOT_SET": "Imposta la tua posizione nelle impostazioni per ricevere suggerimenti basati sul meteo.",
   "LOCATION_UNRESOLVED": "Non siamo riusciti a trovare la tua posizione. Controllala nelle impostazioni.",
+  "LOOK_NOT_FOUND": "Questo look non esiste più.",
   "MATTERMOST_WEBHOOK_INVALID": "Questo non è un URL webhook Mattermost valido.",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "L'URL del webhook deve usare HTTPS.",
   "MAX_ADDITIONAL_IMAGES": "Puoi aggiungere fino a {limit} foto extra a un capo.",
@@ -99,6 +100,7 @@
   "NOT_AUTHENTICATED": "Non hai effettuato l'accesso. Accedi e riprova.",
   "NOT_IN_ANY_FAMILY": "Non fai ancora parte di una famiglia.",
   "NOT_IN_FAMILY": "Per farlo devi far parte della stessa famiglia.",
+  "NO_CLOTHES_FOUND": "Non abbiamo visto capi in questa foto. Riprova o usane una più nitida.",
   "NO_ORIGINAL_IMAGE": "Per questo capo non c'è una foto originale da ripristinare.",
   "NO_OUTFIT_FOUND": "Non abbiamo visto un outfit in questa foto. Prova con una che ti mostri dalla testa ai piedi.",
   "NTFY_SERVER_URL_SCHEME": "L'URL del server deve iniziare con http:// o https://.",
@@ -144,6 +146,7 @@
   "URL_SCHEME_UNSUPPORTED": "Sono supportati solo URL http e https.",
   "VALIDATION_ERROR": "Dati non validi. Controlla i dati inseriti.",
   "WEATHER_UNAVAILABLE": "Non siamo riusciti a ottenere il meteo. Riprova o inserisci il meteo a mano.",
+  "WISHLIST_ITEM_NOT_FOUND": "Questo capo non è più nella tua lista dei desideri.",
   "default": "Qualcosa è andato storto. Riprova.",
   "pageLoad": {
     "description": "Si è verificato un errore durante il caricamento di questo contenuto. Potrebbe essere un problema temporaneo.",

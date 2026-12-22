@@ -17,6 +17,7 @@ import {
   HeartHandshake,
   CalendarDays,
   Palette,
+  Bookmark,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { isAiRoute } from '@/lib/ai-routes';
@@ -35,6 +36,7 @@ export function Sidebar() {
     { name: t('plan'), href: '/dashboard/plan', icon: CalendarDays },
     { name: t('outfits'), href: '/dashboard/outfits', icon: LayoutGrid },
     { name: t('style'), href: '/dashboard/style', icon: Palette },
+    { name: t('inspo'), href: '/dashboard/inspo', icon: Bookmark },
     { name: t('pairings'), href: '/dashboard/pairings', icon: Layers },
     { name: t('history'), href: '/dashboard/history', icon: History },
     { name: t('familyFeed'), href: '/dashboard/family/feed', icon: HeartHandshake },

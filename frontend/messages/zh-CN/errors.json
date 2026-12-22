@@ -88,6 +88,7 @@
   "LEGACY_IDENTITY_CONFLICT": "此用户名属于一个使用不同邮箱地址的旧账号。",
   "LOCATION_NOT_SET": "请在设置中填写你的位置，即可获得基于天气的推荐。",
   "LOCATION_UNRESOLVED": "找不到你的位置，请在设置中检查。",
+  "LOOK_NOT_FOUND": "这套穿搭已不存在。",
   "MATTERMOST_WEBHOOK_INVALID": "这不是有效的 Mattermost Webhook 网址。",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "Webhook 网址必须使用 HTTPS。",
   "MAX_ADDITIONAL_IMAGES": "每件单品最多可再添加 {limit} 张照片。",
@@ -99,6 +100,7 @@
   "NOT_AUTHENTICATED": "你尚未登录，请登录后重试。",
   "NOT_IN_ANY_FAMILY": "你还没有加入任何家庭。",
   "NOT_IN_FAMILY": "你需要在同一个家庭中才能这样做。",
+  "NO_CLOTHES_FOUND": "我们没有在这张照片中看到衣物。请重试或换一张更清晰的照片。",
   "NO_ORIGINAL_IMAGE": "此单品没有可恢复的原始照片。",
   "NO_OUTFIT_FOUND": "我们没有在这张照片中看到穿搭。请换一张从头到脚的照片。",
   "NTFY_SERVER_URL_SCHEME": "服务器网址必须以 http:// 或 https:// 开头。",
@@ -144,6 +146,7 @@
   "URL_SCHEME_UNSUPPORTED": "仅支持 http 和 https 网址。",
   "VALIDATION_ERROR": "输入无效，请检查你的数据。",
   "WEATHER_UNAVAILABLE": "无法获取天气，请重试，或手动输入天气。",
+  "WISHLIST_ITEM_NOT_FOUND": "该单品已不在你的心愿单中。",
   "default": "出了点问题，请重试。",
   "pageLoad": {
     "description": "加载此内容时出错，这可能是暂时性问题。",

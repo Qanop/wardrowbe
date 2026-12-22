@@ -697,7 +697,7 @@ class AIService:
         return parse_detection(content)
 
     async def read_photo(self, image: bytes, system_prompt: str, task_name: str) -> str:
-        """The vision model's raw reply about a photo that is never written to disk.
+        """The vision model's raw reply about a photo.
 
         Raises when no endpoint gave an answer.
         """

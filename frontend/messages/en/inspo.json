@@ -1,0 +1,37 @@
+{
+  "addPhoto": "Add a photo",
+  "deleteDescription": "The photo is deleted for good. Pieces on your wishlist stay there.",
+  "deleteLook": "Delete look",
+  "deleteTitle": "Delete this look?",
+  "empty": "No looks yet. Add a photo of an outfit you like.",
+  "garment": "{type} ({details})",
+  "loadError": "Your looks could not be loaded.",
+  "missing": "Not in your wardrobe",
+  "notRead": "Not read yet",
+  "notReadAiOff": "The photo is saved. Its pieces can be listed once AI is turned on.",
+  "notReadHint": "The pieces in this photo are not listed yet.",
+  "ownedCount": "You own {owned} of {total}",
+  "patience": "Reading your photo. A local AI model can need a minute.",
+  "photoAlt": "Photo of the look",
+  "photoPrivacy": "Only you can see these photos.",
+  "read": "Find the pieces",
+  "reading": "Finding the pieces...",
+  "savedOn": "Saved on {date}",
+  "subtitle": "Save photos of looks you like and see which of the pieces you already own",
+  "tabs": {
+    "board": "Looks",
+    "wishlist": "Wishlist"
+  },
+  "title": "Inspo board",
+  "wish": "Add to wishlist",
+  "wished": "On your wishlist",
+  "wishlist": {
+    "description": "Pieces from your looks that you want. Tick them off once you have them.",
+    "done": "Got it: {piece}",
+    "empty": "Nothing here yet. Open a look and add a piece you are missing.",
+    "ownNow": "You now own something like this",
+    "remove": "Remove {piece}",
+    "showLook": "Show the look"
+  },
+  "youOwn": "You own this"
+}

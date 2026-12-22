@@ -89,7 +89,7 @@ export interface WardrobeReview {
   missing_colors: string[];
 }
 
-async function postPhoto<T>(
+export async function postPhoto<T>(
   path: string,
   image: File,
   session: Session | null,
