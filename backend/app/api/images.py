@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse
 from app.database import DbSession
 from app.models import User
 from app.services.family_service import FamilyService
-from app.services.image_service import IMAGE_MIME_TYPES, ImageService
+from app.services.image_service import IMAGE_MIME_TYPES, ImageService, is_owner_only
 from app.utils.auth import get_current_user_optional
 from app.utils.errors import CodedHTTPException
 from app.utils.signed_urls import verify_signature
@@ -49,7 +49,7 @@ async def get_image(
     if not can_access and current_user:
         if str(current_user.id) == user_id:
             can_access = True
-        elif current_user.family_id:
+        elif current_user.family_id and not is_owner_only(filename):
             family_service = FamilyService(db)
             family = await family_service.get_by_id(current_user.family_id)
             if family:

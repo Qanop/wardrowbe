@@ -1,0 +1,37 @@
+{
+  "addPhoto": "Foto hinzufügen",
+  "deleteDescription": "Das Foto wird endgültig gelöscht. Teile auf deiner Wunschliste bleiben dort.",
+  "deleteLook": "Look löschen",
+  "deleteTitle": "Diesen Look löschen?",
+  "empty": "Noch keine Looks. Füge ein Foto von einem Outfit hinzu, das dir gefällt.",
+  "garment": "{type} ({details})",
+  "loadError": "Deine Looks konnten nicht geladen werden.",
+  "missing": "Nicht in deinem Kleiderschrank",
+  "notRead": "Noch nicht gelesen",
+  "notReadAiOff": "Das Foto ist gespeichert. Die Teile können aufgelistet werden, sobald die KI eingeschaltet ist.",
+  "notReadHint": "Die Teile auf diesem Foto sind noch nicht aufgelistet.",
+  "ownedCount": "{owned} von {total} vorhanden",
+  "patience": "Dein Foto wird gelesen. Ein lokales KI-Modell kann eine Minute brauchen.",
+  "photoAlt": "Foto des Looks",
+  "photoPrivacy": "Nur du kannst diese Fotos sehen.",
+  "read": "Teile erkennen",
+  "reading": "Teile werden erkannt...",
+  "savedOn": "Gespeichert am {date}",
+  "subtitle": "Speichere Fotos von Looks, die dir gefallen, und sieh, welche Teile du schon hast",
+  "tabs": {
+    "board": "Looks",
+    "wishlist": "Wunschliste"
+  },
+  "title": "Inspirationen",
+  "wish": "Auf die Wunschliste",
+  "wished": "Auf deiner Wunschliste",
+  "wishlist": {
+    "description": "Teile aus deinen Looks, die du haben möchtest. Hake sie ab, sobald du sie hast.",
+    "done": "Habe ich: {piece}",
+    "empty": "Noch nichts hier. Öffne einen Look und füge ein Teil hinzu, das dir fehlt.",
+    "ownNow": "So etwas hast du jetzt",
+    "remove": "{piece} entfernen",
+    "showLook": "Look anzeigen"
+  },
+  "youOwn": "Das hast du schon"
+}

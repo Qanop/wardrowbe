@@ -61,62 +61,62 @@ async def test_remaps_and_deduplicates_colours_idempotently(
             color_favorites=["khaki", "tan", "NAVY", "charcoal", "Army Green"],
         )
     )
+    db_session.add_all(
+        [
+            ClothingItem(
+                user_id=user_id,
+                type="pants",
+                image_path="x.jpg",
+                primary_color="charcoal",
+                colors=["charcoal", "gray", "Khaki", "tan", "teal", "army-green", "dark-brown"],
+            ),
+            ClothingItem(
+                user_id=user_id,
+                type="shirt",
+                image_path="y.jpg",
+                primary_color="light-blue",
+                colors=["light-blue", "salmon"],
+            ),
+            ClothingItem(
+                user_id=user_id,
+                type="jacket",
+                image_path="w.jpg",
+                primary_color=" Light Blue ",
+                colors=[
+                    "Navy",
+                    "NAVY",
+                    "Light Blue",
+                    None,
+                    "light-blue",
+                    "\u00a0\t",
+                    "\u2060",
+                    "Salmon",
+                    "dark\u00a0 blue",
+                    "\tLight  Grey\n",
+                    "\u0130ndigo",
+                ],
+            ),
+            ClothingItem(
+                user_id=user_id, type="hat", image_path="z.jpg", primary_color=None, colors=[]
+            ),
+            ClothingItem(
+                user_id=user_id,
+                type="scarf",
+                image_path="v.jpg",
+                primary_color="\u00a0\u200b\t ",
+            ),
+        ]
+    )
+    await db_session.flush()
+    # The ORM writes the column default for a None list, so NULL arrays need an explicit UPDATE.
+    await db_session.execute(
+        update(ClothingItem).where(ClothingItem.type == "scarf").values(colors=None)
+    )
+    await db_session.execute(
+        update(UserPreference).where(UserPreference.user_id == user_id).values(color_avoid=None)
+    )
     async with migration_downgrade(db_session, PREVIOUS):
-        db_session.add_all(
-            [
-                ClothingItem(
-                    user_id=user_id,
-                    type="pants",
-                    image_path="x.jpg",
-                    primary_color="charcoal",
-                    colors=["charcoal", "gray", "Khaki", "tan", "teal", "army-green", "dark-brown"],
-                ),
-                ClothingItem(
-                    user_id=user_id,
-                    type="shirt",
-                    image_path="y.jpg",
-                    primary_color="light-blue",
-                    colors=["light-blue", "salmon"],
-                ),
-                ClothingItem(
-                    user_id=user_id,
-                    type="jacket",
-                    image_path="w.jpg",
-                    primary_color=" Light Blue ",
-                    colors=[
-                        "Navy",
-                        "NAVY",
-                        "Light Blue",
-                        None,
-                        "light-blue",
-                        "\u00a0\t",
-                        "\u2060",
-                        "Salmon",
-                        "dark\u00a0 blue",
-                        "\tLight  Grey\n",
-                        "\u0130ndigo",
-                    ],
-                ),
-                ClothingItem(
-                    user_id=user_id, type="hat", image_path="z.jpg", primary_color=None, colors=[]
-                ),
-                ClothingItem(
-                    user_id=user_id,
-                    type="scarf",
-                    image_path="v.jpg",
-                    primary_color="\u00a0\u200b\t ",
-                ),
-            ]
-        )
-        await db_session.flush()
-        # The ORM writes the column default for a None list, so NULL arrays need an explicit UPDATE.
-        await db_session.execute(
-            update(ClothingItem).where(ClothingItem.type == "scarf").values(colors=None)
-        )
-        await db_session.execute(
-            update(UserPreference).where(UserPreference.user_id == user_id).values(color_avoid=None)
-        )
-        await db_session.commit()
+        pass
 
     assert await _stored_colours(db_session, user_id) == REMAPPED
     async with migration_downgrade(db_session, PREVIOUS):

@@ -88,6 +88,7 @@
   "LEGACY_IDENTITY_CONFLICT": "This username belongs to an older account with a different email address.",
   "LOCATION_NOT_SET": "Set your location in Settings to get weather-based suggestions.",
   "LOCATION_UNRESOLVED": "We couldn't find your location. Check it in Settings.",
+  "LOOK_NOT_FOUND": "That look no longer exists.",
   "MATTERMOST_WEBHOOK_INVALID": "This isn't a valid Mattermost webhook URL.",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "The webhook URL must use HTTPS.",
   "MAX_ADDITIONAL_IMAGES": "You can add up to {limit} extra photos to an item.",
@@ -99,6 +100,7 @@
   "NOT_AUTHENTICATED": "You are not signed in. Please sign in and try again.",
   "NOT_IN_ANY_FAMILY": "You are not in a family yet.",
   "NOT_IN_FAMILY": "You need to be in the same family to do this.",
+  "NO_CLOTHES_FOUND": "We couldn't see any clothes in this photo. Try again or use a clearer one.",
   "NO_ORIGINAL_IMAGE": "There's no original photo to restore for this item.",
   "NO_OUTFIT_FOUND": "We couldn't see an outfit in this photo. Try one that shows you from head to toe.",
   "NTFY_SERVER_URL_SCHEME": "The server URL must start with http:// or https://.",
@@ -144,6 +146,7 @@
   "URL_SCHEME_UNSUPPORTED": "Only http and https URLs are supported.",
   "VALIDATION_ERROR": "Invalid input. Please check your data.",
   "WEATHER_UNAVAILABLE": "We couldn't get the weather. Try again, or enter the weather yourself.",
+  "WISHLIST_ITEM_NOT_FOUND": "That piece is no longer on your wishlist.",
   "default": "Something went wrong. Please try again.",
   "pageLoad": {
     "description": "We encountered an error loading this content. This might be a temporary issue.",

@@ -1,0 +1,37 @@
+{
+  "addPhoto": "Aggiungi una foto",
+  "deleteDescription": "La foto viene eliminata definitivamente. I capi nella lista dei desideri restano lì.",
+  "deleteLook": "Elimina look",
+  "deleteTitle": "Eliminare questo look?",
+  "empty": "Ancora nessun look. Aggiungi la foto di un outfit che ti piace.",
+  "garment": "{type} ({details})",
+  "loadError": "Non è stato possibile caricare i tuoi look.",
+  "missing": "Non è nel tuo guardaroba",
+  "notRead": "Non ancora letto",
+  "notReadAiOff": "La foto è salvata. I capi potranno essere elencati quando l'IA sarà attiva.",
+  "notReadHint": "I capi di questa foto non sono ancora elencati.",
+  "ownedCount": "{owned} su {total} nel tuo guardaroba",
+  "patience": "Lettura della foto in corso. Un modello di IA locale può impiegare un minuto.",
+  "photoAlt": "Foto del look",
+  "photoPrivacy": "Solo tu puoi vedere queste foto.",
+  "read": "Trova i capi",
+  "reading": "Ricerca dei capi...",
+  "savedOn": "Salvato il {date}",
+  "subtitle": "Salva le foto dei look che ti piacciono e scopri quali capi hai già",
+  "tabs": {
+    "board": "Look",
+    "wishlist": "Lista dei desideri"
+  },
+  "title": "Ispirazioni",
+  "wish": "Aggiungi alla lista dei desideri",
+  "wished": "Nella tua lista dei desideri",
+  "wishlist": {
+    "description": "I capi dei tuoi look che desideri. Spuntali quando li hai.",
+    "done": "Ce l'ho: {piece}",
+    "empty": "Ancora niente qui. Apri un look e aggiungi un capo che ti manca.",
+    "ownNow": "Ora hai qualcosa di simile",
+    "remove": "Rimuovi {piece}",
+    "showLook": "Mostra il look"
+  },
+  "youOwn": "Ce l'hai già"
+}

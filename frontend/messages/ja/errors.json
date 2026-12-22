@@ -88,6 +88,7 @@
   "LEGACY_IDENTITY_CONFLICT": "このユーザー名は、別のメールアドレスを持つ以前のアカウントのものです。",
   "LOCATION_NOT_SET": "天気に合わせた提案を受けるには、設定で場所を指定してください。",
   "LOCATION_UNRESOLVED": "場所が見つかりませんでした。設定で確認してください。",
+  "LOOK_NOT_FOUND": "このコーデはもうありません。",
   "MATTERMOST_WEBHOOK_INVALID": "有効な Mattermost の Webhook URL ではありません。",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "Webhook URL は HTTPS を使用してください。",
   "MAX_ADDITIONAL_IMAGES": "1つのアイテムに追加できる写真は{limit}枚までです。",
@@ -99,6 +100,7 @@
   "NOT_AUTHENTICATED": "サインインしていません。サインインしてからもう一度お試しください。",
   "NOT_IN_ANY_FAMILY": "まだファミリーに参加していません。",
   "NOT_IN_FAMILY": "この操作を行うには、同じファミリーに参加している必要があります。",
+  "NO_CLOTHES_FOUND": "この写真では服を確認できませんでした。もう一度試すか、より鮮明な写真を使ってください。",
   "NO_ORIGINAL_IMAGE": "このアイテムには復元できる元の写真がありません。",
   "NO_OUTFIT_FOUND": "この写真ではコーデを確認できませんでした。頭から足まで写った写真を試してください。",
   "NTFY_SERVER_URL_SCHEME": "サーバー URL は http:// または https:// で始めてください。",
@@ -144,6 +146,7 @@
   "URL_SCHEME_UNSUPPORTED": "httpとhttpsのURLのみ対応しています。",
   "VALIDATION_ERROR": "入力が無効です。データを確認してください。",
   "WEATHER_UNAVAILABLE": "天気を取得できませんでした。もう一度お試しいただくか、天気を手動で入力してください。",
+  "WISHLIST_ITEM_NOT_FOUND": "このアイテムはもうほしい物リストにありません。",
   "default": "エラーが発生しました。もう一度お試しください。",
   "pageLoad": {
     "description": "このコンテンツの読み込み中にエラーが発生しました。一時的な問題の可能性があります。",

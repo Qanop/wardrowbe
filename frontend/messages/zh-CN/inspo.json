@@ -1,0 +1,37 @@
+{
+  "addPhoto": "添加照片",
+  "deleteDescription": "照片将被永久删除。心愿单中的单品会保留。",
+  "deleteLook": "删除穿搭",
+  "deleteTitle": "删除这套穿搭？",
+  "empty": "还没有穿搭。添加一张你喜欢的穿搭照片吧。",
+  "garment": "{type}（{details}）",
+  "loadError": "无法加载你的穿搭。",
+  "missing": "衣橱里没有",
+  "notRead": "尚未读取",
+  "notReadAiOff": "照片已保存。开启 AI 后即可列出其中的单品。",
+  "notReadHint": "这张照片中的单品还没有列出。",
+  "ownedCount": "已有 {owned}/{total} 件",
+  "patience": "正在读取照片。本地 AI 模型可能需要一分钟。",
+  "photoAlt": "穿搭照片",
+  "photoPrivacy": "只有你能看到这些照片。",
+  "read": "识别单品",
+  "reading": "正在识别单品...",
+  "savedOn": "保存于 {date}",
+  "subtitle": "保存你喜欢的穿搭照片，看看哪些单品你已经有了",
+  "tabs": {
+    "board": "穿搭",
+    "wishlist": "心愿单"
+  },
+  "title": "灵感板",
+  "wish": "加入心愿单",
+  "wished": "已在心愿单中",
+  "wishlist": {
+    "description": "穿搭中你想要的单品。拿到后勾选即可。",
+    "done": "已拥有：{piece}",
+    "empty": "这里还没有内容。打开一套穿搭，添加你缺少的单品。",
+    "ownNow": "你现在有类似的单品了",
+    "remove": "移除{piece}",
+    "showLook": "查看穿搭"
+  },
+  "youOwn": "你已经有了"
+}

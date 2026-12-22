@@ -142,14 +142,12 @@ def _garment(entry: object) -> WornGarment | None:
     )
 
 
-def parse_reading(reply: str) -> OutfitReading:
+def parse_reading(reply: str, example: dict = MIRROR_EXAMPLE) -> OutfitReading:
     """The outfit in the model's reply. Unknown types are dropped and an echoed example ignored."""
     answers = [
         value
         for value in json_values(reply)
-        if isinstance(value, dict)
-        and isinstance(value.get("garments"), list)
-        and value != MIRROR_EXAMPLE
+        if isinstance(value, dict) and isinstance(value.get("garments"), list) and value != example
     ]
     if not answers:
         return OutfitReading()

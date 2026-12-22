@@ -8,6 +8,7 @@ from app.api.declutter import router as declutter_router
 from app.api.families import router as families_router
 from app.api.health import router as health_router
 from app.api.images import router as images_router
+from app.api.inspo import router as inspo_router
 from app.api.items import router as items_router
 from app.api.learning import router as learning_router
 from app.api.notifications import router as notifications_router
@@ -38,3 +39,4 @@ api_router.include_router(analytics_router)
 api_router.include_router(learning_router)
 api_router.include_router(style_router)
 api_router.include_router(declutter_router)
+api_router.include_router(inspo_router)

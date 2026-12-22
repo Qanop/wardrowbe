@@ -88,6 +88,7 @@
   "LEGACY_IDENTITY_CONFLICT": "이 사용자 이름은 다른 이메일 주소를 쓰는 이전 계정에 속해 있어요.",
   "LOCATION_NOT_SET": "날씨 기반 추천을 받으려면 설정에서 위치를 지정해 주세요.",
   "LOCATION_UNRESOLVED": "위치를 찾을 수 없어요. 설정에서 확인해 주세요.",
+  "LOOK_NOT_FOUND": "이 코디는 더 이상 없어요.",
   "MATTERMOST_WEBHOOK_INVALID": "올바른 Mattermost 웹훅 URL이 아니에요.",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "웹훅 URL은 HTTPS를 사용해야 해요.",
   "MAX_ADDITIONAL_IMAGES": "아이템당 추가 사진은 최대 {limit}장까지 넣을 수 있어요.",
@@ -99,6 +100,7 @@
   "NOT_AUTHENTICATED": "로그인하지 않았어요. 로그인한 뒤 다시 시도해 주세요.",
   "NOT_IN_ANY_FAMILY": "아직 가족에 속해 있지 않아요.",
   "NOT_IN_FAMILY": "이 작업은 같은 가족에 속해 있어야 할 수 있어요.",
+  "NO_CLOTHES_FOUND": "이 사진에서 옷을 찾지 못했어요. 다시 시도하거나 더 선명한 사진을 사용해 보세요.",
   "NO_ORIGINAL_IMAGE": "이 아이템에는 복원할 원본 사진이 없어요.",
   "NO_OUTFIT_FOUND": "이 사진에서 코디를 찾지 못했어요. 머리부터 발끝까지 나온 사진을 사용해 보세요.",
   "NTFY_SERVER_URL_SCHEME": "서버 URL은 http:// 또는 https://로 시작해야 해요.",
@@ -144,6 +146,7 @@
   "URL_SCHEME_UNSUPPORTED": "http와 https URL만 지원해요.",
   "VALIDATION_ERROR": "입력이 올바르지 않아요. 데이터를 확인해 주세요.",
   "WEATHER_UNAVAILABLE": "날씨를 가져오지 못했어요. 다시 시도하거나 날씨를 직접 입력해 주세요.",
+  "WISHLIST_ITEM_NOT_FOUND": "이 아이템은 더 이상 위시리스트에 없어요.",
   "default": "문제가 발생했어요. 다시 시도해 주세요.",
   "pageLoad": {
     "description": "이 콘텐츠를 불러오는 중 오류가 발생했어요. 일시적인 문제일 수 있어요.",

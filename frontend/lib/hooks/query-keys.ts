@@ -17,6 +17,7 @@ const PAIRINGS = ['pairings'] as const;
 const ITEM = ['item'] as const;
 const OUTFIT = ['outfit'] as const;
 const STYLE = ['style'] as const;
+const INSPO = ['inspo'] as const;
 const WEAR_STATS = ['wear-stats'] as const;
 const WEAR_HISTORY = ['wear-history'] as const;
 
@@ -93,6 +94,12 @@ export const queryKeys = {
     declutter: [...STYLE, 'declutter'] as const,
     check: (items: string[], occasion: string | null) =>
       [...STYLE, 'check', items, occasion] as const,
+  },
+  inspo: {
+    all: INSPO,
+    looks: [...INSPO, 'looks'] as const,
+    look: (lookId: string) => [...INSPO, 'look', lookId] as const,
+    wishlist: [...INSPO, 'wishlist'] as const,
   },
   pairings: {
     all: PAIRINGS,

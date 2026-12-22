@@ -54,6 +54,15 @@ IMAGE_MIME_TYPES = {
 ALLOWED_EXTENSIONS = frozenset(IMAGE_MIME_TYPES)
 ALLOWED_MIME_TYPES = frozenset(IMAGE_MIME_TYPES.values())
 
+# Family members may open each other's item photos by name. A photo whose name starts with this is
+# for its owner alone.
+OWNER_ONLY_PREFIX = "inspo_"
+
+
+def is_owner_only(filename: str) -> bool:
+    # Storage on a Mac or Windows disk also finds a file by its name in capitals.
+    return filename.lower().startswith(OWNER_ONLY_PREFIX)
+
 
 def _flatten_to_rgb(image: Image.Image) -> Image.Image:
     if image.mode in ("RGBA", "P", "LA"):
@@ -177,7 +186,7 @@ class ImageService:
         return paths
 
     def upright_jpeg(self, image_data: bytes, content_type: str) -> bytes:
-        """An upload as a small upright JPEG, for a photo that is looked at once and never stored.
+        """An upload as a small upright JPEG, small enough for a vision model.
 
         Raises CodedValueError when it is not a readable photo.
         """
@@ -189,6 +198,13 @@ class ImageService:
             return self.encode_variant(image, VARIANTS[1])
         except OSError as e:
             raise CodedValueError("The image is damaged", code="INVALID_IMAGE") from e
+
+    def store_owner_only(self, user_id: uuid.UUID, image_data: bytes, content_type: str) -> str:
+        """Store an upload as one small JPEG that family members cannot open; returns its path."""
+        photo = self.upright_jpeg(image_data, content_type)
+        name = OWNER_ONLY_PREFIX + self._generate_filename()
+        (self._get_user_path(user_id) / name).write_bytes(photo)
+        return f"{user_id}/{name}"
 
     def crop_to_jpeg(
         self, image_path: str, left: float, top: float, width: float, height: float

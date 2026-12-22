@@ -1,0 +1,37 @@
+{
+  "addPhoto": "Ajouter une photo",
+  "deleteDescription": "La photo est supprimée définitivement. Les pièces de votre liste d'envies y restent.",
+  "deleteLook": "Supprimer le look",
+  "deleteTitle": "Supprimer ce look ?",
+  "empty": "Aucun look pour le moment. Ajoutez une photo d'une tenue qui vous plaît.",
+  "garment": "{type} ({details})",
+  "loadError": "Vos looks n'ont pas pu être chargés.",
+  "missing": "Absent de votre garde-robe",
+  "notRead": "Pas encore analysé",
+  "notReadAiOff": "La photo est enregistrée. Ses pièces pourront être listées une fois l'IA activée.",
+  "notReadHint": "Les pièces de cette photo ne sont pas encore listées.",
+  "ownedCount": "{owned} sur {total} dans votre garde-robe",
+  "patience": "Lecture de votre photo. Un modèle d'IA local peut prendre une minute.",
+  "photoAlt": "Photo du look",
+  "photoPrivacy": "Vous seul pouvez voir ces photos.",
+  "read": "Trouver les pièces",
+  "reading": "Recherche des pièces...",
+  "savedOn": "Enregistré le {date}",
+  "subtitle": "Enregistrez des photos de looks qui vous plaisent et voyez quelles pièces vous avez déjà",
+  "tabs": {
+    "board": "Looks",
+    "wishlist": "Liste d'envies"
+  },
+  "title": "Inspirations",
+  "wish": "Ajouter à la liste d'envies",
+  "wished": "Dans votre liste d'envies",
+  "wishlist": {
+    "description": "Les pièces de vos looks qui vous font envie. Cochez-les une fois que vous les avez.",
+    "done": "Je l'ai : {piece}",
+    "empty": "Rien ici pour le moment. Ouvrez un look et ajoutez une pièce qui vous manque.",
+    "ownNow": "Vous avez maintenant une pièce de ce genre",
+    "remove": "Retirer {piece}",
+    "showLook": "Voir le look"
+  },
+  "youOwn": "Vous l'avez déjà"
+}
