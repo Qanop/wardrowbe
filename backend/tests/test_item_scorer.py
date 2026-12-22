@@ -3,10 +3,10 @@ from uuid import uuid4
 
 import pytest
 
+from app.config import get_settings
 from app.models.item import ClothingItem
 from app.models.preference import UserPreference
 from app.services.item_scorer import (
-    MIN_ITEMS_FOR_SCORING,
     _formality_score,
     _pair_bonus,
     _preference_score,
@@ -14,12 +14,16 @@ from app.services.item_scorer import (
     _season_score,
     _weather_score,
     get_season,
+    poor_fits,
     rank_by_fit,
     score_items,
     scoring_temp_range,
     stays_above_hot_threshold,
 )
 from app.services.weather_service import WeatherData
+
+# Unremarkable items around the ones a test is about.
+FILLER = 50
 
 
 def _item(**kwargs) -> ClothingItem:
@@ -490,7 +494,7 @@ class TestScoreItems:
             _item(type="shorts"),
             _item(type="coat"),
         ]
-        filler = [_item() for _ in range(MIN_ITEMS_FOR_SCORING - 2)]
+        filler = [_item() for _ in range(FILLER - 2)]
         all_items = items + filler
 
         result = score_items(
@@ -545,24 +549,44 @@ class TestScoreItems:
         assert result[0].item.id == mandatory_item.id
         assert mandatory_item.id in {s.item.id for s in result}
 
-    def test_small_wardrobe_skips_scoring(self):
-        items = [_item() for _ in range(10)]
+    def test_small_wardrobe_is_ranked_too(self):
+        shorts, sweater = (
+            _item(type="shorts", season=["summer"]),
+            _item(type="sweater", material="wool", season=["winter"]),
+        )
         result = score_items(
-            items=items,
-            weather=_weather(),
+            items=[shorts, sweater],
+            weather=_weather(temp=0),
             occasion="casual",
             preferences=None,
-            user_today=date(2026, 3, 8),
-            current_season="spring",
+            user_today=date(2026, 1, 8),
+            current_season="winter",
             learned_prefs=None,
             good_pairs={},
             recently_worn_dates={},
         )
-        assert len(result) == 10
-        assert all(s.score == 1.0 for s in result)
+        assert [s.item for s in result] == [sweater, shorts]
+
+    def test_the_item_limit_is_a_setting(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "ai_max_prompt_items", 20)
+        items = [_item() for _ in range(40)] + [_item(type="boots", season=["winter"])]
+        result = score_items(
+            items=items,
+            weather=_weather(temp=30),
+            occasion="casual",
+            preferences=None,
+            user_today=date(2026, 7, 8),
+            current_season="summer",
+            learned_prefs=None,
+            good_pairs={},
+            recently_worn_dates={},
+        )
+        assert len(result) == 20
+        # The only footwear stays, however badly it fits.
+        assert any(s.item.type == "boots" for s in result)
 
     def test_bad_weather_tanks_score(self):
-        items = [_item(type="shorts") for _ in range(MIN_ITEMS_FOR_SCORING)]
+        items = [_item(type="shorts") for _ in range(FILLER)]
         result = score_items(
             items=items,
             weather=_weather(temp=5),
@@ -579,7 +603,7 @@ class TestScoreItems:
     def test_big_swing_day_shirt_outranks_sweater(self):
         shirt = _item(type="shirt", material="cotton")
         sweater = _item(type="sweater", material="wool")
-        filler = [_item() for _ in range(MIN_ITEMS_FOR_SCORING - 2)]
+        filler = [_item() for _ in range(FILLER - 2)]
         result = score_items(
             items=[shirt, sweater] + filler,
             weather=_weather(temp=12, window_min=5, window_max=30),
@@ -598,7 +622,7 @@ class TestScoreItems:
     def test_without_range_data_sweater_still_beats_shirt(self):
         shirt = _item(type="shirt", material="cotton")
         sweater = _item(type="sweater", material="wool")
-        filler = [_item() for _ in range(MIN_ITEMS_FOR_SCORING - 2)]
+        filler = [_item() for _ in range(FILLER - 2)]
         result = score_items(
             items=[shirt, sweater] + filler,
             weather=_weather(temp=5),
@@ -784,3 +808,36 @@ def test_rank_by_fit_ranks_a_learned_avoided_colour_last():
         grey.id,
         orange.id,
     ]
+
+
+class TestPoorFits:
+    def _poor(self, *items, mandatory=()):
+        scored = score_items(
+            items=list(items),
+            weather=_weather(temp=0),
+            occasion="casual",
+            preferences=None,
+            user_today=date(2026, 1, 8),
+            current_season="winter",
+            learned_prefs=None,
+            good_pairs={},
+            recently_worn_dates={},
+        )
+        poor = poor_fits(scored, set(mandatory))
+        return [item for item in items if item.id in poor]
+
+    def test_a_summer_dress_is_a_poor_fit_when_a_warm_top_exists(self):
+        dress = _item(type="dress", season=["summer"])
+        assert self._poor(dress, _item(type="sweater", season=["winter"])) == [dress]
+        assert self._poor(dress) == []
+
+    def test_the_only_footwear_stays_in_its_group(self):
+        sandals = _item(type="sandals", season=["summer"])
+        assert self._poor(sandals) == []
+        assert self._poor(sandals, _item(type="boots", season=["winter"])) == [sandals]
+
+    def test_a_requested_item_is_never_a_poor_fit(self):
+        shorts = _item(type="shorts", season=["summer"])
+        jeans = _item(type="jeans", season=["winter"])
+        assert self._poor(shorts, jeans) == [shorts]
+        assert self._poor(shorts, jeans, mandatory=[shorts.id]) == []

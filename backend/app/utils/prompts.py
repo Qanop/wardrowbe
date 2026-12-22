@@ -1,8 +1,13 @@
 import json
 import logging
 import re
+from collections.abc import Iterable, Mapping
+from itertools import islice
 from pathlib import Path
 from uuid import UUID
+
+from app.models.item import ClothingItem
+from app.utils.garment_vocabulary import ITEM_ROLE
 
 logger = logging.getLogger(__name__)
 
@@ -111,3 +116,52 @@ def closing_instructions(language: str, style_rules: str | None, note: str | Non
     if note:
         lines.append(f"For this request the user asks: {note}")
     return "\n\n" + "\n".join(lines)
+
+
+# Small models take the first items they read, so a flat list ranked by fit gives them three
+# coats. Under headings they pick one from each group. The order is the order of dressing.
+ROLE_HEADINGS = {
+    "base_top": "TOPS",
+    "bottom": "BOTTOMS",
+    "full_body": "ONE-PIECES (instead of a top and a bottom)",
+    "suit": "SUITS (instead of a bottom)",
+    "footwear": "FOOTWEAR",
+    "mid_layer": "MID LAYERS",
+    "outer_layer": "OUTERWEAR",
+    "legwear": "LEGWEAR",
+    "socks": "SOCKS",
+    "neckwear": "NECKWEAR",
+    "accessory": "ACCESSORIES",
+}
+OTHER_HEADING = "OTHER"
+# Kept in the prompt, because the user may ask for one of them in a note.
+POOR_FIT_HEADING = "POOR FIT FOR TODAY (only when the user asks for it)"
+# For an outfit that already has a top. As plain TOPS, a small model picks one of these first and
+# then forgets the shoes.
+SECOND_TOP_HEADING = "SECOND TOP (optional)"
+_HEADING_ORDER = [*ROLE_HEADINGS.values(), SECOND_TOP_HEADING, OTHER_HEADING, POOR_FIT_HEADING]
+
+
+def group_by_role(
+    items: Iterable[ClothingItem], special: Mapping[UUID, str] | None = None
+) -> dict[str, list[ClothingItem]]:
+    """Items under the heading they get in an outfit prompt, in the order they came in.
+
+    `special` gives single items another heading than the one of their role.
+    """
+    special = special or {}
+    groups: dict[str, list[ClothingItem]] = {heading: [] for heading in _HEADING_ORDER}
+    for item in items:
+        role = ITEM_ROLE.get((item.type or "").lower())
+        heading = ROLE_HEADINGS.get(role, OTHER_HEADING)
+        groups[special.get(item.id, heading)].append(item)
+    return {heading: group for heading, group in groups.items() if group}
+
+
+def render_groups(groups: dict[str, list[ClothingItem]], lines: Iterable[str]) -> str:
+    """`lines` holds one line per item, in the order of the groups."""
+    remaining = iter(lines)
+    return "\n\n".join(
+        "\n".join([f"{heading}:", *islice(remaining, len(group))])
+        for heading, group in groups.items()
+    )

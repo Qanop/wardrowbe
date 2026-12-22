@@ -1,9 +1,11 @@
 from dataclasses import dataclass
 from datetime import date
 from math import prod
+from random import random
 from statistics import median
 from uuid import UUID
 
+from app.config import get_settings
 from app.models.item import ClothingItem
 from app.models.preference import UserPreference
 from app.models.user import User
@@ -68,15 +70,16 @@ SEASON_ADJACENCY = {
     "winter": ["fall", "spring"],
 }
 
-TOP_N = 70
-MIN_ITEMS_FOR_SCORING = 50
 
 SENSITIVITY_SHIFT = 5
 
 # An outfit is unwearable without these, so the prompt must keep candidates for them even
-# when a whole category scores below the TOP_N cut and would otherwise be sliced away.
+# when a whole category scores below the cut and would otherwise be sliced away.
 ESSENTIAL_ROLES = ("footwear", "bottom")
 MIN_CANDIDATES_PER_ESSENTIAL_ROLE = 4
+
+# Out of season alone scores 0.2 and stays in its group; it takes a second reason to fall below.
+POOR_FIT_BELOW = 0.2
 
 TEMP_RANGE_MIN_SWING = 8.0
 REMOVABLE_LAYER_HOT_FLOOR = 0.6
@@ -297,8 +300,7 @@ def rank_by_fit(
     preferences: UserPreference | None,
     learned_prefs: dict | None,
 ) -> list[UUID]:
-    # score_items leaves small wardrobes unscored, so filling a missing piece needs its own
-    # ranking or it would fall back to database order. Most items tie on fit in mild
+    # Fit alone, without the wear and pair factors of score_items. Most items tie on fit in mild
     # weather, so the least recently worn goes first to avoid adding the same piece every time.
     def key(item: ClothingItem) -> tuple[float, date]:
         fit = prod(
@@ -307,6 +309,11 @@ def rank_by_fit(
         return -fit, item.last_worn_at or date.min
 
     return [item.id for item in sorted(items, key=key)]
+
+
+def rank_by_season(items: list[ClothingItem], current_season: str) -> list[ClothingItem]:
+    """In season first. The rest is chance, so that asking again shows other pieces."""
+    return sorted(items, key=lambda item: (-_season_score(item, current_season), random()))
 
 
 def _season_score(
@@ -420,7 +427,7 @@ def _role_of(scored_item: ScoredItem) -> str | None:
 
 def _ensure_role_diversity(
     scored: list[ScoredItem],
-    top_n: int = TOP_N,
+    top_n: int,
     min_per_role: int = MIN_CANDIDATES_PER_ESSENTIAL_ROLE,
     mandatory_item_ids: set[UUID] | None = None,
 ) -> list[ScoredItem]:
@@ -453,6 +460,26 @@ def _ensure_role_diversity(
     return new_head + [s for s in scored if s.item.id not in new_head_ids]
 
 
+def poor_fits(scored: list[ScoredItem], mandatory_item_ids: set[UUID]) -> set[UUID]:
+    """Items that clash with the day's weather, season or occasion, unless nothing better exists."""
+
+    def fits(s: ScoredItem) -> bool:
+        return s.weather_score * s.season_score * s.formality_score >= POOR_FIT_BELOW
+
+    def replaceable(s: ScoredItem) -> bool:
+        role = _role_of(s)
+        # Without a suitable top, a one-piece may be the only way to get dressed.
+        needed = "base_top" if role == "full_body" else role
+        return needed not in {"base_top", "bottom", "footwear"} or needed in covered
+
+    covered = {_role_of(s) for s in scored if fits(s)}
+    return {
+        s.item.id
+        for s in scored
+        if not fits(s) and s.item.id not in mandatory_item_ids and replaceable(s)
+    }
+
+
 def _pair_bonus(
     item: ClothingItem,
     top_items: list[ClothingItem],
@@ -482,10 +509,6 @@ def score_items(
     recently_worn_dates: dict[UUID, date],
     mandatory_item_ids: set[UUID] | None = None,
 ) -> list[ScoredItem]:
-    if len(items) < MIN_ITEMS_FOR_SCORING:
-        scored = [ScoredItem(item=item) for item in items]
-        return _sort_mandatory_first(scored, mandatory_item_ids)
-
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
     if preferences and preferences.avoid_repeat_days is not None:
         avoid_days = preferences.avoid_repeat_days
@@ -534,5 +557,6 @@ def score_items(
 
     scored.sort(key=lambda s: s.score, reverse=True)
     scored = _sort_mandatory_first(scored, mandatory_item_ids)
-    scored = _ensure_role_diversity(scored, TOP_N, mandatory_item_ids=mandatory_item_ids)
-    return scored[:TOP_N]
+    limit = get_settings().ai_max_prompt_items
+    scored = _ensure_role_diversity(scored, limit, mandatory_item_ids=mandatory_item_ids)
+    return scored[:limit]

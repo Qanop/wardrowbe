@@ -1,12 +1,16 @@
 import asyncio
+import atexit
 import logging
 import os
+import shutil
 import subprocess
+import tempfile
 
 # Set test environment — clear OIDC vars so auth tests run with a known state
 os.environ["DEBUG"] = "true"
 os.environ["SECRET_KEY"] = "change-me-in-production"
-os.environ["STORAGE_PATH"] = "/tmp/wardrobe_test"
+# One folder per run: some tests compare all stored files, so parallel runs must not share it.
+os.environ["STORAGE_PATH"] = tempfile.mkdtemp(prefix="wardrobe_test_")
 os.environ.pop("OIDC_ISSUER_URL", None)
 os.environ.pop("OIDC_CLIENT_ID", None)
 os.environ.pop("OIDC_CLIENT_SECRET", None)
@@ -29,6 +33,8 @@ from app.database import get_db
 from app.main import app
 from app.models import User, UserIdentity, UserPreference
 from tests.identity_helpers import add_users_with_identities
+
+atexit.register(shutil.rmtree, os.environ["STORAGE_PATH"], ignore_errors=True)
 
 # Test database URL from environment — set in docker-compose.dev.yml, never falls back to DATABASE_URL.
 TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]

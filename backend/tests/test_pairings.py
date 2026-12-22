@@ -1,4 +1,5 @@
 import json
+import re
 from datetime import date
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -477,6 +478,76 @@ class TestGeneratePairingsPreservesSource:
             assert [oi.item_id for oi in sorted(outfits[0].items, key=lambda oi: oi.position)] == [
                 items[name].id for name in expected
             ]
+
+
+class TestPairingsAreComplete:
+    """The answers name item types; the numbers are read from the prompt the model was sent."""
+
+    async def _generate(self, db_session, test_user, source_type, other_types, answers):
+        source = _make_item(test_user.id, source_type)
+        db_session.add_all([source, *(_make_item(test_user.id, t) for t in other_types)])
+        await db_session.commit()
+        prompts = []
+
+        async def answer(prompt, **_):
+            prompts.append(prompt)
+            listed = prompt.split("AVAILABLE ITEMS:")[1].split("Create ")[0]
+            number_of = {
+                t: int(n)
+                for n, t in re.findall(r"^\[(\d+)\] (?:\"[^\"]*\" \| )?([\w-]+)", listed, re.M)
+            }
+            outfits = [{"items": [1, *(number_of[t] for t in types)]} for types in answers]
+            return MagicMock(content=json.dumps(outfits), model="m", endpoint="e")
+
+        ai = MagicMock()
+        ai.generate_text = answer
+        test_user.preferences = None
+        with patch("app.services.pairing_service.AIService", return_value=ai):
+            outfits = await PairingService(db_session).generate_pairings(
+                user=test_user, source_item_id=source.id
+            )
+        return prompts[0], [{oi.item.type for oi in o.items} for o in outfits]
+
+    @pytest.mark.asyncio
+    async def test_the_prompt_lists_only_what_goes_with_the_source(self, db_session, test_user):
+        prompt, _ = await self._generate(
+            db_session,
+            test_user,
+            "shirt",
+            ["t-shirt", "dress", "sweater", "pants", "boots"],
+            [["pants", "boots"]],
+        )
+        listed = prompt.split("AVAILABLE ITEMS:")[1].split("Create ")[0]
+        assert "t-shirt" not in listed and "dress" not in listed
+        assert listed.index("FOOTWEAR:") < listed.index("SECOND TOP") < listed.index("sweater")
+
+    @pytest.mark.asyncio
+    async def test_an_unfinished_pairing_is_left_out(self, db_session, test_user):
+        _, outfits = await self._generate(
+            db_session,
+            test_user,
+            "shirt",
+            ["sweater", "pants", "boots"],
+            [["sweater", "boots"], ["pants", "boots"]],
+        )
+        assert outfits == [{"shirt", "pants", "boots"}]
+
+    @pytest.mark.asyncio
+    async def test_the_missing_piece_is_added_when_no_pairing_is_complete(
+        self, db_session, test_user
+    ):
+        _, outfits = await self._generate(
+            db_session, test_user, "shirt", ["pants", "boots"], [["boots"]]
+        )
+        assert outfits == [{"shirt", "pants", "boots"}]
+
+    @pytest.mark.asyncio
+    async def test_a_wardrobe_that_cannot_finish_it_keeps_the_answer(self, db_session, test_user):
+        # The dress is the only thing for the legs, and it does not go with a shirt.
+        _, outfits = await self._generate(
+            db_session, test_user, "shirt", ["dress", "boots"], [["boots"]]
+        )
+        assert outfits == [{"shirt", "boots"}]
 
 
 class TestGeneratePairingsTruncatedAnswer:

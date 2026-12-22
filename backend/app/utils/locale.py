@@ -22,6 +22,16 @@ LANGUAGE_NAMES = {
     "it": "Italian",
 }
 
+_OWN_NAMES = {
+    "zh-CN": "简体中文",
+    "zh-TW": "繁體中文",
+    "ko": "한국어",
+    "ja": "日本語",
+    "fr": "français",
+    "de": "Deutsch",
+    "it": "italiano",
+}
+
 
 def is_supported_locale(value: object) -> bool:
     return isinstance(value, str) and value in _SUPPORTED_LOCALE_SET
@@ -29,3 +39,11 @@ def is_supported_locale(value: object) -> bool:
 
 def language_name(locale: str | None) -> str:
     return LANGUAGE_NAMES.get(locale or "", LANGUAGE_NAMES[DEFAULT_LOCALE])
+
+
+def answer_language(locale: str | None) -> str:
+    """The language as a prompt asks for it. The own name and the ban on English keep a small
+    model from slipping back into the language of the prompt."""
+    name = language_name(locale)
+    own_name = _OWN_NAMES.get(locale or "")
+    return f"{name} ({own_name}), not in English" if own_name else name

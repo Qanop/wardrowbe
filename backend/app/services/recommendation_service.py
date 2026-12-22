@@ -2,8 +2,10 @@ import hashlib
 import json
 import logging
 import re
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
+from itertools import chain
 from uuid import UUID
 
 from sqlalchemy import and_, select
@@ -25,6 +27,8 @@ from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import (
+    ScoredItem,
+    poor_fits,
     rain_likely,
     rank_by_fit,
     score_items,
@@ -52,12 +56,20 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
-from app.utils.locale import language_name
+from app.utils.locale import answer_language
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
 )
-from app.utils.prompts import PAIRS_WELL_WITH, closing_instructions, load_prompt, picked_item_ids
+from app.utils.prompts import (
+    PAIRS_WELL_WITH,
+    POOR_FIT_HEADING,
+    closing_instructions,
+    group_by_role,
+    load_prompt,
+    picked_item_ids,
+    render_groups,
+)
 from app.utils.timezone import get_user_now, get_user_today
 
 logger = logging.getLogger(__name__)
@@ -113,7 +125,7 @@ def suggestion_context(
         "rain_likely": rain_likely(weather),
         "time_of_day": str(time_of_day),
         "preferences": str(preferences.updated_at) if preferences else None,
-        "language": language_name(locale),
+        "language": answer_language(locale),
         # A digest, so that personal measurements are not copied into Redis.
         "body_measurements": hashlib.sha256(
             json.dumps(body_measurements, sort_keys=True).encode()
@@ -335,16 +347,19 @@ class RecommendationService:
 
     def _format_items_for_prompt(
         self,
-        scored_items: list,
+        scored_items: list[ScoredItem],
         good_pairs: dict[UUID, list[UUID]],
         user_today: date,
+        poor_fit: Collection[UUID] = (),
     ) -> tuple[str, dict[int, UUID]]:
         lines = []
         number_map: dict[int, UUID] = {}
 
         items_with_numbers: list[tuple[int, ClothingItem]] = []
-        for i, si in enumerate(scored_items, 1):
-            item = si.item if hasattr(si, "item") else si
+        groups = group_by_role(
+            (si.item for si in scored_items), dict.fromkeys(poor_fit, POOR_FIT_HEADING)
+        )
+        for i, item in enumerate(chain.from_iterable(groups.values()), 1):
             number_map[i] = item.id
             items_with_numbers.append((i, item))
 
@@ -409,7 +424,7 @@ class RecommendationService:
             line = f"[{num}] {' | '.join(parts)}"
             lines.append(line)
 
-        return "\n".join(lines), number_map
+        return render_groups(groups, lines), number_map
 
     def _format_mandatory_items_section(
         self,
@@ -960,7 +975,9 @@ class RecommendationService:
         )
 
         # Format enriched prompt
-        items_text, number_map = self._format_items_for_prompt(scored, good_pairs, user_today)
+        items_text, number_map = self._format_items_for_prompt(
+            scored, good_pairs, user_today, poor_fits(scored, mandatory_ids or set())
+        )
         mandatory_items_section = self._format_mandatory_items_section(include_items, number_map)
 
         worn_combinations = await self._get_recently_worn_outfit_combinations(user, days=7)
@@ -1001,7 +1018,7 @@ class RecommendationService:
             )
 
         prompt += closing_instructions(
-            language_name(user.locale), preferences.style_rules if preferences else None, note
+            answer_language(user.locale), preferences.style_rules if preferences else None, note
         )
 
         logger.info(

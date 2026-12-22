@@ -102,6 +102,12 @@ def deduplicate_by_body_slot(
 REGION_SLOTS: dict[str, str] = {"upper": "base_top", "lower": "bottom", "feet": "footwear"}
 
 
+def can_wear_together(item_type: str | None, other_type: str | None) -> bool:
+    return not _slots_for_type((item_type or "").lower()) & _slots_for_type(
+        (other_type or "").lower()
+    )
+
+
 def _regions(item_type: str) -> set[str]:
     slots = _slots_for_type(item_type)
     covered = {region for region, slot in REGION_SLOTS.items() if slot in slots}

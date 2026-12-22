@@ -127,6 +127,8 @@ AI_TEXT_MODEL=gemma3:latest
 
 Use `host.docker.internal` instead of `localhost` so Docker containers can reach your host's Ollama.
 
+A suggestion prompt with 70 items is at least 3,300 tokens before the answer, and Ollama starts with a 4k context on GPUs with less than 24 GB. With more than about 40 items, set `OLLAMA_CONTEXT_LENGTH=8192` for the Ollama server. If that needs too much memory, set `AI_MAX_PROMPT_ITEMS=30` in `.env` instead: the app then lists only the 30 items that fit the day best.
+
 ### Using OpenAI
 
 Get an API key from https://platform.openai.com/api-keys, then:

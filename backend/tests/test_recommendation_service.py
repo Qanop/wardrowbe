@@ -24,6 +24,8 @@ from app.services.recommendation_service import (
     suggestion_context,
 )
 from app.services.weather_service import WeatherData
+from app.utils.garment_vocabulary import ROLES
+from app.utils.prompts import ROLE_HEADINGS
 
 
 def _make_user(timezone: str = "UTC") -> User:
@@ -559,6 +561,31 @@ class TestFormatItemsEnriched:
 
         text, _ = service._format_items_for_prompt(scored, pairs, today)
         assert "pairs well with:" in text
+
+    def test_items_are_grouped_by_role_and_keep_their_rank_inside(self):
+        service = RecommendationService.__new__(RecommendationService)
+        ranked = [
+            _make_item(type=item_type, name=name)
+            for item_type, name in [
+                ("coat", "coat"),
+                ("jeans", "best jeans"),
+                ("Shirt", "shirt"),
+                ("shorts", "worst shorts"),
+                ("unknown", "thing"),
+            ]
+        ]
+        text, numbers = service._format_items_for_prompt(
+            [ScoredItem(item=item) for item in ranked], {}, date(2026, 3, 8)
+        )
+
+        order = ["TOPS:", '[1] "shirt"', "BOTTOMS:", '[2] "best jeans"', '[3] "worst shorts"']
+        order += ["OUTERWEAR:", '[4] "coat"', "OTHER:", '[5] "thing"']
+        assert sorted(order, key=text.index) == order
+        assert numbers == {n: ranked[i].id for n, i in enumerate((2, 1, 3, 0, 4), 1)}
+
+
+def test_every_role_has_a_heading():
+    assert set(ROLE_HEADINGS) == set(ROLES)
 
 
 class TestFormatPrefsOccasion:

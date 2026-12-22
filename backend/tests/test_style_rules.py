@@ -1,6 +1,7 @@
 """Standing rules, the note for one request and the user's language in the AI prompts."""
 
 import json
+import re
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 from uuid import uuid4
@@ -14,6 +15,7 @@ from app.services.pairing_service import PairingService
 from app.services.preference_service import PreferenceService
 from app.services.recommendation_service import RecommendationService, suggestion_context
 from app.services.weather_service import WeatherData
+from app.utils.locale import SUPPORTED_LOCALES, answer_language
 
 PREFERENCES = "/api/v1/users/me/preferences"
 
@@ -173,3 +175,10 @@ class TestApi:
                 f"/api/v1/outfits/{path}", json={"note": "Long walk"}, headers=auth_headers
             )
         assert generate.await_args.kwargs["note"] == "Long walk"
+
+
+def test_every_other_language_is_named_in_itself_and_rules_out_english():
+    assert answer_language("en") == answer_language(None) == "English"
+    for locale in SUPPORTED_LOCALES:
+        if locale != "en":
+            assert re.fullmatch(r"[A-Z][\w ]+ \(\w+\), not in English", answer_language(locale))

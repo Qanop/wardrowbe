@@ -1,6 +1,7 @@
 import json
 import logging
 import re
+from itertools import chain
 from uuid import UUID
 
 from sqlalchemy import and_, select
@@ -19,17 +20,34 @@ from app.models.outfit import (
 )
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
-from app.services.item_scorer import season_for_user
-from app.utils.clothing import covered_regions, deduplicate_by_body_slot
+from app.services.item_scorer import rank_by_season, season_for_user
+from app.services.recommendation_service import fill_best_partial
+from app.utils.clothing import (
+    can_wear_together,
+    covered_regions,
+    deduplicate_by_body_slot,
+    missing_regions,
+)
 from app.utils.errors import Coded, CodedValueError
-from app.utils.garment_vocabulary import render_outfit_prompt
-from app.utils.locale import language_name
-from app.utils.prompts import closing_instructions, load_prompt, picked_item_ids
+from app.utils.garment_vocabulary import ITEM_ROLE, render_outfit_prompt
+from app.utils.locale import answer_language
+from app.utils.prompts import (
+    SECOND_TOP_HEADING,
+    closing_instructions,
+    group_by_role,
+    load_prompt,
+    picked_item_ids,
+    render_groups,
+)
 from app.utils.timezone import get_user_today
 
 logger = logging.getLogger(__name__)
 
 PAIRING_PROMPT_TEMPLATE = render_outfit_prompt(load_prompt("item_pairing"))
+
+
+def is_base_top(item: ClothingItem) -> bool:
+    return ITEM_ROLE.get((item.type or "").lower()) == "base_top"
 
 
 class PairingService:
@@ -109,12 +127,14 @@ class PairingService:
         number_map: dict[int, UUID] = {source_number: source_item.id}
         lines = []
 
-        for i, item in enumerate(items, 2):
+        second_tops = [i.id for i in items if is_base_top(source_item) and is_base_top(i)]
+        groups = group_by_role(items, dict.fromkeys(second_tops, SECOND_TOP_HEADING))
+        for i, item in enumerate(chain.from_iterable(groups.values()), 2):
             number_map[i] = item.id
             desc = self._format_item_description(item)
             lines.append(f"[{i}] {desc}")
 
-        items_text = "\n".join(lines)
+        items_text = render_groups(groups, lines)
         return source_description, items_text, source_number, number_map
 
     def _parse_ai_response(self, content: str) -> list[dict]:
@@ -196,7 +216,14 @@ class PairingService:
 
         # Get available items
         available_items = await self.get_available_items(user, source_item_id)
-        if len(available_items) < 2:
+        user_today = get_user_today(user)
+        # A second shirt next to a shirt source would be dropped from the answer anyway, and
+        # small models spend a pick on it and forget the trousers.
+        wearable_items = rank_by_season(
+            [i for i in available_items if can_wear_together(i.type, source_item.type)],
+            season_for_user(user, user_today),
+        )
+        if len(available_items) < 2 or not wearable_items:
             raise InsufficientItemsError(
                 "Not enough items in wardrobe for pairing. Add more items."
             )
@@ -210,7 +237,7 @@ class PairingService:
 
         # Format items for prompt
         source_desc, items_text, source_num, number_map = self._format_items_for_prompt(
-            source_item, available_items
+            source_item, wearable_items
         )
 
         # Build prompt
@@ -220,12 +247,12 @@ class PairingService:
             items_text=items_text,
             num_pairings=num_pairings,
         ) + closing_instructions(
-            language_name(user.locale), preferences.style_rules if preferences else None
+            answer_language(user.locale), preferences.style_rules if preferences else None
         )
 
         logger.info(
             f"Generating {num_pairings} pairings for user {user.id}, "
-            f"source item: {source_item_id}, available items: {len(available_items)}"
+            f"source item: {source_item_id}, available items: {len(wearable_items)}"
         )
 
         # Call AI
@@ -249,13 +276,14 @@ class PairingService:
 
         # Create outfit records for each pairing
         created_outfits = []
-        user_today = get_user_today(user)
 
         # Build type map for body-slot validation
         item_type_map: dict[UUID, str] = {source_item.id: (source_item.type or "").lower()}
         for item in available_items:
             item_type_map[item.id] = (item.type or "").lower()
 
+        complete = []
+        partials = []
         for pairing in pairings_data[:num_pairings]:
             valid_ids = picked_item_ids(pairing.get("items"), number_map)
 
@@ -281,6 +309,19 @@ class PairingService:
                 logger.warning("Pairing has too few valid items, skipping")
                 continue
 
+            if missing := missing_regions(valid_ids, item_type_map):
+                logger.warning(f"Pairing has no {', '.join(missing)} piece")
+                partials.append((pairing, valid_ids))
+            else:
+                complete.append((pairing, valid_ids))
+
+        # As for suggestions, a piece the AI did not choose is added only when it left every
+        # outfit unfinished. A wardrobe that cannot finish one keeps the AI's answer.
+        if not complete and partials:
+            filled = fill_best_partial(partials, [i.id for i in wearable_items], item_type_map)
+            complete = [filled] if filled else partials
+
+        for pairing, valid_ids in complete:
             # Create outfit
             outfit = Outfit(
                 user_id=user.id,
