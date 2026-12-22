@@ -287,7 +287,7 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 | `SECRET_KEY` | Backend secret for JWT. The backend refuses to start with the default `change-me-in-production` unless `DEBUG=true` and neither OIDC nor forward-auth is configured | Yes |
 | `NEXTAUTH_SECRET` | NextAuth session encryption. The frontend refuses to start with a value beginning `change-me-in-production` when `OIDC_ISSUER_URL` or `FORWARD_AUTH_SECRET` is set | Yes |
 | `AI_BASE_URL` | AI service URL | Yes |
-| `AI_API_KEY` | AI API key (if required) | Depends |
+| `AI_API_KEY` | AI API key (if required). Only sent to the server in `AI_BASE_URL`, not to endpoints users add on other servers | Depends |
 | `APP_URL` | Public app URL used in notification and invite links (default: `http://localhost:3000`) | No |
 | `LOG_LEVEL` | Log level for the API and workers (default: INFO) | No |
 

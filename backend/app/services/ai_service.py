@@ -7,6 +7,7 @@ import math
 import re
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 import httpx
 from PIL import Image, ImageOps
@@ -250,6 +251,11 @@ def compute_confidence_from_logprobs(logprobs_content: list[dict] | None) -> flo
     return round(weighted_sum / total_weight, 2)
 
 
+def _origin(url: str) -> tuple[str, str | None, int | None]:
+    parts = urlsplit(url)
+    return parts.scheme, parts.hostname, parts.port or {"http": 80, "https": 443}.get(parts.scheme)
+
+
 class AIEndpointConfig:
     """Configuration for an AI endpoint."""
 
@@ -321,10 +327,14 @@ class AIService:
         self.vision_model = self._endpoints[0].vision_model
         self.text_model = self._endpoints[0].text_model
 
-    def _get_headers(self) -> dict:
-        """Get headers for AI API requests, including auth if configured."""
+    def _get_headers(self, url: str) -> dict:
+        """Headers for a request to an AI endpoint.
+
+        AI_API_KEY belongs to whoever runs the server, while users can add endpoints of their
+        own. It only goes to the server it was configured for.
+        """
         headers = {"Content-Type": "application/json"}
-        if self.api_key:
+        if self.api_key and _origin(url) == _origin(self.settings.ai_base_url):
             headers["Authorization"] = f"Bearer {self.api_key}"
         return headers
 
@@ -475,7 +485,7 @@ class AIService:
 
                         response = await client.post(
                             f"{endpoint.url}/chat/completions",
-                            headers=self._get_headers(),
+                            headers=self._get_headers(endpoint.url),
                             json=request_body,
                         )
                         response.raise_for_status()
@@ -695,7 +705,7 @@ class AIService:
                 async with httpx.AsyncClient(timeout=5, follow_redirects=True) as client:
                     # Try OpenAI-compatible /v1/models endpoint first
                     response = await client.get(
-                        f"{endpoint.url}/models", headers=self._get_headers()
+                        f"{endpoint.url}/models", headers=self._get_headers(endpoint.url)
                     )
                     if response.status_code == 200:
                         data = response.json()
@@ -789,7 +799,7 @@ class AIService:
 
                         response = await client.post(
                             f"{endpoint.url}/chat/completions",
-                            headers=self._get_headers(),
+                            headers=self._get_headers(endpoint.url),
                             json=request_body,
                         )
                         response.raise_for_status()
