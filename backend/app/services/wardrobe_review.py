@@ -4,8 +4,8 @@ Works only from the user's own items, so it needs no AI and answers the same way
 """
 
 from collections import defaultdict
-from collections.abc import Iterable
-from dataclasses import dataclass, field
+from collections.abc import Collection, Iterable
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from typing import Literal
 from uuid import UUID
@@ -24,6 +24,11 @@ NEVER_WORN_DAYS = 90
 DORMANT_DAYS = 365
 LOOKALIKE_COUNT = 4
 MAX_ITEMS_LISTED = 12
+# "Not worn" only means something once wears are being logged: this many different days with a
+# logged wear, within the last DORMANT_DAYS and since the piece was added or last worn.
+MIN_LOGGED_DAYS = 14
+# A full round of seasons, so that a kept winter coat is not asked about again in summer.
+KEEP_DAYS = 365
 
 Severity = Literal["high", "medium", "low"]
 
@@ -48,6 +53,7 @@ class RetireGroup:
 class WardrobeReview:
     item_count: int
     enough_items: bool
+    enough_wear_logged: bool = False
     gaps: list[Gap] = field(default_factory=list)
     retire: list[RetireGroup] = field(default_factory=list)
     missing_colors: list[str] = field(default_factory=list)
@@ -96,41 +102,64 @@ def _gaps(items: list[ClothingItem]) -> list[Gap]:
     return sorted(gaps, key=lambda gap: ("high", "medium", "low").index(gap.severity))
 
 
-def _group(code: str, items: list[ClothingItem]) -> list[RetireGroup]:
-    return [RetireGroup(code, len(items), items[:MAX_ITEMS_LISTED])] if items else []
+def _group(code: str, items: list[ClothingItem], total: int | None = None) -> list[RetireGroup]:
+    return [RetireGroup(code, total or len(items), items)] if items else []
 
 
-def _retire(items: list[ClothingItem], today: date) -> list[RetireGroup]:
-    candidates = [item for item in items if not item.favorite]
+def _is_kept(item: ClothingItem, today: date) -> bool:
+    kept_on = item.declutter_kept_on
+    return kept_on is not None and kept_on > today - timedelta(days=KEEP_DAYS)
+
+
+def enough_wear_logged(worn_days: Collection[date], since: date) -> bool:
+    return sum(day >= since for day in worn_days) >= MIN_LOGGED_DAYS
+
+
+def retire_groups(
+    items: list[ClothingItem], *, today: date, worn_days: Collection[date]
+) -> list[RetireGroup]:
+    """Pieces to consider letting go. `worn_days` are the days of the last DORMANT_DAYS on which
+    any wear was logged."""
+    not_loved = [item for item in items if not item.favorite]
+    candidates = [item for item in not_loved if not _is_kept(item, today)]
     never = [
         item
         for item in candidates
         if not item.wear_count
         and not item.last_worn_at
         and item.created_at.date() <= today - timedelta(days=NEVER_WORN_DAYS)
+        and enough_wear_logged(worn_days, item.created_at.date())
     ]
     dormant = [
         item
         for item in candidates
-        if item.last_worn_at and item.last_worn_at <= today - timedelta(days=DORMANT_DAYS)
+        if item.last_worn_at
+        and item.last_worn_at <= today - timedelta(days=DORMANT_DAYS)
+        and enough_wear_logged(worn_days, item.last_worn_at)
     ]
     never.sort(key=lambda item: item.created_at)
     dormant.sort(key=lambda item: item.last_worn_at or date.min)
 
     lookalikes: dict[tuple, list[ClothingItem]] = defaultdict(list)
-    for item in candidates:
+    for item in not_loved:
         if item.primary_color:
             lookalikes[(item.type, item.primary_color, item.pattern)].append(item)
     groups = _group("neverWorn", never) + _group("dormant", dormant)
     for same in lookalikes.values():
         if len(same) >= LOOKALIKE_COUNT:
             same.sort(key=lambda item: (item.wear_count or 0, item.created_at))
-            groups += _group("lookalikes", same)
+            # Kept pieces still count as lookalikes; they are just not offered again.
+            offered = [item for item in same if not _is_kept(item, today)]
+            groups += _group("lookalikes", offered, total=len(same))
     return groups
 
 
 def review_wardrobe(
-    items: list[ClothingItem], *, today: date, season: ColorSeason | None = None
+    items: list[ClothingItem],
+    *,
+    today: date,
+    worn_days: Collection[date] = (),
+    season: ColorSeason | None = None,
 ) -> WardrobeReview:
     """Review ready, unarchived items. Below MIN_ITEMS everything would be a gap, so none are."""
     if len(items) < MIN_ITEMS:
@@ -144,7 +173,11 @@ def review_wardrobe(
     return WardrobeReview(
         item_count=len(items),
         enough_items=True,
+        enough_wear_logged=enough_wear_logged(worn_days, today - timedelta(days=DORMANT_DAYS)),
         gaps=_gaps(items),
-        retire=_retire(items, today),
+        retire=[
+            replace(group, items=group.items[:MAX_ITEMS_LISTED])
+            for group in retire_groups(items, today=today, worn_days=worn_days)
+        ],
         missing_colors=[c for c in season.best if c not in owned_colors] if season else [],
     )

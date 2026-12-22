@@ -84,6 +84,8 @@ export interface RetireGroup extends StyleItemGroup {
 export interface WardrobeReview {
   item_count: number;
   enough_items: boolean;
+  /** False when too few wears are logged to say that a piece is not worn. */
+  enough_wear_logged: boolean;
   gaps: WardrobeGap[];
   retire: RetireGroup[];
   missing_colors: string[];

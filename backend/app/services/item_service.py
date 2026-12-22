@@ -660,6 +660,20 @@ class ItemService:
         result = await self.get_by_id(item.id, item.user_id)
         return result  # type: ignore[return-value]
 
+    async def set_declutter_kept(self, item: ClothingItem, kept_on: date | None) -> None:
+        item.declutter_kept_on = kept_on
+        await self.db.flush()
+
+    async def worn_days(self, user_id: UUID, since: date) -> list[date]:
+        """The different days since `since` on which the user logged any wear."""
+        result = await self.db.execute(
+            select(ItemHistory.worn_at)
+            .join(ClothingItem, ItemHistory.item_id == ClothingItem.id)
+            .where(ClothingItem.user_id == user_id, ItemHistory.worn_at >= since)
+            .distinct()
+        )
+        return list(result.scalars())
+
     async def log_wear(
         self,
         item: ClothingItem,

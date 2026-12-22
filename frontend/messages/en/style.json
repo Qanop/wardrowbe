@@ -117,6 +117,48 @@
     "showSeason": "Show my palette",
     "title": "My colors"
   },
+  "declutter": {
+    "again": "Go through the ones for later",
+    "decided": {
+      "donate": "To donate: {name}",
+      "keep": "Kept: {name}",
+      "later": "For later: {name}",
+      "sell": "To sell: {name}"
+    },
+    "description": "Decide about one piece at a time. Sell and Donate hide it from your wardrobe and from suggestions. Nothing is deleted.",
+    "done": "You have gone through the list.",
+    "donate": "Donate",
+    "facts": {
+      "costPerWear": "Cost per wear",
+      "lastWorn": "Last worn",
+      "noDate": "No date logged",
+      "price": "Price paid",
+      "wears": "Wears logged"
+    },
+    "keep": "Keep",
+    "keepHint": "{count, plural, one {A piece you keep is not listed again for # month.} other {A piece you keep is not listed again for # months.}}",
+    "later": "Decide later",
+    "left": "{count, plural, one {# piece to go through} other {# pieces to go through}}",
+    "listing": {
+      "branded": "{brand} {type}",
+      "color": "Color: {value}",
+      "copied": "Copied",
+      "copy": "Copy text",
+      "copyFailed": "The text could not be copied. Select it and copy it by hand.",
+      "material": "Material: {value}",
+      "size": "Size: {value}",
+      "title": "Text for your listing"
+    },
+    "loadError": "The list could not be loaded.",
+    "reasons": {
+      "dormant": "No wear logged for over a year.",
+      "lookalikes": "One of {count} pieces that look nearly the same.",
+      "neverWorn": "No wear logged since you added it on {date}."
+    },
+    "sell": "Sell",
+    "title": "Declutter",
+    "undo": "Undo"
+  },
   "mirror": {
     "ask": "Check my outfit",
     "choosePhoto": "Choose or take a photo",
@@ -187,6 +229,7 @@
   "review": {
     "add": "Worth adding",
     "description": "What is missing and what you no longer wear, worked out from your own items.",
+    "fewWears": "Log what you wear on a few more days to see which pieces you no longer wear.",
     "gaps": {
       "missing": "You have no {regions} yet.",
       "noOuterLayer": "You have no jacket or coat.",

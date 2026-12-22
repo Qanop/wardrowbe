@@ -32,10 +32,11 @@ from app.services.outfit_mirror import (
     parse_reading,
     review_outfit,
 )
-from app.services.wardrobe_review import LOOKALIKE_COUNT, review_wardrobe
+from app.services.wardrobe_review import LOOKALIKE_COUNT, MIN_LOGGED_DAYS, review_wardrobe
 from app.utils.garment_vocabulary import COLORS
 
 TODAY = date(2026, 12, 22)
+LOGGED = [TODAY - timedelta(days=n) for n in range(MIN_LOGGED_DAYS)]
 
 
 def _item(type_: str = "shirt", **fields) -> ClothingItem:
@@ -299,12 +300,22 @@ class TestReviewWardrobe:
         new = _item("shirt", created_at=datetime(2026, 12, 1, tzinfo=UTC), **unworn)
         loved = _item("shirt", favorite=True, **unworn)
         dormant = _item("coat", last_worn_at=TODAY - timedelta(days=400))
-        review = review_wardrobe([*_basics(), old, new, loved, dormant], today=TODAY)
+        items = [*_basics(), old, new, loved, dormant]
+        review = review_wardrobe(items, today=TODAY, worn_days=LOGGED)
 
         assert [(g.code, g.items) for g in review.retire] == [
             ("neverWorn", [old]),
             ("dormant", [dormant]),
         ]
+        assert review.enough_wear_logged
+
+    def test_nothing_is_called_unworn_when_few_wears_are_logged(self):
+        never = _item("shirt", wear_count=0, last_worn_at=None)
+        dormant = _item("coat", last_worn_at=TODAY - timedelta(days=400))
+        review = review_wardrobe([*_basics(), never, dormant], today=TODAY, worn_days=LOGGED[:-1])
+
+        assert review.retire == []
+        assert not review.enough_wear_logged
 
     def test_lookalikes_are_grouped_by_type_colour_and_pattern(self):
         same = [

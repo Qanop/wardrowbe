@@ -52,6 +52,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 - **Outfit mirror** - Take a photo of what you're wearing and see what works, what to change and which of your own pieces to swap in. The photo is never stored
 - **My colors** - Three questions give you a season palette and show which of your clothes suit you
 - **Wardrobe check** - What your wardrobe is missing and what you no longer wear, worked out without AI
+- **Declutter list** - Go through what you no longer wear one piece at a time: keep, sell with a ready listing text, donate or decide later. Works without AI
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback

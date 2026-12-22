@@ -117,6 +117,48 @@
     "showSeason": "パレットを見る",
     "title": "似合う色"
   },
+  "declutter": {
+    "again": "あとで決める服を見直す",
+    "decided": {
+      "donate": "寄付する: {name}",
+      "keep": "残す: {name}",
+      "later": "あとで: {name}",
+      "sell": "売る: {name}"
+    },
+    "description": "1点ずつ決めましょう。「売る」と「寄付する」を選んだ服は、ワードローブと提案に表示されなくなります。削除はされません。",
+    "done": "リストをすべて確認しました。",
+    "donate": "寄付する",
+    "facts": {
+      "costPerWear": "1回あたりの費用",
+      "lastWorn": "最後に着た日",
+      "noDate": "日付の記録なし",
+      "price": "購入価格",
+      "wears": "着用の記録"
+    },
+    "keep": "残す",
+    "keepHint": "{count, plural, other {残した服は#か月間リストに表示されません。}}",
+    "later": "あとで決める",
+    "left": "{count, plural, other {残り#点}}",
+    "listing": {
+      "branded": "{brand} {type}",
+      "color": "色: {value}",
+      "copied": "コピーしました",
+      "copy": "文章をコピー",
+      "copyFailed": "コピーできませんでした。文章を選択して手動でコピーしてください。",
+      "material": "素材: {value}",
+      "size": "サイズ: {value}",
+      "title": "出品用の文章"
+    },
+    "loadError": "リストを読み込めませんでした。",
+    "reasons": {
+      "dormant": "1年以上着用の記録がありません。",
+      "lookalikes": "ほぼ同じに見える{count}点のうちの1点です。",
+      "neverWorn": "{date}に追加してから着用の記録がありません。"
+    },
+    "sell": "売る",
+    "title": "服の整理",
+    "undo": "元に戻す"
+  },
   "mirror": {
     "ask": "コーデをチェック",
     "choosePhoto": "写真を選ぶ・撮る",
@@ -187,6 +229,7 @@
   "review": {
     "add": "追加するとよいもの",
     "description": "足りないものと着なくなったものを、手持ちのアイテムから調べます。",
+    "fewWears": "着た服をあと数日記録すると、着なくなった服がわかります。",
     "gaps": {
       "missing": "{regions}がまだありません。",
       "noOuterLayer": "ジャケットやコートがありません。",

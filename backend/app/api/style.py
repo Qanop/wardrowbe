@@ -5,7 +5,7 @@ The mirror's photo is read once by the vision model and never stored.
 
 import asyncio
 import logging
-from datetime import date
+from datetime import date, timedelta
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -27,6 +27,7 @@ from app.services.color_season import (
     traits_from_stored,
 )
 from app.services.image_service import ImageService
+from app.services.item_service import ItemService
 from app.services.outfit_mirror import (
     Finding,
     WornGarment,
@@ -35,7 +36,7 @@ from app.services.outfit_mirror import (
     review_outfit,
 )
 from app.services.preference_service import PreferenceService
-from app.services.wardrobe_review import review_wardrobe
+from app.services.wardrobe_review import DORMANT_DAYS, review_wardrobe
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.garment_vocabulary import ITEM_ROLE
@@ -154,6 +155,7 @@ class WardrobeReviewResponse(BaseModel):
 
     item_count: int
     enough_items: bool
+    enough_wear_logged: bool
     gaps: list[GapResponse]
     retire: list[RetireGroupResponse]
     missing_colors: list[str]
@@ -375,9 +377,13 @@ async def outfit_mirror(
 async def get_wardrobe_review(db: DbSession, current_user: CurrentUser) -> WardrobeReviewResponse:
     """What the wardrobe lacks and what has stopped being worn. Uses no AI."""
     preferences = await _preferences(db, current_user)
+    today = get_user_today(current_user)
     review = review_wardrobe(
         await _ready_items(db, current_user),
-        today=get_user_today(current_user),
+        today=today,
+        worn_days=await ItemService(db).worn_days(
+            current_user.id, today - timedelta(days=DORMANT_DAYS)
+        ),
         season=season_from_stored(preferences.color_profile) if preferences else None,
     )
     return WardrobeReviewResponse.model_validate(review)

@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { ColorsPanel } from '@/components/style/colors-panel';
+import { DeclutterPanel } from '@/components/style/declutter-panel';
 import { MirrorPanel } from '@/components/style/mirror-panel';
 import { ReviewPanel } from '@/components/style/review-panel';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -36,8 +37,9 @@ export default function StylePage() {
           <TabsContent value="colors">
             <ColorsPanel />
           </TabsContent>
-          <TabsContent value="review">
+          <TabsContent value="review" className="space-y-6">
             <ReviewPanel />
+            <DeclutterPanel />
           </TabsContent>
         </Tabs>
       )}
