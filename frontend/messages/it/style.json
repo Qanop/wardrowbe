@@ -117,6 +117,48 @@
     "showSeason": "Mostra la mia palette",
     "title": "I miei colori"
   },
+  "declutter": {
+    "again": "Rivedi i capi lasciati per dopo",
+    "decided": {
+      "donate": "Da donare: {name}",
+      "keep": "Da tenere: {name}",
+      "later": "Per dopo: {name}",
+      "sell": "Da vendere: {name}"
+    },
+    "description": "Decidi un capo alla volta. Vendi e Dona lo nascondono dal guardaroba e dai suggerimenti. Non viene eliminato nulla.",
+    "done": "Hai esaminato tutto l'elenco.",
+    "donate": "Dona",
+    "facts": {
+      "costPerWear": "Costo per utilizzo",
+      "lastWorn": "Ultimo utilizzo",
+      "noDate": "Nessuna data registrata",
+      "price": "Prezzo pagato",
+      "wears": "Utilizzi registrati"
+    },
+    "keep": "Tieni",
+    "keepHint": "{count, plural, one {Un capo che tieni non torna nell'elenco per # mese.} other {Un capo che tieni non torna nell'elenco per # mesi.}}",
+    "later": "Decidi più tardi",
+    "left": "{count, plural, one {# capo da valutare} other {# capi da valutare}}",
+    "listing": {
+      "branded": "{type} {brand}",
+      "color": "Colore: {value}",
+      "copied": "Copiato",
+      "copy": "Copia testo",
+      "copyFailed": "Impossibile copiare il testo. Selezionalo e copialo a mano.",
+      "material": "Materiale: {value}",
+      "size": "Taglia: {value}",
+      "title": "Testo per il tuo annuncio"
+    },
+    "loadError": "Impossibile caricare l'elenco.",
+    "reasons": {
+      "dormant": "Nessun utilizzo registrato da oltre un anno.",
+      "lookalikes": "Uno di {count} capi quasi identici.",
+      "neverWorn": "Nessun utilizzo registrato da quando l'hai aggiunto il {date}."
+    },
+    "sell": "Vendi",
+    "title": "Fai spazio",
+    "undo": "Annulla"
+  },
   "mirror": {
     "ask": "Controlla il mio outfit",
     "choosePhoto": "Scegli o scatta una foto",
@@ -187,6 +229,7 @@
   "review": {
     "add": "Da aggiungere",
     "description": "Cosa manca e cosa non indossi più, calcolato dai tuoi capi.",
+    "fewWears": "Registra quello che indossi ancora per qualche giorno per vedere quali capi non usi più.",
     "gaps": {
       "missing": "Ti mancano ancora: {regions}.",
       "noOuterLayer": "Non hai né giacche né cappotti.",

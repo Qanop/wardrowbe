@@ -4,6 +4,7 @@ from fastapi import APIRouter
 
 from app.api.analytics import router as analytics_router
 from app.api.auth import router as auth_router
+from app.api.declutter import router as declutter_router
 from app.api.families import router as families_router
 from app.api.health import router as health_router
 from app.api.images import router as images_router
@@ -36,3 +37,4 @@ api_router.include_router(notifications_router, prefix="/notifications", tags=["
 api_router.include_router(analytics_router)
 api_router.include_router(learning_router)
 api_router.include_router(style_router)
+api_router.include_router(declutter_router)

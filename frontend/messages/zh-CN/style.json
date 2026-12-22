@@ -117,6 +117,48 @@
     "showSeason": "查看我的色板",
     "title": "我的色彩"
   },
+  "declutter": {
+    "again": "查看以后再决定的单品",
+    "decided": {
+      "donate": "待捐赠：{name}",
+      "keep": "保留：{name}",
+      "later": "以后再说：{name}",
+      "sell": "待出售：{name}"
+    },
+    "description": "一次决定一件。选择出售或捐赠后，单品会从衣橱和推荐中隐藏，不会被删除。",
+    "done": "列表已全部看完。",
+    "donate": "捐赠",
+    "facts": {
+      "costPerWear": "每次穿着成本",
+      "lastWorn": "上次穿着",
+      "noDate": "没有日期记录",
+      "price": "购买价格",
+      "wears": "穿着记录"
+    },
+    "keep": "保留",
+    "keepHint": "{count, plural, other {保留的单品在 # 个月内不会再次列出。}}",
+    "later": "以后再决定",
+    "left": "{count, plural, other {还有 # 件}}",
+    "listing": {
+      "branded": "{brand} {type}",
+      "color": "颜色：{value}",
+      "copied": "已复制",
+      "copy": "复制文案",
+      "copyFailed": "无法复制文案。请手动选择并复制。",
+      "material": "材质：{value}",
+      "size": "尺码：{value}",
+      "title": "出售文案"
+    },
+    "loadError": "无法加载列表。",
+    "reasons": {
+      "dormant": "超过一年没有穿着记录。",
+      "lookalikes": "{count} 件看起来几乎一样的单品之一。",
+      "neverWorn": "自 {date} 添加以来没有穿着记录。"
+    },
+    "sell": "出售",
+    "title": "整理衣橱",
+    "undo": "撤销"
+  },
   "mirror": {
     "ask": "检查我的穿搭",
     "choosePhoto": "选择或拍摄照片",
@@ -187,6 +229,7 @@
   "review": {
     "add": "值得添加",
     "description": "根据你自己的单品，看看缺什么、哪些已经不穿了。",
+    "fewWears": "再记录几天的穿着，就能看出哪些衣物你已经不穿了。",
     "gaps": {
       "missing": "你还没有{regions}。",
       "noOuterLayer": "你没有夹克或大衣。",

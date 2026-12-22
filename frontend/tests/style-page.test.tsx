@@ -164,6 +164,7 @@ describe('wardrobe check', () => {
       'GET /style/wardrobe-review': () => ({
         item_count: 9,
         enough_items: true,
+        enough_wear_logged: true,
         gaps: [
           {
             code: 'occasion',
@@ -186,11 +187,28 @@ describe('wardrobe check', () => {
     expect(screen.getByText('Olive')).toBeInTheDocument()
   })
 
+  it('does not claim that everything is worn when few wears are logged', async () => {
+    serve({
+      'GET /style/wardrobe-review': () => ({
+        item_count: 9,
+        enough_items: true,
+        enough_wear_logged: false,
+        gaps: [],
+        retire: [],
+        missing_colors: [],
+      }),
+    })
+    show(<ReviewPanel />)
+    expect(await screen.findByText(/^Log what you wear on a few more days/)).toBeInTheDocument()
+    expect(screen.queryByText(/You wear what you own/)).not.toBeInTheDocument()
+  })
+
   it('asks for more items instead of reporting everything as missing', async () => {
     serve({
       'GET /style/wardrobe-review': () => ({
         item_count: 2,
         enough_items: false,
+        enough_wear_logged: false,
         gaps: [],
         retire: [],
         missing_colors: [],

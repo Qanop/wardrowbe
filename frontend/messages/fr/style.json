@@ -117,6 +117,48 @@
     "showSeason": "Voir ma palette",
     "title": "Mes couleurs"
   },
+  "declutter": {
+    "again": "Revoir les pièces laissées pour plus tard",
+    "decided": {
+      "donate": "À donner : {name}",
+      "keep": "Gardé : {name}",
+      "later": "Pour plus tard : {name}",
+      "sell": "À vendre : {name}"
+    },
+    "description": "Décidez pièce par pièce. Vendre et Donner la masquent de votre garde-robe et des suggestions. Rien n'est supprimé.",
+    "done": "Vous avez parcouru toute la liste.",
+    "donate": "Donner",
+    "facts": {
+      "costPerWear": "Coût par port",
+      "lastWorn": "Dernier port",
+      "noDate": "Aucune date notée",
+      "price": "Prix payé",
+      "wears": "Ports notés"
+    },
+    "keep": "Garder",
+    "keepHint": "{count, plural, one {Une pièce gardée ne réapparaît pas dans la liste pendant # mois.} other {Une pièce gardée ne réapparaît pas dans la liste pendant # mois.}}",
+    "later": "Décider plus tard",
+    "left": "{count, plural, one {# pièce à examiner} other {# pièces à examiner}}",
+    "listing": {
+      "branded": "{type} {brand}",
+      "color": "Couleur : {value}",
+      "copied": "Copié",
+      "copy": "Copier le texte",
+      "copyFailed": "Le texte n'a pas pu être copié. Sélectionnez-le et copiez-le à la main.",
+      "material": "Matière : {value}",
+      "size": "Taille : {value}",
+      "title": "Texte pour votre annonce"
+    },
+    "loadError": "La liste n'a pas pu être chargée.",
+    "reasons": {
+      "dormant": "Aucun port noté depuis plus d'un an.",
+      "lookalikes": "L'une des {count} pièces presque identiques.",
+      "neverWorn": "Aucun port noté depuis son ajout le {date}."
+    },
+    "sell": "Vendre",
+    "title": "Faire le tri",
+    "undo": "Annuler"
+  },
   "mirror": {
     "ask": "Vérifier ma tenue",
     "choosePhoto": "Choisir ou prendre une photo",
@@ -187,6 +229,7 @@
   "review": {
     "add": "À ajouter",
     "description": "Ce qui manque et ce que vous ne portez plus, calculé à partir de vos propres pièces.",
+    "fewWears": "Notez ce que vous portez pendant quelques jours de plus pour voir quelles pièces vous ne portez plus.",
     "gaps": {
       "missing": "Il vous manque encore : {regions}.",
       "noOuterLayer": "Vous n'avez ni veste ni manteau.",

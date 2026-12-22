@@ -117,6 +117,48 @@
     "showSeason": "Meine Palette zeigen",
     "title": "Meine Farben"
   },
+  "declutter": {
+    "again": "Die aufgeschobenen Teile durchgehen",
+    "decided": {
+      "donate": "Zu spenden: {name}",
+      "keep": "Behalten: {name}",
+      "later": "Für später: {name}",
+      "sell": "Zu verkaufen: {name}"
+    },
+    "description": "Entscheide Teil für Teil. Verkaufen und Spenden blenden es im Kleiderschrank und bei Vorschlägen aus. Gelöscht wird nichts.",
+    "done": "Du bist mit der Liste durch.",
+    "donate": "Spenden",
+    "facts": {
+      "costPerWear": "Kosten pro Tragen",
+      "lastWorn": "Zuletzt getragen",
+      "noDate": "Kein Datum eingetragen",
+      "price": "Kaufpreis",
+      "wears": "Eingetragen getragen"
+    },
+    "keep": "Behalten",
+    "keepHint": "{count, plural, one {Was du behältst, erscheint # Monat lang nicht mehr in der Liste.} other {Was du behältst, erscheint # Monate lang nicht mehr in der Liste.}}",
+    "later": "Später entscheiden",
+    "left": "{count, plural, one {Noch # Teil} other {Noch # Teile}}",
+    "listing": {
+      "branded": "{brand} {type}",
+      "color": "Farbe: {value}",
+      "copied": "Kopiert",
+      "copy": "Text kopieren",
+      "copyFailed": "Der Text konnte nicht kopiert werden. Markiere und kopiere ihn von Hand.",
+      "material": "Material: {value}",
+      "size": "Größe: {value}",
+      "title": "Text für deine Anzeige"
+    },
+    "loadError": "Die Liste konnte nicht geladen werden.",
+    "reasons": {
+      "dormant": "Seit über einem Jahr kein Tragen eingetragen.",
+      "lookalikes": "Eines von {count} Teilen, die fast gleich aussehen.",
+      "neverWorn": "Kein Tragen eingetragen, seit du es am {date} hinzugefügt hast."
+    },
+    "sell": "Verkaufen",
+    "title": "Ausmisten",
+    "undo": "Rückgängig"
+  },
   "mirror": {
     "ask": "Mein Outfit prüfen",
     "choosePhoto": "Foto auswählen oder aufnehmen",
@@ -187,6 +229,7 @@
   "review": {
     "add": "Lohnt sich zu ergänzen",
     "description": "Was fehlt und was du nicht mehr trägst, ermittelt aus deinen eigenen Teilen.",
+    "fewWears": "Trage noch an ein paar Tagen ein, was du anhast. Dann siehst du, welche Teile du nicht mehr trägst.",
     "gaps": {
       "missing": "Fehlt noch ganz: {regions}.",
       "noOuterLayer": "Du hast keine Jacke und keinen Mantel.",

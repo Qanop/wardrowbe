@@ -94,7 +94,12 @@ export function ReviewPanel() {
               </div>
             ))
           ) : (
-            <p className="text-sm text-muted-foreground">{t('nothingToRetire')}</p>
+            data.enough_wear_logged && (
+              <p className="text-sm text-muted-foreground">{t('nothingToRetire')}</p>
+            )
+          )}
+          {!data.enough_wear_logged && (
+            <p className="text-sm text-muted-foreground">{t('fewWears')}</p>
           )}
         </section>
       </div>

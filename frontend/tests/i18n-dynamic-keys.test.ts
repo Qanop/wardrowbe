@@ -90,6 +90,8 @@ const DYNAMIC_KEYS: Array<[string, readonly string[]]> = [
   ['style.mirror.findings', MIRROR_FINDINGS.flatMap((f) => [`${f}.title`, `${f}.body`])],
   ['style.review.gaps', WARDROBE_GAPS],
   ['style.review.retireGroups', RETIRE_GROUPS],
+  ['style.declutter.reasons', RETIRE_GROUPS],
+  ['style.declutter.decided', ['keep', 'sell', 'donate', 'later']],
   ['style.review.regions', ['upper', 'lower', 'feet']],
   ['style.review.severity', ['high', 'medium', 'low']],
 ];

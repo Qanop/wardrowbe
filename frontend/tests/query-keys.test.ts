@@ -59,6 +59,7 @@ describe('queryKeys equal the literal keys they replaced', () => {
     ['style.all', queryKeys.style.all, ['style']],
     ['style.colors', queryKeys.style.colors, ['style', 'colors']],
     ['style.review', queryKeys.style.review, ['style', 'wardrobe-review']],
+    ['style.declutter', queryKeys.style.declutter, ['style', 'declutter']],
     ['pairings.all', queryKeys.pairings.all, ['pairings']],
     [
       'pairings.list',
