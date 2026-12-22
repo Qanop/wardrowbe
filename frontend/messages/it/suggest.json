@@ -52,6 +52,10 @@
     "setDescription": "Imposta la tua posizione nelle impostazioni per suggerimenti adatti al meteo"
   },
   "loveIt": "Mi piace",
+  "note": {
+    "label": "Qualcosa di particolare oggi? (facoltativo)",
+    "placeholder": "Una lunga passeggiata, un ufficio caldo, niente di stretto"
+  },
   "occasionPrompt": "Qual è l'occasione?",
   "options": {
     "allOptions": "Confronta tutti",

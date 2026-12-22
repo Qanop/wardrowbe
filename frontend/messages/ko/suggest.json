@@ -52,6 +52,10 @@
     "setDescription": "설정에서 위치를 등록하면 날씨 기반 추천을 받을 수 있어요"
   },
   "loveIt": "마음에 들어요",
+  "note": {
+    "label": "오늘 특별히 원하는 점이 있나요? (선택)",
+    "placeholder": "많이 걸어요, 사무실이 따뜻해요, 꽉 끼는 옷은 싫어요"
+  },
   "occasionPrompt": "어떤 상황인가요?",
   "options": {
     "allOptions": "모두 비교",

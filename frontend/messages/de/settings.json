@@ -109,6 +109,9 @@
     "description": "Passe an, wie Outfit-Empfehlungen erstellt werden",
     "no": "Nein",
     "preferUnderused": "Selten getragene Stücke bevorzugen",
+    "styleRules": "Stilregeln",
+    "styleRulesHint": "Gelten für jeden Vorschlag und jede Kombination. Die KI hält sich daran, wenn deine Teile es zulassen. Kleine lokale Modelle ignorieren sie möglicherweise.",
+    "styleRulesPlaceholder": "Immer eine Uhr. Keine Absätze. Hemd im Büro in die Hose.",
     "title": "Empfehlungseinstellungen",
     "varietyLevel": "Abwechslungsgrad",
     "varietyOptions": {

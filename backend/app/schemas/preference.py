@@ -1,6 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AfterValidator, BaseModel, Field
 
 from app.schemas.color import ColorList
 from app.schemas.outfit import Occasion
@@ -26,6 +27,16 @@ from app.utils.scales import (
     STYLE_SCORE_MAX,
     STYLE_SCORE_MIN,
 )
+
+
+def _one_line(text: str) -> str | None:
+    return " ".join(text.split()) or None
+
+
+# These go into an AI prompt as one line, so they cannot pose as a section of their own. The
+# length belongs here and not on the field, where it would also run on the None of a blank text.
+StyleRules = Annotated[str, Field(max_length=500), AfterValidator(_one_line)]
+SuggestNote = Annotated[str, Field(max_length=300), AfterValidator(_one_line)]
 
 
 class AIEndpoint(BaseModel):
@@ -76,6 +87,9 @@ class PreferenceBase(BaseModel):
 
     # Style preferences
     style_profile: StyleProfile = Field(default_factory=StyleProfile)
+    style_rules: str | None = Field(
+        default=None, description="Standing wishes for every suggestion, in the user's own words"
+    )
 
     # Occasion settings
     default_occasion: str = Field(
@@ -142,6 +156,7 @@ class PreferenceUpdate(BaseModel):
     color_favorites: ColorList | None = None
     color_avoid: ColorList | None = None
     style_profile: StyleProfile | None = None
+    style_rules: StyleRules | None = None
     default_occasion: Occasion | None = None
     temperature_unit: str | None = Field(default=None, pattern="^(celsius|fahrenheit)$")
     temperature_sensitivity: str | None = Field(default=None, pattern="^(low|normal|high)$")

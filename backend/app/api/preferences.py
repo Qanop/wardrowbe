@@ -37,6 +37,7 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         style_profile=preferences.style_profile
         if preferences.style_profile is not None
         else StyleProfile().model_dump(),
+        style_rules=preferences.style_rules,
         default_occasion=stored_occasion_or_default(preferences.default_occasion),
         temperature_unit=preferences.temperature_unit
         if preferences.temperature_unit is not None

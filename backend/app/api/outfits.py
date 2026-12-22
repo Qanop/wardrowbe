@@ -39,6 +39,7 @@ from app.schemas.outfit import (
     Seasons,
     stored_occasion_or_default,
 )
+from app.schemas.preference import SuggestNote
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
 from app.services.item_service import ItemService
@@ -114,6 +115,7 @@ class SuggestRequest(BaseModel):
     weather_override: WeatherOverrideRequest | None = None
     exclude_items: list[UUID] = Field(default_factory=list, description="Items to exclude")
     include_items: list[UUID] = Field(default_factory=list, description="Items to include")
+    note: SuggestNote | None = Field(None, description="A wish for this request only")
 
 
 class OutfitItemResponse(BaseModel):
@@ -484,6 +486,7 @@ async def suggest_outfit(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
+            note=request.note,
         )
     except InsufficientWardrobeError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INSUFFICIENT_WARDROBE") from e
@@ -528,6 +531,7 @@ async def suggest_outfit_options(
             exclude_items=request.exclude_items,
             include_items=request.include_items,
             time_of_day=request.time_of_day,
+            note=request.note,
             count=3,
         )
     except InsufficientWardrobeError as e:

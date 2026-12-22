@@ -52,11 +52,12 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.locale import language_name
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
     DEFAULT_TEMPERATURE_SENSITIVITY,
 )
-from app.utils.prompts import PAIRS_WELL_WITH, load_prompt, picked_item_ids
+from app.utils.prompts import PAIRS_WELL_WITH, closing_instructions, load_prompt, picked_item_ids
 from app.utils.timezone import get_user_now, get_user_today
 
 logger = logging.getLogger(__name__)
@@ -104,6 +105,7 @@ def suggestion_context(
     time_of_day: TimeOfDay,
     preferences: UserPreference | None,
     body_measurements: dict | None,
+    locale: str | None = None,
 ) -> dict:
     return {
         "temps": [weather.temperature, weather.feels_like, *(scoring_temp_range(weather) or ())],
@@ -111,6 +113,7 @@ def suggestion_context(
         "rain_likely": rain_likely(weather),
         "time_of_day": str(time_of_day),
         "preferences": str(preferences.updated_at) if preferences else None,
+        "language": language_name(locale),
         # A digest, so that personal measurements are not copied into Redis.
         "body_measurements": hashlib.sha256(
             json.dumps(body_measurements, sort_keys=True).encode()
@@ -773,6 +776,7 @@ class RecommendationService:
         include_items: list[UUID] | None = None,
         source: OutfitSource = OutfitSource.on_demand,
         time_of_day: TimeOfDay | None = None,
+        note: str | None = None,
         count: int = 1,
         single_outfit: bool = False,
         scheduled_date: date | None = None,
@@ -787,7 +791,7 @@ class RecommendationService:
             time_of_day = get_time_of_day(user)
 
         # Determine cache eligibility before auto-merge
-        use_cache = not exclude_items and not single_outfit
+        use_cache = not exclude_items and not single_outfit and not note
 
         # Auto-exclude today's rejected items for this occasion
         rejected_ids = await self._get_today_rejected_item_ids(user, occasion)
@@ -830,7 +834,7 @@ class RecommendationService:
         preferences = user.preferences
         hot_day = stays_above_hot_threshold(weather, preferences)
         context = suggestion_context(
-            weather, time_of_day, preferences, getattr(user, "body_measurements", None)
+            weather, time_of_day, preferences, getattr(user, "body_measurements", None), user.locale
         )
 
         ai_endpoints = None
@@ -996,6 +1000,10 @@ class RecommendationService:
                 flags=re.DOTALL,
             )
 
+        prompt += closing_instructions(
+            language_name(user.locale), preferences.style_rules if preferences else None, note
+        )
+
         logger.info(
             f"Generating recommendation for user {user.id}, "
             f"occasion: {occasion}, items: {len(scored)}"
@@ -1129,6 +1137,7 @@ class RecommendationService:
         include_items: list[UUID] | None = None,
         source: OutfitSource = OutfitSource.on_demand,
         time_of_day: TimeOfDay | None = None,
+        note: str | None = None,
         single_outfit: bool = False,
         scheduled_date: date | None = None,
     ) -> Outfit:
@@ -1140,6 +1149,7 @@ class RecommendationService:
             include_items=include_items,
             source=source,
             time_of_day=time_of_day,
+            note=note,
             count=1,
             single_outfit=single_outfit,
             scheduled_date=scheduled_date,

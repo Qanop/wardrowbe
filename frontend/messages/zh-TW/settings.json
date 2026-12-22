@@ -109,6 +109,9 @@
     "description": "自訂穿搭推薦的產生方式",
     "no": "否",
     "preferUnderused": "優先使用低頻單品",
+    "styleRules": "穿搭規則",
+    "styleRulesHint": "用於每次推薦和搭配。在您的衣物允許時，AI 會遵守這些規則。小型本機模型可能會忽略它們。",
+    "styleRulesPlaceholder": "總是戴手錶。不穿高跟鞋。上班時襯衫紮進褲子。",
     "title": "推薦設定",
     "varietyLevel": "多樣程度",
     "varietyOptions": {

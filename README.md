@@ -46,7 +46,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 ## Features
 
 - **Photo-based wardrobe** - Upload photos, AI extracts clothing details automatically
-- **Smart recommendations** - Outfits matched to weather, occasion, and your preferences
+- **Smart recommendations** - Outfits matched to weather, occasion, and your preferences, explained in your language. Add standing style rules in Settings, or a note for one request
 - **Outfit mirror** - Take a photo of what you're wearing and see what works, what to change and which of your own pieces to swap in. The photo is never stored
 - **My colors** - Three questions give you a season palette and show which of your clothes suit you
 - **Wardrobe check** - What your wardrobe is missing and what you no longer wear, worked out without AI

@@ -52,6 +52,10 @@
     "setDescription": "設定で位置情報を設定すると、天気に合った提案が届きます"
   },
   "loveIt": "最高",
+  "note": {
+    "label": "今日の希望はありますか？（任意）",
+    "placeholder": "たくさん歩く、オフィスが暖かい、きつい服は避けたい"
+  },
   "occasionPrompt": "どんなシーンですか？",
   "options": {
     "allOptions": "すべて比較",

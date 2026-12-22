@@ -109,6 +109,9 @@
     "description": "コーデのおすすめの生成方法をカスタマイズします",
     "no": "いいえ",
     "preferUnderused": "あまり着ていないアイテムを優先",
+    "styleRules": "スタイルのルール",
+    "styleRulesHint": "すべての提案と組み合わせに使われます。手持ちのアイテムで可能な場合にAIが従います。小型のローカルモデルでは無視されることがあります。",
+    "styleRulesPlaceholder": "腕時計は必ずつける。ヒールは履かない。仕事ではシャツをインする。",
     "title": "おすすめ設定",
     "varietyLevel": "バリエーションの度合い",
     "varietyOptions": {

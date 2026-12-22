@@ -164,6 +164,7 @@ export interface Preferences {
   color_favorites: string[];
   color_avoid: string[];
   style_profile: StyleProfile;
+  style_rules: string | null;
   default_occasion: string;
   temperature_unit: 'celsius' | 'fahrenheit';
   temperature_sensitivity: 'low' | 'normal' | 'high';
@@ -376,6 +377,7 @@ export interface SuggestRequest {
   };
   exclude_items?: string[];
   include_items?: string[];
+  note?: string;
 }
 
 // Pairing types

@@ -109,6 +109,9 @@
     "description": "Personalizza come vengono generati i suggerimenti di outfit",
     "no": "No",
     "preferUnderused": "Preferisci capi poco usati",
+    "styleRules": "Regole di stile",
+    "styleRulesHint": "Usate per ogni suggerimento e abbinamento. L'IA le segue quando i tuoi capi lo permettono. I piccoli modelli locali potrebbero ignorarle.",
+    "styleRulesPlaceholder": "Sempre un orologio. Niente tacchi. Camicia nei pantaloni al lavoro.",
     "title": "Impostazioni suggerimenti",
     "varietyLevel": "Livello di varietà",
     "varietyOptions": {

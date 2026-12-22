@@ -52,6 +52,10 @@
     "setDescription": "Définissez votre localisation dans les paramètres pour des suggestions adaptées à la météo"
   },
   "loveIt": "J'adore",
+  "note": {
+    "label": "Quelque chose de particulier aujourd'hui ? (facultatif)",
+    "placeholder": "Une longue marche, un bureau chauffé, rien de serré"
+  },
   "occasionPrompt": "Quelle est l'occasion ?",
   "options": {
     "allOptions": "Tout comparer",

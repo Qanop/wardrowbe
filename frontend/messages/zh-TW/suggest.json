@@ -52,6 +52,10 @@
     "setDescription": "在設定中設定位置以獲得天氣相關建議"
   },
   "loveIt": "超喜歡",
+  "note": {
+    "label": "今天有什麼特別需求嗎？（選填）",
+    "placeholder": "要走很多路、辦公室較熱、不想穿太緊"
+  },
   "occasionPrompt": "什麼場合？",
   "options": {
     "allOptions": "全部對比",

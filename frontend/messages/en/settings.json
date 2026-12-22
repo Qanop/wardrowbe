@@ -109,6 +109,9 @@
     "description": "Customize how outfit recommendations are generated",
     "no": "No",
     "preferUnderused": "Prefer Underused Items",
+    "styleRules": "Style rules",
+    "styleRulesHint": "Used for every suggestion and pairing. The AI follows them when your items allow it. Small local models may ignore them.",
+    "styleRulesPlaceholder": "Always a watch. No heels. Shirts tucked in at work.",
     "title": "Recommendation Settings",
     "varietyLevel": "Variety Level",
     "varietyOptions": {

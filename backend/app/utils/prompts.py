@@ -94,3 +94,20 @@ def picked_item_ids(numbers: object, number_map: dict[int, UUID]) -> list[UUID]:
         elif number_map[num_int] not in picked:
             picked.append(number_map[num_int])
     return picked
+
+
+def closing_instructions(language: str, style_rules: str | None, note: str | None = None) -> str:
+    """The user's language and wishes, for the very end of a prompt.
+
+    A small model ignored the language in the rules and in the answer format, and followed it
+    here every time.
+    """
+    lines = [f"Write every headline, highlight and styling_tip in {language}."]
+    if style_rules:
+        lines.append(
+            "EVERY outfit MUST follow the user's own rules when the available items allow it: "
+            f"{style_rules}"
+        )
+    if note:
+        lines.append(f"For this request the user asks: {note}")
+    return "\n\n" + "\n".join(lines)

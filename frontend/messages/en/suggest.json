@@ -52,6 +52,10 @@
     "setDescription": "Set your location in settings for weather-aware suggestions"
   },
   "loveIt": "Love it",
+  "note": {
+    "label": "Anything special today? (optional)",
+    "placeholder": "A long walk, a warm office, nothing too tight"
+  },
   "occasionPrompt": "What's the occasion?",
   "options": {
     "allOptions": "Compare All",

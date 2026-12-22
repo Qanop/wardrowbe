@@ -36,6 +36,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Dialog,
   DialogContent,
@@ -597,6 +599,7 @@ function SuggestContent() {
   const [selectedOccasion, setSelectedOccasion] = useState<string | null>(null);
   const [occasionInitialized, setOccasionInitialized] = useState(false);
   const [weatherOverride, setWeatherOverride] = useState<WeatherOverride | null>(null);
+  const [note, setNote] = useState('');
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [isItemPickerOpen, setIsItemPickerOpen] = useState(false);
   const [filterType, setFilterType] = useState<string | undefined>(undefined);
@@ -633,6 +636,8 @@ function SuggestContent() {
         include_items: selectedItem ? [selectedItem.id] : [],
       };
 
+      if (note.trim()) request.note = note.trim();
+
       if (weatherOverride) {
         request.weather_override = {
           temperature: weatherOverride.temperature,
@@ -668,6 +673,7 @@ function SuggestContent() {
       await discardAlternatives(outfits, outfitToAccept.id);
       setOutfits([]);
       setSelectedOccasion(null);
+      setNote('');
     } catch (err) {
       console.error('Accept error:', err);
     }
@@ -707,6 +713,7 @@ function SuggestContent() {
     setActiveOptionIndex(0);
     setIsCompareAll(false);
     setSelectedOccasion(null);
+    setNote('');
     setError(null);
   };
 
@@ -842,6 +849,19 @@ function SuggestContent() {
                     </div>
                   </div>
                 )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="suggest-note">{t('note.label')}</Label>
+                <Textarea
+                  id="suggest-note"
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  placeholder={t('note.placeholder')}
+                  maxLength={300}
+                  rows={2}
+                  className="min-h-0"
+                />
               </div>
 
               {/* Weather override (collapsible) */}

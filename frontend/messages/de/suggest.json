@@ -52,6 +52,10 @@
     "setDescription": "Lege deinen Standort in den Einstellungen fest, um wetterbasierte Vorschläge zu erhalten"
   },
   "loveIt": "Gefällt mir",
+  "note": {
+    "label": "Heute etwas Besonderes? (optional)",
+    "placeholder": "Langer Spaziergang, warmes Büro, nichts Enges"
+  },
   "occasionPrompt": "Was ist der Anlass?",
   "options": {
     "allOptions": "Alle vergleichen",

@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -44,6 +44,9 @@ class UserPreference(Base):
 
     # Style preferences
     style_profile: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+    # Standing wishes in the user's own words, passed to the AI with every request
+    style_rules: Mapped[str | None] = mapped_column(Text)
 
     # Occasion settings
     default_occasion: Mapped[str] = mapped_column(String(50), default=DEFAULT_OCCASION)

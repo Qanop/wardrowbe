@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -1003,6 +1004,20 @@ export default function SettingsPage() {
                 </Select>
               </div>
             </div>
+            {aiUiEnabled && (
+              <div className="space-y-2">
+                <Label htmlFor="style-rules">{t('recommendations.styleRules')}</Label>
+                <Textarea
+                  id="style-rules"
+                  value={formData.style_rules ?? ''}
+                  onChange={(e) => updateField('style_rules', e.target.value)}
+                  placeholder={t('recommendations.styleRulesPlaceholder')}
+                  maxLength={500}
+                  rows={3}
+                />
+                <p className="text-xs text-muted-foreground">{t('recommendations.styleRulesHint')}</p>
+              </div>
+            )}
           </CardContent>
         </Card>
 

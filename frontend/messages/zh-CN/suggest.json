@@ -52,6 +52,10 @@
     "setDescription": "在设置中设置你的位置以获取天气推荐"
   },
   "loveIt": "喜欢",
+  "note": {
+    "label": "今天有什么特别要求吗？（可选）",
+    "placeholder": "要走很多路、办公室较热、不想穿太紧"
+  },
   "occasionPrompt": "今天什么场合？",
   "options": {
     "allOptions": "全部对比",
