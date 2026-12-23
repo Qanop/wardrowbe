@@ -99,7 +99,7 @@ About 30 pictures of one person in one outfit (checked shirt, gray trousers), so
 
 | Worked | Did not work |
 |--------|--------------|
-| Describe every garment: colour, pattern, sleeve length, type | "blue shirt, gray pants": wrong shades and pattern |
+| Name every garment with all colours, pattern, type and sleeve length | "blue shirt, gray pants": wrong shades and pattern |
 | "No price tag, no label, no hanger" | Leaving it out: the price tag was copied onto the chest |
 | "Do not add a belt or anything else that is not listed" (helps, a belt still shows up now and then) | - |
 | "The feet stay as in the first picture, with the same socks or shoes" | Leaving it out: socks became shoes in 4 of 10 new poses. With it, all 4 kept the socks, one with small laces |
@@ -110,7 +110,7 @@ About 30 pictures of one person in one outfit (checked shirt, gray trousers), so
 
 - **The seed matters more than fine wording.** Compare prompts with the same two or three seeds, otherwise you compare luck.
 - **Measure before you believe your eyes.** The person looked slimmer, but the belly was 34% of the picture width before and 34 to 35% after.
-- **A wrong description ends up in the picture.** `gemma3:4b` called slim trousers "wide leg", and the picture showed them wide, although the reference photo was right. Let people correct the text before a picture is made.
+- **A wrong description ends up in the picture.** `gemma3:4b` called slim trousers "wide leg", and the picture showed them wide, although the reference photo was right. Send only checked facts (colours, pattern, type, sleeve length) and let the photo show the cut. With the same seed the trousers were slim again. The sleeve length has to stay in the text: without it, short sleeves came out long. This exact wording still needs a test with more pictures.
 - A back view is invented when the garment was photographed only from the front. Say so in the interface.
 - Ask for consent, keep the photo private, label the result as made by AI, and let people delete both.
 

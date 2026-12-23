@@ -1,5 +1,6 @@
 import logging
 import math
+import re
 from collections.abc import Collection
 from datetime import UTC, datetime
 from io import BytesIO
@@ -19,8 +20,17 @@ logger = logging.getLogger(__name__)
 
 BOARD_PIXELS = 1024
 BOARD_GAP = 16
-MAX_DETAILS_CHARS = 200
 
+# The one fact taken from the description, in every language the app writes it in. Without it,
+# short sleeves came out long. The rest is left out: a wrong "wide leg" made slim trousers wide.
+SLEEVES = {
+    "short sleeves": r"short[- ]sleeve|kurzärm|kurzarm|kurze[nr]? ärmel|manches courtes"
+    r"|maniche corte|半袖|반팔|반소매|짧은 소매|短袖",
+    "long sleeves": r"long[- ]sleeve|langärm|langarm|lange[nr]? ärmel|manches longues"
+    r"|maniche lunghe|長袖|긴팔|긴소매|긴 소매|长袖",
+    "no sleeves": r"sleeveless|ärmellos|sans manches|senza maniche|smanicat|袖なし|ノースリーブ"
+    r"|민소매|无袖|無袖",
+}
 
 # In words, because a picture of a dummy in the pose changed nothing in the result.
 POSES = {
@@ -34,7 +44,7 @@ POSES = {
 
 
 def _described(item: ClothingItem) -> str:
-    """For example "blue plaid flannel shirt"."""
+    """For example "blue and white plaid flannel shirt with short sleeves"."""
     kind = item.type if item.type == "t-shirt" else item.type.replace("-", " ")
     subtype = (item.subtype or "").replace("-", " ")
     # "Chinos" and "loafers" stand alone, "midi" and "chelsea" do not.
@@ -42,16 +52,24 @@ def _described(item: ClothingItem) -> str:
     if not stands_alone:
         subtype = f"{subtype} {kind}"
     pattern = None if item.pattern == "solid" else item.pattern
-    color = (item.primary_color or "").replace("-", " ")
-    return " ".join(word for word in (color, pattern, subtype.strip()) if word)
+    others = [color for color in item.colors or [] if color != item.primary_color]
+    colors = [color for color in (item.primary_color, *others) if color]
+    color = " and ".join(colors).replace("-", " ")
+    words = " ".join(word for word in (color, pattern, subtype.strip()) if word)
+    sleeves = _sleeves(item.ai_description)
+    return f"{words} with {sleeves}" if sleeves else words
+
+
+def _sleeves(description: str | None) -> str | None:
+    found = [
+        words
+        for words, pattern in SLEEVES.items()
+        if re.search(pattern, description or "", re.IGNORECASE)
+    ]
+    return found[0] if len(found) == 1 else None
 
 
 def try_on_prompt(items: list[ClothingItem], pose: str = "photo") -> str:
-    pieces = []
-    for item in items:
-        # The tags come first, because the user may have corrected them.
-        details = " ".join((item.ai_description or "").split())[:MAX_DETAILS_CHARS].rstrip(".")
-        pieces.append(f"{_described(item)} ({details})" if details else _described(item))
     posed = POSES.get(pose)
     new_pose = f"New pose: {posed}. " if posed else ""
     # Without this, socks turned into shoes in four of ten new poses.
@@ -64,7 +82,7 @@ def try_on_prompt(items: list[ClothingItem], pose: str = "photo") -> str:
     kept = "full body shape and size" if posed else "full body shape and size, pose"
     return (
         "Dress the person in the first picture in the clothes shown in the second picture: "
-        f"{'; '.join(pieces)}. Match the exact colours, darkness, patterns, sleeve length and cut "
+        f"{'; '.join(_described(item) for item in items)}. Match the exact colours, darkness, patterns, sleeve length and cut "
         "of these clothes in the second picture. Sleeves are not rolled up. "
         f"{feet}Do not add a belt or "
         "anything else that is not listed. No price tag, no label, no hanger. "

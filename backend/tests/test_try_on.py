@@ -308,16 +308,39 @@ def test_the_feet_change_only_when_the_outfit_has_shoes():
     assert "The feet stay" not in try_on_prompt([jeans, boots], "walking")
 
 
-def test_the_prompt_adds_what_the_photo_showed():
-    shirt = ClothingItem(
-        type="shirt",
-        primary_color="blue",
-        ai_description="A blue and black plaid\nshort-sleeve shirt with a collar.",
+def test_the_prompt_leaves_out_what_the_description_says_about_the_fit():
+    pants = ClothingItem(
+        type="pants",
+        primary_color="gray",
+        ai_description="Dark gray, relaxed-fit trousers with a wide leg and a gathered waist.",
     )
-    wordy = ClothingItem(type="jeans", ai_description="very " * 200)
-    prompt = try_on_prompt([shirt, wordy])
-    assert "blue shirt (A blue and black plaid short-sleeve shirt with a collar);" in prompt
-    assert len(prompt) < 1100
+    assert "second picture: gray pants. Match" in try_on_prompt([pants])
+
+
+def test_the_prompt_names_every_colour_once():
+    shirt = ClothingItem(type="shirt", primary_color="light-blue", colors=["gray", "light-blue"])
+    assert "second picture: light blue and gray shirt. Match" in try_on_prompt([shirt])
+
+
+@pytest.mark.parametrize(
+    ("description", "sleeves"),
+    [
+        ("A plaid short-sleeved shirt.", " with short sleeves"),
+        ("Ein kariertes Hemd mit kurzen Ärmeln.", " with short sleeves"),
+        ("Une chemise à manches longues.", " with long sleeves"),
+        ("Una camicia a maniche corte.", " with short sleeves"),
+        ("青いチェックの半袖シャツ。", " with short sleeves"),
+        ("파란색 긴팔 셔츠.", " with long sleeves"),
+        ("蓝色无袖上衣。", " with no sleeves"),
+        ("藍色長袖襯衫。", " with long sleeves"),
+        ("A short-sleeve shirt over a long-sleeve top.", ""),
+        ("A blue shirt.", ""),
+        (None, ""),
+    ],
+)
+def test_the_prompt_keeps_the_sleeve_length(description, sleeves):
+    shirt = ClothingItem(type="shirt", ai_description=description)
+    assert f"second picture: shirt{sleeves}. Match" in try_on_prompt([shirt])
 
 
 @pytest_asyncio.fixture
