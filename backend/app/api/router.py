@@ -17,6 +17,7 @@ from app.api.pairings import router as pairings_router
 from app.api.preferences import router as preferences_router
 from app.api.split import router as split_router
 from app.api.style import router as style_router
+from app.api.try_on import router as try_on_router
 from app.api.users import router as users_router
 from app.api.weather import router as weather_router
 
@@ -40,3 +41,4 @@ api_router.include_router(learning_router)
 api_router.include_router(style_router)
 api_router.include_router(declutter_router)
 api_router.include_router(inspo_router)
+api_router.include_router(try_on_router)

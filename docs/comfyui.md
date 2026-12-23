@@ -1,0 +1,62 @@
+# Try-on pictures with ComfyUI
+
+wardrowbe can show an outfit on a photo of you. It sends your photo and one picture with all pieces of the outfit to your own [ComfyUI](https://github.com/comfyanonymous/ComfyUI) server and stores the result. The feature is off, and its card hidden, until you set it up here.
+
+## 1. Make the workflow
+
+wardrowbe brings no workflow, because the right one depends on your graphics card. Any image editing model that takes two reference pictures and a text works.
+
+1. Open an image editing workflow with two Load Image nodes in ComfyUI and run it once by hand with a photo of yourself and a picture of clothes, until you like the result.
+2. Rename three nodes (right-click, Title). wardrowbe finds them by these names:
+
+   | Title | Node | What wardrowbe puts in |
+   |-------|------|------------------------|
+   | `wardrowbe person` | Load Image | The photo of the user |
+   | `wardrowbe garments` | Load Image | All pieces of the outfit on one white picture |
+   | `wardrowbe prompt` | The text node (optional) | What to do, with the names of the pieces |
+
+   The text goes into an input called `text` or `prompt`. Every `seed` or `noise_seed` gets a new random number per picture.
+3. End the workflow in a Preview Image node instead of Save Image if ComfyUI should not keep a copy.
+4. Export it with **Export (API)**. The normal save file does not work.
+
+## 2. Connect it
+
+ComfyUI has to accept connections from other machines, which it does when started with `--listen`. It has no login, so anyone who can reach the port can use it: keep it on a network you trust and never put it on the internet.
+
+```env
+COMFYUI_URL=http://192.0.2.10:8188
+COMFYUI_WORKFLOW=/config/comfyui/try-on.json
+# COMFYUI_TIMEOUT=300
+# COMFYUI_SHARES_GPU=true
+```
+
+The backend and the worker both read the file. With Docker Compose, mount it in a `docker-compose.override.yml`:
+
+```yaml
+services:
+  backend:
+    volumes:
+      - ./comfyui:/config/comfyui:ro
+  worker:
+    volumes:
+      - ./comfyui:/config/comfyui:ro
+```
+
+On Kubernetes, put the file in a ConfigMap and mount it into the backend and the worker. Restart both after changing the file.
+
+Set `COMFYUI_SHARES_GPU=true` when ComfyUI and Ollama use the same graphics card and do not both fit in its memory. wardrowbe then unloads the models of `AI_VISION_MODEL` and `AI_TEXT_MODEL` before each picture and ComfyUI's models after it.
+
+## Good to know
+
+- Pictures are made one at a time by the worker that also tags photos, so a picture waits while an import is being tagged, and the other way round.
+- Users add one photo, confirm that it shows them and that they are 18 or older, and can delete it with every picture made from it. Family members cannot open the photo or the pictures.
+- Photos are uploaded to ComfyUI's temp folder, which ComfyUI empties when it starts. wardrowbe removes the finished job from ComfyUI's history.
+
+## It does not work
+
+| What you see | Look at |
+|--------------|---------|
+| No "See it on you" card on an outfit | `COMFYUI_URL` or `COMFYUI_WORKFLOW` is not set, or the backend log says `The ComfyUI workflow cannot be used` and why |
+| "The picture server can't be reached" | Is ComfyUI running, started with `--listen`, and is its port open in the firewall? |
+| "The picture took too long" | Raise `COMFYUI_TIMEOUT`, or use a smaller model |
+| "The picture could not be made" | The worker log has ComfyUI's own message, for example a missing model |

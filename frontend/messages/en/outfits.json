@@ -185,6 +185,22 @@
   "subtitle": "Your looks, worn outfits, and AI suggestions",
   "title": "Outfits",
   "totalCount": "{count} total",
+  "tryOn": {
+    "addPhoto": "Add a photo of me",
+    "again": "Make it again",
+    "confirm": "This is a photo of me, and I am 18 or older",
+    "deletePhoto": "Delete my photo",
+    "deletePhotoConfirm": "Delete your photo and all pictures made from it? This action cannot be undone.",
+    "deletePicture": "Delete picture",
+    "failed": "The picture could not be made.",
+    "generated": "Made by AI. Fit and details can differ from the real clothes.",
+    "intro": "Add one full-length photo of yourself to see your outfits on you. Only you can see the photo and the pictures.",
+    "make": "Make a picture",
+    "pictureAlt": "You in this outfit, made by AI",
+    "stop": "Stop",
+    "title": "See it on you",
+    "working": "The picture is being made. This can take a few minutes, and you can leave this page."
+  },
   "viewCalendar": "Calendar",
   "viewList": "List",
   "viewToggle": "View toggle"

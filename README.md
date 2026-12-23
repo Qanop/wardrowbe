@@ -56,6 +56,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 - **Declutter list** - Go through what you no longer wear one piece at a time: keep, sell with a ready listing text, donate or decide later. Works without AI
 - **Inspo board and wishlist** - Save photos of looks you like, see which pieces you already own and collect the missing ones. Only you can see the photos
 - **Should I buy it?** - Describe a piece or photograph it in the shop and see what you already own like it and how many new outfits it makes with your clothes
+- **Try-on pictures (optional)** - See an outfit on a photo of yourself, made by [your own ComfyUI server](docs/comfyui.md). Off until you connect one
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback
@@ -339,7 +340,7 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 </details>
 
 <details>
-<summary>Background removal, location and container user</summary>
+<summary>Background removal, try-on pictures, location and container user</summary>
 
 | Variable | Description | Required |
 |----------|-------------|----------|
@@ -347,6 +348,10 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 | `BG_REMOVAL_MODEL` | rembg model name (default: `u2net`) | No |
 | `BG_REMOVAL_URL` | URL for HTTP bg removal provider | If http |
 | `BG_REMOVAL_API_KEY` | API key for HTTP bg removal provider | No |
+| `COMFYUI_URL` | Address of a ComfyUI server for [try-on pictures](docs/comfyui.md) | No |
+| `COMFYUI_WORKFLOW` | Path of the workflow file, exported with "Export (API)" | With `COMFYUI_URL` |
+| `COMFYUI_TIMEOUT` | Seconds one picture may take (default: 300) | No |
+| `COMFYUI_SHARES_GPU` | Set to `true` when ComfyUI and Ollama share a graphics card that cannot hold both (default: false) | No |
 | `NEXT_PUBLIC_ENABLE_IP_LOCATION_FALLBACK` | Enable IP-based approximate location when browser geolocation is denied/unavailable. Off by default (sends the user's IP to a third party). Set to `true` to enable | No |
 | `NEXT_PUBLIC_NETWORK_LOCATION_URL` | Override the IP geolocation provider (default: `https://ipapi.co/json/`). Only used when the fallback above is enabled | No |
 | `PUID` | Uid the app process runs as (default: 1000 backend/worker, 1001 frontend) | No |

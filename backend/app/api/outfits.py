@@ -45,6 +45,7 @@ from app.schemas.outfit import (
 from app.schemas.preference import SuggestNote
 from app.services.ai_service import AIDisabledError
 from app.services.external_outfit_service import ExternalOutfitService
+from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
 from app.services.outfit_service import (
@@ -67,6 +68,7 @@ from app.services.studio_service import (
     StudioService,
 )
 from app.services.suggestion_cache import clear_suggestions
+from app.services.try_on_service import outfit_picture_paths
 from app.services.weather_service import WeatherData
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -785,6 +787,7 @@ async def bulk_delete_outfits(
                 {"limit": limit},
             )
 
+    pictures: list[str] = []
     for outfit_id in outfit_ids:
         try:
             result = await db.execute(
@@ -798,6 +801,7 @@ async def bulk_delete_outfits(
                 failed += 1
                 continue
 
+            pictures += await outfit_picture_paths(db, current_user.id, [outfit_id])
             await db.delete(outfit)
             deleted += 1
         except Exception as e:
@@ -806,6 +810,7 @@ async def bulk_delete_outfits(
             failed += 1
 
     await db.commit()
+    ImageService().delete_images(dict(enumerate(pictures)))
 
     return BulkDeleteOutfitsResponse(
         deleted=deleted,
@@ -931,8 +936,10 @@ async def delete_outfit(
     if not outfit:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "OUTFIT_NOT_FOUND", "Outfit not found")
 
+    pictures = await outfit_picture_paths(db, current_user.id, [outfit_id])
     await db.delete(outfit)
     await db.commit()
+    ImageService().delete_images(dict(enumerate(pictures)))
 
 
 @router.post("/{outfit_id}/feedback", response_model=FeedbackResponse)

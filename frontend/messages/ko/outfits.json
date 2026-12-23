@@ -185,6 +185,22 @@
   "subtitle": "내 룩, 착용한 코디, AI 추천",
   "title": "코디",
   "totalCount": "총 {count}개",
+  "tryOn": {
+    "addPhoto": "내 사진 추가",
+    "again": "다시 만들기",
+    "confirm": "제 사진이며 저는 만 18세 이상입니다",
+    "deletePhoto": "내 사진 삭제",
+    "deletePhotoConfirm": "내 사진과 그 사진으로 만든 모든 이미지를 삭제하시겠어요? 되돌릴 수 없어요.",
+    "deletePicture": "이미지 삭제",
+    "failed": "이미지를 만들지 못했어요.",
+    "generated": "AI가 만든 이미지예요. 핏과 세부 모습은 실제 옷과 다를 수 있어요.",
+    "intro": "전신 사진을 한 장 추가하면 코디를 입은 모습을 볼 수 있어요. 사진과 이미지는 나만 볼 수 있어요.",
+    "make": "이미지 만들기",
+    "pictureAlt": "이 코디를 입은 내 모습, AI 이미지",
+    "stop": "중지",
+    "title": "입은 모습 보기",
+    "working": "이미지를 만들고 있어요. 몇 분 걸릴 수 있으며 이 페이지를 떠나도 괜찮아요."
+  },
   "viewCalendar": "캘린더",
   "viewList": "목록",
   "viewToggle": "보기 전환"

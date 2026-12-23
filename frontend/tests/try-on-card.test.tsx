@@ -1,0 +1,120 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { TryOnCard } from '@/components/try-on-card'
+
+vi.unmock('next-intl')
+
+const messages = Object.fromEntries(
+  ['outfits', 'errors'].map((ns) => [
+    ns,
+    JSON.parse(readFileSync(resolve(__dirname, '..', 'messages', 'en', `${ns}.json`), 'utf8')),
+  ]),
+)
+const NONE = { status: 'none', image_url: null, error_code: null }
+const READY = { status: 'ready', image_url: '/picture.jpg', error_code: null }
+
+/** A small stand-in for the server, so that each test sees what a refetch would bring. */
+function show({ enabled = true, photo = true, picture = NONE as object } = {}) {
+  const state = { photo, picture }
+  const calls: string[] = []
+  const forms: FormData[] = []
+  global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const call = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '')}`
+    calls.push(call)
+    if (init?.body instanceof FormData) forms.push(init.body)
+    switch (call) {
+      case 'GET /health/features':
+        return Response.json({ try_on: enabled })
+      case 'POST /try-on/photo':
+        state.photo = true
+        return Response.json({ image_url: '/me.jpg' })
+      case 'GET /try-on/photo':
+        return Response.json({ image_url: state.photo ? '/me.jpg' : null })
+      case 'POST /try-on/outfits/o1':
+        state.picture = { ...state.picture, status: 'working', error_code: null }
+        return Response.json(state.picture, { status: 202 })
+      case 'GET /try-on/outfits/o1':
+        return Response.json(state.picture)
+      case 'DELETE /try-on/photo':
+        state.photo = false
+        state.picture = NONE
+        return new Response(null, { status: 204 })
+      default:
+        state.picture = NONE
+        return new Response(null, { status: 204 })
+    }
+  }) as unknown as typeof fetch
+  const view = render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <QueryClientProvider client={new QueryClient()}>
+        <TryOnCard outfitId="o1" />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+  return { calls, forms, view }
+}
+
+const button = (name: string) => screen.findByRole('button', { name })
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('the try-on card', () => {
+  it('stays hidden while no server is connected', async () => {
+    const { calls, view } = show({ enabled: false })
+    await waitFor(() => expect(calls).toContain('GET /health/features'))
+    expect(view.container).toBeEmptyDOMElement()
+    expect(calls).toHaveLength(1)
+  })
+
+  it('takes a photo only after the user confirmed who it shows', async () => {
+    const { forms } = show({ photo: false })
+    const add = await button('Add a photo of me')
+    expect(add).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('checkbox', { name: /18 or older/ }))
+    expect(add).toBeEnabled()
+    fireEvent.change(screen.getByLabelText('Add a photo of me', { selector: 'input' }), {
+      target: { files: [new File(['x'], 'me.jpg', { type: 'image/jpeg' })] },
+    })
+
+    await button('Make a picture')
+    expect(forms[0].get('own_adult_photo')).toBe('true')
+  })
+
+  it('shows that a picture is being made', async () => {
+    show()
+    fireEvent.click(await button('Make a picture'))
+    expect(await screen.findByText(/being made/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Make a picture' })).toBeNull()
+    fireEvent.click(await button('Stop'))
+    await button('Make a picture')
+  })
+
+  it('shows a finished picture and says that AI made it', async () => {
+    show({ picture: READY })
+    expect(await screen.findByAltText('You in this outfit, made by AI')).toBeInTheDocument()
+    expect(screen.getByText(/Made by AI/)).toBeInTheDocument()
+    await button('Make it again')
+  })
+
+  it('says why a picture failed and keeps the last good one', async () => {
+    show({ picture: { ...READY, status: 'failed', error_code: 'COMFYUI_UNREACHABLE' } })
+    expect(await screen.findByText(/may be switched off/)).toBeInTheDocument()
+    expect(screen.getByAltText('You in this outfit, made by AI')).toBeInTheDocument()
+  })
+
+  it('asks before it deletes the photo and every picture', async () => {
+    const ask = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true)
+    vi.stubGlobal('confirm', ask)
+    const { calls } = show({ picture: READY })
+    const remove = await button('Delete my photo')
+    fireEvent.click(remove)
+    expect(calls).not.toContain('DELETE /try-on/photo')
+    fireEvent.click(remove)
+    await button('Add a photo of me')
+  })
+})

@@ -1,0 +1,490 @@
+"""Try-on pictures: the ComfyUI connection, the worker job and the API around them."""
+
+import json
+from io import BytesIO
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+from uuid import uuid4
+
+import httpx
+import pytest
+import pytest_asyncio
+from httpx import AsyncClient
+from PIL import Image
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.config import get_settings
+from app.models import ClothingItem, Outfit, OutfitItem, User
+from app.models.item import ItemStatus
+from app.models.outfit import OutfitSource, OutfitStatus
+from app.services import comfyui
+from app.services.comfyui import ComfyUIError, check_workflow, fill_workflow, make_picture
+from app.services.try_on_service import TryOnService, garment_board, try_on_prompt
+from app.workers import try_on as worker
+from tests.migration_helpers import migration_downgrade
+from tests.test_inspo import family_member  # noqa: F401
+
+PHOTO = "/api/v1/try-on/photo"
+OUTFITS = "/api/v1/try-on/outfits"
+
+
+def _image(color: str = "navy", size: tuple[int, int] = (300, 500), kind: str = "JPEG") -> bytes:
+    output = BytesIO()
+    Image.new("RGB", size, color).save(output, kind)
+    return output.getvalue()
+
+
+def _node(class_type: str, title: str = "", **inputs) -> dict:
+    return {"class_type": class_type, "inputs": inputs, "_meta": {"title": title}}
+
+
+def _workflow() -> dict:
+    return {
+        "1": _node("LoadImage", "Wardrowbe person", image="a.png"),
+        "2": _node("LoadImage", "wardrowbe garments", image="b.png"),
+        "3": _node("CLIPTextEncode", "wardrowbe prompt", text="old", clip=["9", 0]),
+        "4": _node("KSampler", "KSampler", seed=1, steps=4),
+        "5": _node("SaveImage", "Save", images=["4", 0]),
+    }
+
+
+@pytest.fixture
+def enabled(tmp_path, monkeypatch):
+    path = tmp_path / "workflow.json"
+    path.write_text(json.dumps(_workflow()))
+    settings = get_settings()
+    monkeypatch.setattr(settings, "comfyui_url", "http://comfyui.test")
+    monkeypatch.setattr(settings, "comfyui_workflow", str(path))
+    monkeypatch.setattr(comfyui, "POLL_SECONDS", 0)
+    return settings
+
+
+class FakeComfyUI:
+    """Answers like ComfyUI does, and remembers what it was asked."""
+
+    def __init__(self, entry: dict | None = None, waits: int = 1, queue_status: int = 200):
+        self.entry = entry
+        self.waits = waits
+        self.queue_status = queue_status
+        self.calls: list[str] = []
+        self.workflow: dict = {}
+        self.viewed: dict = {}
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        path = request.url.path
+        self.calls.append(f"{request.method} {path}")
+        if path == "/upload/image":
+            assert b'name="type"\r\n\r\ntemp' in request.content
+            name = "person.jpg" if b"-person.jpg" in request.content else "garments.jpg"
+            return httpx.Response(200, json={"name": name, "subfolder": "", "type": "temp"})
+        if path == "/prompt":
+            self.workflow = json.loads(request.content)["prompt"]
+            return httpx.Response(self.queue_status, json={"prompt_id": "p1"})
+        if path == "/history/p1":
+            self.waits -= 1
+            return httpx.Response(200, json={} if self.waits >= 0 else {"p1": self.entry})
+        if path == "/view":
+            self.viewed = dict(request.url.params)
+            return httpx.Response(200, content=_image(kind="PNG"))
+        return httpx.Response(200)
+
+    async def run(self) -> bytes:
+        return await make_picture(
+            "o1", b"person", b"garments", "Dress them", transport=httpx.MockTransport(self)
+        )
+
+
+def _finished(*images: dict, status: str = "success", messages: list | None = None) -> dict:
+    return {
+        "outputs": {"5": {"images": list(images)}} if images else {},
+        "status": {
+            "status_str": status,
+            "completed": status == "success",
+            "messages": messages or [],
+        },
+    }
+
+
+SAVED = {"filename": "out.png", "subfolder": "", "type": "output"}
+STEP = {"filename": "step.png", "subfolder": "", "type": "temp"}
+
+
+class TestWorkflow:
+    def test_only_the_titled_nodes_and_the_seed_change(self):
+        original = _workflow()
+        filled = fill_workflow(original, "p [temp]", "g [temp]", "Dress them")
+
+        assert filled["1"]["inputs"] == {"image": "p [temp]"}
+        assert filled["2"]["inputs"] == {"image": "g [temp]"}
+        assert filled["3"]["inputs"] == {"text": "Dress them", "clip": ["9", 0]}
+        assert filled["4"]["inputs"]["steps"] == 4
+        assert filled["5"] == original["5"]
+        assert original == _workflow()
+
+    def test_two_runs_use_different_seeds(self):
+        seeds = {fill_workflow(_workflow(), "", "", "")["4"]["inputs"]["seed"] for _ in range(5)}
+        assert len(seeds) > 1
+
+    @pytest.mark.parametrize(
+        ("change", "message"),
+        [
+            (lambda w: {"nodes": [], "links": []}, "API format"),
+            (lambda w: [], "API format"),
+            (lambda w: {k: v for k, v in w.items() if k != "2"}, "wardrowbe garments"),
+            (lambda w: {**w, "1": _node("X", "wardrowbe person", text="")}, "Load Image"),
+            (lambda w: {**w, "3": _node("X", "wardrowbe prompt", text=["7", 0])}, "no text"),
+        ],
+        ids=["editor-format", "list", "missing-node", "wrong-node", "linked-text"],
+    )
+    def test_an_unusable_workflow_says_what_is_wrong(self, change, message):
+        with pytest.raises(ValueError, match=message):
+            check_workflow(change(_workflow()))
+
+
+class TestMakePicture:
+    @pytest.mark.asyncio
+    async def test_the_saved_picture_is_returned_and_the_job_forgotten(self, enabled):
+        server = FakeComfyUI(_finished(STEP, SAVED), waits=2)
+
+        picture = await server.run()
+
+        assert Image.open(BytesIO(picture)).format == "PNG"
+        assert server.workflow["1"]["inputs"]["image"] == "person.jpg [temp]"
+        assert server.workflow["2"]["inputs"]["image"] == "garments.jpg [temp]"
+        assert server.viewed == SAVED
+        assert server.calls[-1] == "POST /history"
+        assert "POST /free" not in server.calls
+
+    @pytest.mark.asyncio
+    async def test_a_preview_is_enough(self, enabled):
+        server = FakeComfyUI(_finished(STEP))
+        await server.run()
+        assert server.viewed == STEP
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "server",
+        [
+            FakeComfyUI(
+                _finished(
+                    SAVED,
+                    status="error",
+                    messages=[["execution_error", {"exception_message": "out of memory"}]],
+                )
+            ),
+            FakeComfyUI(_finished()),
+            FakeComfyUI(queue_status=400),
+            FakeComfyUI(queue_status=500),
+        ],
+        ids=["failed", "no-picture", "refused", "server-error"],
+    )
+    async def test_a_run_without_a_picture_is_an_error(self, enabled, server):
+        with pytest.raises(ComfyUIError) as error:
+            await server.run()
+        assert error.value.code == "COMFYUI_FAILED"
+
+    @pytest.mark.asyncio
+    async def test_a_run_that_takes_too_long_is_cancelled(self, enabled, monkeypatch):
+        monkeypatch.setattr(enabled, "comfyui_timeout", 0.05)
+        monkeypatch.setattr(comfyui, "POLL_SECONDS", 0.01)
+        server = FakeComfyUI(waits=10_000)
+
+        with pytest.raises(ComfyUIError) as error:
+            await server.run()
+
+        assert error.value.code == "COMFYUI_TIMED_OUT"
+        assert server.calls[-2:] == ["POST /queue", "POST /interrupt"]
+
+    @pytest.mark.asyncio
+    async def test_a_server_that_is_off(self, enabled):
+        def refuse(request):
+            raise httpx.ConnectError("refused")
+
+        with pytest.raises(ComfyUIError) as error:
+            await make_picture("o1", b"", b"", "", transport=httpx.MockTransport(refuse))
+        assert error.value.code == "COMFYUI_UNREACHABLE"
+
+    @pytest.mark.asyncio
+    async def test_a_shared_graphics_card_is_freed_before_and_after(self, enabled, monkeypatch):
+        monkeypatch.setattr(enabled, "comfyui_shares_gpu", True)
+        server = FakeComfyUI(_finished(SAVED))
+        with patch.object(comfyui, "_unload_ollama", AsyncMock()) as unload:
+            await server.run()
+        unload.assert_awaited_once()
+        assert server.calls[-1] == "POST /free"
+
+
+def test_the_board_holds_every_piece():
+    for count in (1, 2, 5, 9):
+        board = Image.open(BytesIO(garment_board([_image("red")] * count)))
+        assert max(board.size) <= 1024
+        columns = {1: 1, 2: 2, 5: 3, 9: 3}[count]
+        cell = 1024 // columns
+        for position in range(count):
+            row, column = divmod(position, columns)
+            red, green, _ = board.getpixel((column * cell + cell // 2, row * cell + cell // 2))
+            assert red > 200 and green < 60
+
+
+def test_the_prompt_names_the_pieces():
+    items = [
+        ClothingItem(type="shirt", subtype="oxford shirt", primary_color="white"),
+        ClothingItem(type="jeans", primary_color=None),
+    ]
+    assert "white oxford shirt, jeans." in try_on_prompt(items)
+
+
+@pytest_asyncio.fixture
+async def outfit(db_session: AsyncSession, test_user: User) -> Outfit:
+    folder = Path(get_settings().storage_path) / str(test_user.id)
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "shirt.jpg").write_bytes(_image("white"))
+    item = ClothingItem(
+        id=uuid4(),
+        user_id=test_user.id,
+        type="shirt",
+        primary_color="white",
+        image_path=f"{test_user.id}/shirt.jpg",
+        status=ItemStatus.ready,
+    )
+    outfit = Outfit(
+        id=uuid4(),
+        user_id=test_user.id,
+        occasion="casual",
+        status=OutfitStatus.accepted,
+        source=OutfitSource.manual,
+    )
+    db_session.add_all([item, outfit])
+    await db_session.flush()
+    db_session.add(OutfitItem(outfit_id=outfit.id, item_id=item.id, position=0))
+    await db_session.commit()
+    return outfit
+
+
+@pytest.fixture
+def redis():
+    pool = AsyncMock()
+    with patch("app.api.try_on.create_pool", AsyncMock(return_value=pool)):
+        yield pool
+
+
+def _file(url: str) -> Path:
+    return Path(get_settings().storage_path) / url.removeprefix("/api/v1/images/").split("?")[0]
+
+
+async def _add_photo(client: AsyncClient, headers: dict, **data) -> httpx.Response:
+    return await client.post(
+        PHOTO,
+        files={"image": ("me.jpg", _image(), "image/jpeg")},
+        data={"own_adult_photo": "true", **data},
+        headers=headers,
+    )
+
+
+async def _run_job(session_maker, user: User, outfit: Outfit, redis, result) -> dict:
+    job_id = redis.enqueue_job.await_args.kwargs["_job_id"]
+    ctx = {"job_id": job_id, "db_session_factory": session_maker}
+    with patch.object(worker, "make_picture", AsyncMock(side_effect=result)):
+        return await worker.make_try_on_picture(ctx, str(user.id), str(outfit.id))
+
+
+def _returns(picture: bytes):
+    async def make(*args):
+        return picture
+
+    return make
+
+
+class TestApi:
+    @pytest.mark.asyncio
+    async def test_everything_is_off_without_a_server(self, client, auth_headers, outfit):
+        features = (await client.get("/api/v1/health/features")).json()
+        assert features["try_on"] is False
+        for response in (
+            await _add_photo(client, auth_headers),
+            await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers),
+        ):
+            assert response.status_code == 503
+            assert response.json()["error_code"] == "TRY_ON_DISABLED"
+
+    @pytest.mark.asyncio
+    async def test_the_feature_is_reported(self, client, enabled):
+        assert (await client.get("/api/v1/health/features")).json()["try_on"] is True
+
+    @pytest.mark.asyncio
+    async def test_a_photo_needs_the_confirmation(self, client, auth_headers, enabled):
+        response = await _add_photo(client, auth_headers, own_adult_photo="false")
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "TRY_ON_NOT_CONFIRMED"
+        photo = await client.get(PHOTO, headers=auth_headers)
+        assert photo.json() == {"image_url": None}
+
+    @pytest.mark.asyncio
+    async def test_a_new_photo_replaces_the_old_file(self, client, auth_headers, enabled):
+        first = _file((await _add_photo(client, auth_headers)).json()["image_url"])
+        assert first.exists()
+        second = _file((await _add_photo(client, auth_headers)).json()["image_url"])
+        assert second.exists() and not first.exists()
+
+    @pytest.mark.asyncio
+    async def test_the_family_cannot_open_the_photo(
+        self,
+        client,
+        auth_headers,
+        family_member,  # noqa: F811
+        enabled,
+    ):
+        url = (await _add_photo(client, auth_headers)).json()["image_url"].split("?")[0]
+        assert (await client.get(url, headers=auth_headers)).status_code == 200
+        assert (await client.get(url, headers=family_member)).status_code == 401
+
+    @pytest.mark.asyncio
+    async def test_a_picture_needs_a_photo(self, client, auth_headers, enabled, outfit):
+        response = await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers)
+        assert response.status_code == 409
+        assert response.json()["error_code"] == "TRY_ON_NEEDS_PHOTO"
+
+    @pytest.mark.asyncio
+    async def test_other_users_outfits_are_not_found(
+        self,
+        client,
+        family_member,  # noqa: F811
+        enabled,
+        outfit,
+    ):
+        for call in (client.get, client.post):
+            response = await call(f"{OUTFITS}/{outfit.id}", headers=family_member)
+            assert response.status_code == 404
+
+    @pytest.mark.asyncio
+    async def test_from_request_to_picture(
+        self, client, auth_headers, enabled, outfit, redis, session_maker, test_user
+    ):
+        url = f"{OUTFITS}/{outfit.id}"
+        assert (await client.get(url, headers=auth_headers)).json()["status"] == "none"
+        await _add_photo(client, auth_headers)
+        for _ in range(2):
+            response = await client.post(url, headers=auth_headers)
+            assert response.status_code == 202
+            assert response.json()["status"] == "working"
+        redis.enqueue_job.assert_awaited_once()
+
+        await _run_job(session_maker, test_user, outfit, redis, _returns(_image(kind="PNG")))
+        ready = (await client.get(url, headers=auth_headers)).json()
+        assert ready["status"] == "ready"
+        first = _file(ready["image_url"])
+        assert first.exists()
+
+        # A failed second try keeps the good picture.
+        await client.post(url, headers=auth_headers)
+        await _run_job(
+            session_maker,
+            test_user,
+            outfit,
+            redis,
+            ComfyUIError("off", code="COMFYUI_UNREACHABLE"),
+        )
+        failed = (await client.get(url, headers=auth_headers)).json()
+        assert (failed["status"], failed["error_code"]) == ("failed", "COMFYUI_UNREACHABLE")
+        assert _file(failed["image_url"]) == first and first.exists()
+
+        # A good one replaces it.
+        await client.post(url, headers=auth_headers)
+        await _run_job(session_maker, test_user, outfit, redis, _returns(_image("red")))
+        again = (await client.get(url, headers=auth_headers)).json()
+        assert again["status"] == "ready" and again["error_code"] is None
+        assert _file(again["image_url"]).exists() and not first.exists()
+
+        await client.delete(f"/api/v1/outfits/{outfit.id}", headers=auth_headers)
+        assert not _file(again["image_url"]).exists()
+
+    @pytest.mark.asyncio
+    async def test_an_unreadable_picture_is_a_failure(
+        self, client, auth_headers, enabled, outfit, redis, session_maker, test_user
+    ):
+        await _add_photo(client, auth_headers)
+        await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers)
+        await _run_job(session_maker, test_user, outfit, redis, _returns(b"not a picture"))
+        picture = (await client.get(f"{OUTFITS}/{outfit.id}", headers=auth_headers)).json()
+        assert (picture["status"], picture["error_code"]) == ("failed", "COMFYUI_FAILED")
+
+    @pytest.mark.asyncio
+    async def test_deleting_the_photo_deletes_every_picture(
+        self, client, auth_headers, enabled, outfit, redis, session_maker, test_user, monkeypatch
+    ):
+        url = f"{OUTFITS}/{outfit.id}"
+        photo = _file((await _add_photo(client, auth_headers)).json()["image_url"])
+        await client.post(url, headers=auth_headers)
+        await _run_job(session_maker, test_user, outfit, redis, _returns(_image()))
+        picture = _file((await client.get(url, headers=auth_headers)).json()["image_url"])
+
+        # Also after the operator switched try-on off.
+        monkeypatch.setattr(enabled, "comfyui_url", None)
+        response = await client.delete(PHOTO, headers=auth_headers)
+
+        assert response.status_code == 204
+        assert not photo.exists() and not picture.exists()
+        assert (await client.get(url, headers=auth_headers)).json()["status"] == "none"
+
+    @pytest.mark.asyncio
+    async def test_a_picture_deleted_while_it_is_made_leaves_no_file(
+        self, client, auth_headers, enabled, outfit, redis, session_maker, test_user
+    ):
+        url = f"{OUTFITS}/{outfit.id}"
+        await _add_photo(client, auth_headers)
+        await client.post(url, headers=auth_headers)
+        folder = Path(get_settings().storage_path) / str(test_user.id)
+        before = set(folder.iterdir())
+
+        async def deleted_meanwhile(*args):
+            async with session_maker() as db:
+                await TryOnService(db, test_user.id).delete_picture(outfit.id)
+            return _image()
+
+        await _run_job(session_maker, test_user, outfit, redis, deleted_meanwhile)
+
+        assert set(folder.iterdir()) == before
+        assert (await client.get(url, headers=auth_headers)).json()["status"] == "none"
+
+    @pytest.mark.asyncio
+    async def test_a_job_that_cannot_be_queued(self, client, auth_headers, enabled, outfit, redis):
+        await _add_photo(client, auth_headers)
+        redis.enqueue_job.side_effect = ConnectionError
+        response = await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers)
+        assert response.status_code == 503
+        picture = (await client.get(f"{OUTFITS}/{outfit.id}", headers=auth_headers)).json()
+        assert picture["status"] == "failed"
+
+    @pytest.mark.asyncio
+    async def test_a_lost_job_is_released(
+        self, client, auth_headers, enabled, outfit, redis, session_maker, monkeypatch
+    ):
+        await _add_photo(client, auth_headers)
+        await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers)
+        monkeypatch.setattr(worker, "LOST_AFTER_SECONDS", -5)
+        ctx = {"redis": AsyncMock(), "db_session_factory": session_maker}
+        for job_status, expected in (("queued", "working"), ("not_found", "failed")):
+            with patch.object(worker, "Job") as job:
+                job.return_value.status = AsyncMock(return_value=worker.JobStatus(job_status))
+                await worker.recover_lost_try_ons(ctx)
+            picture = (await client.get(f"{OUTFITS}/{outfit.id}", headers=auth_headers)).json()
+            assert picture["status"] == expected
+
+
+@pytest.mark.asyncio
+async def test_a_job_whose_picture_is_gone_does_nothing(session_maker, test_user, outfit):
+    ctx = {"job_id": "old", "db_session_factory": session_maker}
+    with patch.object(worker, "make_picture", AsyncMock()) as make:
+        result = await worker.make_try_on_picture(ctx, str(test_user.id), str(outfit.id))
+    assert result == {"status": "cancelled"}
+    make.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_the_migration_can_be_undone(db_session: AsyncSession):
+    async with migration_downgrade(db_session, "d8b4f1c6a3e9"):
+        assert await db_session.scalar(text("SELECT to_regclass('try_on_pictures')")) is None
+    assert (
+        await db_session.scalar(text("SELECT to_regclass('try_on_pictures')")) == "try_on_pictures"
+    )

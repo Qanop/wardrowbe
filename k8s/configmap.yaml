@@ -84,3 +84,10 @@ data:
   BG_REMOVAL_PROVIDER: "rembg"
   BG_REMOVAL_MODEL: "u2net"
   BG_REMOVAL_URL: ""
+
+  # Optional: try-on pictures from a ComfyUI server, see docs/comfyui.md. The
+  # workflow file must be mounted into the backend and the worker.
+  COMFYUI_URL: ""
+  COMFYUI_WORKFLOW: ""
+  COMFYUI_TIMEOUT: "300"
+  COMFYUI_SHARES_GPU: "false"

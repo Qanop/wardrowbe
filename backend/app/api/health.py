@@ -7,6 +7,7 @@ from app.config import get_settings
 from app.database import DbSession
 from app.services.ai_service import get_ai_service
 from app.services.background_removal import get_provider
+from app.services.comfyui import configured_workflow
 
 router = APIRouter()
 
@@ -68,6 +69,7 @@ async def feature_check() -> dict[str, Any]:
         "max_bulk_upload_count": get_settings().max_bulk_upload_count,
         "ai_ui_enabled": get_settings().effective_ai_ui_enabled,
         "scheduled_outfits": get_settings().effective_ai_text_enabled,
+        "try_on": configured_workflow() is not None,
     }
     try:
         get_provider()

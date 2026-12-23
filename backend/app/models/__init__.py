@@ -12,6 +12,7 @@ from app.models.notification import Notification, NotificationSettings
 from app.models.outfit import FamilyOutfitRating, Outfit, OutfitItem, UserFeedback
 from app.models.preference import UserPreference
 from app.models.schedule import Schedule
+from app.models.try_on import TryOnPhoto, TryOnPicture
 from app.models.user import User
 
 __all__ = [
@@ -37,4 +38,6 @@ __all__ = [
     "Notification",
     "InspoLook",
     "WishlistItem",
+    "TryOnPhoto",
+    "TryOnPicture",
 ]

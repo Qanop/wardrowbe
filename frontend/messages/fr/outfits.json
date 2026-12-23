@@ -185,6 +185,22 @@
   "subtitle": "Vos looks, tenues portées et suggestions IA",
   "title": "Tenues",
   "totalCount": "{count} au total",
+  "tryOn": {
+    "addPhoto": "Ajouter une photo de moi",
+    "again": "Recréer l'image",
+    "confirm": "Cette photo me représente et j'ai 18 ans ou plus",
+    "deletePhoto": "Supprimer ma photo",
+    "deletePhotoConfirm": "Supprimer votre photo et toutes les images créées à partir d'elle ? Cette action est irréversible.",
+    "deletePicture": "Supprimer l'image",
+    "failed": "L'image n'a pas pu être créée.",
+    "generated": "Créée par IA. La coupe et les détails peuvent différer des vrais vêtements.",
+    "intro": "Ajoutez une photo de vous en pied pour voir vos tenues sur vous. Vous seul pouvez voir la photo et les images.",
+    "make": "Créer une image",
+    "pictureAlt": "Vous dans cette tenue, image créée par IA",
+    "stop": "Arrêter",
+    "title": "Voir sur vous",
+    "working": "L'image est en cours de création. Cela peut prendre quelques minutes, vous pouvez quitter cette page."
+  },
   "viewCalendar": "Calendrier",
   "viewList": "Liste",
   "viewToggle": "Changer de vue"

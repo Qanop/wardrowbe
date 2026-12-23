@@ -27,6 +27,7 @@ import { OutfitSeasons } from '@/components/studio/season-chips';
 import { LineageCard } from '@/components/shared/lineage-card';
 import { CloneToLookbookDialog } from '@/components/shared/clone-to-lookbook-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
+import { TryOnCard } from '@/components/try-on-card';
 import { useDeleteOutfit, useOutfit, useOutfits } from '@/lib/hooks/use-outfits';
 import { useWearToday } from '@/lib/hooks/use-studio';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -194,6 +195,8 @@ export default function OutfitDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      <TryOnCard outfitId={outfit.id} />
 
       <div className="flex flex-wrap gap-2">
         {isTemplate && (

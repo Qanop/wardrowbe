@@ -153,5 +153,11 @@
     "title": "載入此頁面失敗"
   },
   "WASH_DATE_IN_FUTURE": "洗滌日期不能晚於今天。",
-  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。"
+  "WORN_DATE_IN_FUTURE": "穿著日期不能晚於今天。",
+  "TRY_ON_DISABLED": "此伺服器未設定試穿圖片。",
+  "TRY_ON_NOT_CONFIRMED": "請確認照片是你本人，且你已年滿 18 歲。",
+  "TRY_ON_NEEDS_PHOTO": "請先新增一張你的照片。",
+  "COMFYUI_FAILED": "無法產生圖片，請重試。",
+  "COMFYUI_TIMED_OUT": "產生圖片耗時過長，請稍後重試。",
+  "COMFYUI_UNREACHABLE": "無法連線到圖片伺服器，它可能已關閉。"
 }

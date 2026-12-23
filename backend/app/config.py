@@ -176,6 +176,14 @@ class Settings(BaseSettings):
     bg_removal_url: str | None = Field(default=None)  # URL for http provider (e.g. withoutbg)
     bg_removal_api_key: str | None = Field(default=None)  # API key for http provider
 
+    # Try-on pictures, made by a ComfyUI server. Off until both the address and the workflow
+    # file are set. ComfyUI has no login of its own, so keep it on a network you trust.
+    comfyui_url: str | None = Field(default=None)
+    comfyui_workflow: str | None = Field(default=None)  # path of an "Export (API)" JSON file
+    comfyui_timeout: int = Field(default=300, ge=10)
+    # True when ComfyUI and Ollama run on the same graphics card and do not both fit in it.
+    comfyui_shares_gpu: bool = False
+
     @property
     def effective_ai_vision_enabled(self) -> bool:
         """Whether internal vision (auto-tagging) is active.

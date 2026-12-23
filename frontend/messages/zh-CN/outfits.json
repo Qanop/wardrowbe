@@ -185,6 +185,22 @@
   "subtitle": "您的造型、穿着记录和 AI 建议",
   "title": "穿搭",
   "totalCount": "共{count}组",
+  "tryOn": {
+    "addPhoto": "添加我的照片",
+    "again": "重新生成",
+    "confirm": "这是我本人的照片，且我已年满 18 岁",
+    "deletePhoto": "删除我的照片",
+    "deletePhotoConfirm": "删除你的照片以及用它生成的所有图片？此操作不可撤销。",
+    "deletePicture": "删除图片",
+    "failed": "无法生成图片。",
+    "generated": "由 AI 生成。版型和细节可能与实物不同。",
+    "intro": "添加一张你的全身照，看看穿搭在你身上的样子。只有你能看到照片和图片。",
+    "make": "生成图片",
+    "pictureAlt": "你穿着这套穿搭的 AI 图片",
+    "stop": "停止",
+    "title": "看看上身效果",
+    "working": "正在生成图片，可能需要几分钟，你可以离开此页面。"
+  },
   "viewCalendar": "日历",
   "viewList": "列表",
   "viewToggle": "切换视图"

@@ -185,6 +185,22 @@
   "subtitle": "Deine Looks, getragenen Outfits und KI-Vorschläge",
   "title": "Outfits",
   "totalCount": "{count} insgesamt",
+  "tryOn": {
+    "addPhoto": "Foto von mir hinzufügen",
+    "again": "Neu erstellen",
+    "confirm": "Das ist ein Foto von mir und ich bin mindestens 18 Jahre alt",
+    "deletePhoto": "Mein Foto löschen",
+    "deletePhotoConfirm": "Dein Foto und alle damit erstellten Bilder löschen? Das kann nicht rückgängig gemacht werden.",
+    "deletePicture": "Bild löschen",
+    "failed": "Das Bild konnte nicht erstellt werden.",
+    "generated": "Von KI erstellt. Passform und Details können von der echten Kleidung abweichen.",
+    "intro": "Füge ein Ganzkörperfoto von dir hinzu, um deine Outfits an dir zu sehen. Nur du kannst das Foto und die Bilder sehen.",
+    "make": "Bild erstellen",
+    "pictureAlt": "Du in diesem Outfit, von KI erstellt",
+    "stop": "Abbrechen",
+    "title": "An dir ansehen",
+    "working": "Das Bild wird erstellt. Das kann ein paar Minuten dauern, du kannst die Seite verlassen."
+  },
   "viewCalendar": "Kalender",
   "viewList": "Liste",
   "viewToggle": "Ansicht wechseln"

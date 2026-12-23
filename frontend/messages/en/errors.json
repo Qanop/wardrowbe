@@ -153,5 +153,11 @@
     "title": "Failed to load this page"
   },
   "WASH_DATE_IN_FUTURE": "A wash can't be dated after today.",
-  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today."
+  "WORN_DATE_IN_FUTURE": "A wear can't be dated after today.",
+  "TRY_ON_DISABLED": "Try-on pictures aren't set up on this server.",
+  "TRY_ON_NOT_CONFIRMED": "Confirm that the photo shows you and that you are 18 or older.",
+  "TRY_ON_NEEDS_PHOTO": "Add a photo of yourself first.",
+  "COMFYUI_FAILED": "The picture could not be made. Please try again.",
+  "COMFYUI_TIMED_OUT": "The picture took too long. Please try again later.",
+  "COMFYUI_UNREACHABLE": "The picture server can't be reached. It may be switched off."
 }

@@ -185,6 +185,22 @@
   "subtitle": "I tuoi look, outfit indossati e suggerimenti IA",
   "title": "Outfit",
   "totalCount": "{count} totali",
+  "tryOn": {
+    "addPhoto": "Aggiungi una mia foto",
+    "again": "Crea di nuovo",
+    "confirm": "Questa è una mia foto e ho almeno 18 anni",
+    "deletePhoto": "Elimina la mia foto",
+    "deletePhotoConfirm": "Eliminare la tua foto e tutte le immagini create da essa? Questa azione non può essere annullata.",
+    "deletePicture": "Elimina immagine",
+    "failed": "Non è stato possibile creare l'immagine.",
+    "generated": "Creata dall'IA. Vestibilità e dettagli possono differire dai capi reali.",
+    "intro": "Aggiungi una tua foto a figura intera per vedere gli outfit su di te. Solo tu puoi vedere la foto e le immagini.",
+    "make": "Crea un'immagine",
+    "pictureAlt": "Tu con questo outfit, immagine creata dall'IA",
+    "stop": "Interrompi",
+    "title": "Guardalo su di te",
+    "working": "L'immagine è in preparazione. Possono volerci alcuni minuti e puoi lasciare questa pagina."
+  },
   "viewCalendar": "Calendario",
   "viewList": "Elenco",
   "viewToggle": "Cambia vista"

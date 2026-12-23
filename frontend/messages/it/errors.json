@@ -153,5 +153,11 @@
     "title": "Caricamento della pagina fallito"
   },
   "WASH_DATE_IN_FUTURE": "Un lavaggio non può avere una data successiva a oggi.",
-  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi."
+  "WORN_DATE_IN_FUTURE": "Un utilizzo non può avere una data successiva a oggi.",
+  "TRY_ON_DISABLED": "Le immagini di prova non sono configurate su questo server.",
+  "TRY_ON_NOT_CONFIRMED": "Conferma che la foto ritrae te e che hai almeno 18 anni.",
+  "TRY_ON_NEEDS_PHOTO": "Aggiungi prima una tua foto.",
+  "COMFYUI_FAILED": "Non è stato possibile creare l'immagine. Riprova.",
+  "COMFYUI_TIMED_OUT": "L'immagine ha richiesto troppo tempo. Riprova più tardi.",
+  "COMFYUI_UNREACHABLE": "Il server delle immagini non è raggiungibile. Potrebbe essere spento."
 }
