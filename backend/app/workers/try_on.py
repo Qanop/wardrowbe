@@ -23,14 +23,16 @@ LOST_AFTER_SECONDS = 60
 
 
 def try_on_job_timeout() -> int:
-    return get_settings().comfyui_timeout + JOB_MARGIN_SECONDS
+    settings = get_settings()
+    wait = settings.ai_timeout if settings.comfyui_shares_gpu else 0
+    return settings.comfyui_timeout + wait + JOB_MARGIN_SECONDS
 
 
 async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str) -> dict:
     """Make one try-on picture.
 
-    It runs on the tagging queue on purpose: with one job at a time there, the vision model and
-    the picture model never compete for the same graphics card.
+    It runs on the tagging queue on purpose: with one job at a time there, tagging and pictures
+    wait in line instead of for each other's turn on a shared graphics card (see gpu_turn).
     """
     job_id = ctx["job_id"]
     outfit = UUID(outfit_id)

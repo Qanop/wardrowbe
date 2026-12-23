@@ -44,7 +44,9 @@ services:
 
 On Kubernetes, put the file in a ConfigMap and mount it into the backend and the worker. Restart both after changing the file.
 
-Set `COMFYUI_SHARES_GPU=true` when ComfyUI and Ollama use the same graphics card and do not both fit in its memory. wardrowbe then unloads the models of `AI_VISION_MODEL` and `AI_TEXT_MODEL` before each picture and ComfyUI's models after it.
+Set `COMFYUI_SHARES_GPU=true` when ComfyUI and Ollama use the same graphics card and do not both fit in its memory. wardrowbe then unloads the models of `AI_VISION_MODEL` and `AI_TEXT_MODEL` before each picture and ComfyUI's models after it. The two also take turns: a picture waits for the answer Ollama is working on, and suggestions, tagging and style checks wait up to a minute for a picture and then ask the user to try again in a few minutes. This covers what wardrowbe starts itself, not pictures you make in ComfyUI or chats with Ollama.
+
+If the computer sleeps when idle, make sure it stays awake while ComfyUI works. A picture sends no requests to Ollama, so a script that only watches Ollama sees an idle computer.
 
 ## Good to know
 

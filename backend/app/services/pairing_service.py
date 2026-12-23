@@ -30,6 +30,7 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import ITEM_ROLE, render_outfit_prompt
+from app.utils.gpu_turn import GPUBusyError
 from app.utils.locale import answer_language
 from app.utils.prompts import (
     SECOND_TOP_HEADING,
@@ -261,6 +262,8 @@ class PairingService:
             logger.info(f"AI pairings generated (model: {result.model})")
             logger.debug(f"AI raw response: {result.content[:500]}")
             pairings_data = self._parse_ai_response(result.content)
+        except GPUBusyError:
+            raise
         except AIResponseTruncatedError as e:
             # Preserve the specific, actionable cause: the endpoint responded
             # successfully but produced no content (see AIResponseTruncatedError).

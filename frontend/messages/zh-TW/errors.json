@@ -2,6 +2,7 @@
   "ACCESS_DENIED": "你沒有權限存取這項內容。",
   "ACCOUNT_INACTIVE": "此帳號已停用。",
   "AI_ANALYSIS_FAILED": "分析這張照片時發生問題，請重新分析。",
+  "AI_BUSY_WITH_PICTURE": "AI 正在產生圖片，請幾分鐘後再試。",
   "AI_ENDPOINT_FAILED": "無法測試此端點。",
   "AI_ENDPOINT_HTTP_ERROR": "伺服器回應了 HTTP {status}。",
   "AI_ENDPOINT_REFUSED": "連線被拒絕。伺服器是否正在執行？",

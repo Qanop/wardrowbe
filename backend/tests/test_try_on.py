@@ -11,6 +11,7 @@ import pytest
 import pytest_asyncio
 from httpx import AsyncClient
 from PIL import Image
+from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -209,8 +210,14 @@ class TestMakePicture:
     async def test_a_shared_graphics_card_is_freed_before_and_after(self, enabled, monkeypatch):
         monkeypatch.setattr(enabled, "comfyui_shares_gpu", True)
         server = FakeComfyUI(_finished(SAVED))
-        with patch.object(comfyui, "_unload_ollama", AsyncMock()) as unload:
+        # The shared Redis pool belongs to the event loop of the test that used it first.
+        redis = Redis.from_url(enabled.redis_url)
+        with (
+            patch.object(comfyui, "_unload_ollama", AsyncMock()) as unload,
+            patch("app.utils.gpu_turn.get_redis", AsyncMock(return_value=redis)),
+        ):
             await server.run()
+        await redis.aclose()
         unload.assert_awaited_once()
         assert server.calls[-1] == "POST /free"
 

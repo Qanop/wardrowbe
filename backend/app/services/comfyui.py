@@ -16,6 +16,7 @@ import httpx
 
 from app.config import get_settings
 from app.utils.errors import Coded
+from app.utils.gpu_turn import MARGIN_SECONDS, GPUBusyError, gpu_turn
 
 logger = logging.getLogger(__name__)
 
@@ -29,6 +30,9 @@ MAX_SEED = 2**32 - 1
 
 POLL_SECONDS = 2.0
 REQUEST_TIMEOUT = httpx.Timeout(60, connect=10)
+# A proxy may have to wake the computer first.
+UNLOAD_TIMEOUT = httpx.Timeout(150, connect=10)
+UNLOAD_CHECKS = 20
 
 Workflow = dict[str, dict]
 
@@ -201,7 +205,7 @@ class ComfyUI:
             logger.warning("ComfyUI kept its models loaded: %s", e)
 
 
-async def _unload_ollama() -> None:
+async def _unload_ollama(transport: httpx.AsyncBaseTransport | None = None) -> None:
     """Free the graphics memory Ollama holds. Harmless when the AI server is not an Ollama."""
     settings = get_settings()
     if not settings.ai_base_url:
@@ -214,10 +218,19 @@ async def _unload_ollama() -> None:
         if model.strip()
     }
     try:
-        async with httpx.AsyncClient(base_url=base_url, timeout=REQUEST_TIMEOUT) as client:
+        async with httpx.AsyncClient(
+            base_url=base_url, timeout=UNLOAD_TIMEOUT, transport=transport
+        ) as client:
             for model in sorted(models):
                 await client.post("/api/generate", json={"model": model, "keep_alive": 0})
-    except httpx.HTTPError as e:
+            # Ollama answers before the memory is free.
+            for _ in range(UNLOAD_CHECKS):
+                response = await client.get("/api/ps")
+                if not response.is_success or not response.json().get("models"):
+                    return
+                await asyncio.sleep(POLL_SECONDS / 4)
+            logger.warning("Ollama still has a model loaded")
+    except (httpx.HTTPError, ValueError, AttributeError) as e:
         logger.warning("Could not ask the AI server to free its memory: %s", e)
 
 
@@ -233,8 +246,28 @@ async def make_picture(
     workflow = configured_workflow()
     if workflow is None:
         raise ComfyUIError("Pictures are not set up", code="TRY_ON_DISABLED")
-    if settings.comfyui_shares_gpu:
-        await _unload_ollama()
+    if not settings.comfyui_shares_gpu:
+        return await _run(workflow, name, person, garments, prompt, transport)
+    try:
+        # A turn may have to wait for one answer of the AI model.
+        async with gpu_turn(
+            wait=settings.ai_timeout, hold=settings.comfyui_timeout + MARGIN_SECONDS
+        ):
+            await _unload_ollama()
+            return await _run(workflow, name, person, garments, prompt, transport)
+    except GPUBusyError as e:
+        raise ComfyUIError("The AI model kept the card busy", code="COMFYUI_TIMED_OUT") from e
+
+
+async def _run(
+    workflow: Workflow,
+    name: str,
+    person: bytes,
+    garments: bytes,
+    prompt: str,
+    transport: httpx.AsyncBaseTransport | None,
+) -> bytes:
+    settings = get_settings()
     async with httpx.AsyncClient(
         base_url=settings.comfyui_url, timeout=REQUEST_TIMEOUT, transport=transport
     ) as client:

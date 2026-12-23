@@ -40,6 +40,7 @@ from app.services.wardrobe_review import DORMANT_DAYS, review_wardrobe
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.garment_vocabulary import ITEM_ROLE
+from app.utils.gpu_turn import GPUBusyError
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_optional
 from app.utils.timezone import get_user_today
@@ -200,6 +201,8 @@ async def _read_photo(
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
     try:
         return await AIService(endpoints=ai_endpoints).read_photo(photo, prompt, task_name)
+    except GPUBusyError:
+        raise
     except Exception as e:
         logger.error(f"AI {task_name} failed: {e}")
         raise CodedHTTPException(

@@ -14,6 +14,7 @@ from app.config import Settings, get_settings
 from app.database import engine
 from app.logging_config import configure_logging
 from app.utils.errors import CodedHTTPException
+from app.utils.gpu_turn import GPUBusyError
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
@@ -68,6 +69,14 @@ async def coded_http_exception_handler(request: Request, exc: CodedHTTPException
     if exc.params:
         content["params"] = exc.params
     return JSONResponse(status_code=exc.status_code, content=content, headers=exc.headers)
+
+
+@app.exception_handler(GPUBusyError)
+async def gpu_busy_handler(request: Request, exc: GPUBusyError) -> JSONResponse:
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": str(exc), "error_code": exc.code},
+    )
 
 
 @app.exception_handler(RequestValidationError)

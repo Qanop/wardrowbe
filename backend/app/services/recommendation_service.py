@@ -59,6 +59,7 @@ from app.utils.clothing import (
 )
 from app.utils.errors import Coded, CodedValueError
 from app.utils.garment_vocabulary import render_outfit_prompt
+from app.utils.gpu_turn import GPUBusyError
 from app.utils.locale import answer_language
 from app.utils.preference_defaults import (
     DEFAULT_LAYERING_PREFERENCE,
@@ -1202,6 +1203,8 @@ class RecommendationService:
             return outfits
 
         except AIRecommendationError:
+            raise
+        except GPUBusyError:
             raise
         except AIResponseTruncatedError as e:
             # Preserve the specific, actionable cause instead of the generic message

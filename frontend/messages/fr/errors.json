@@ -2,6 +2,7 @@
   "ACCESS_DENIED": "Vous n'avez pas accès à cet élément.",
   "ACCOUNT_INACTIVE": "Ce compte est inactif.",
   "AI_ANALYSIS_FAILED": "Un problème est survenu pendant l'analyse de cette photo. Relancez l'analyse.",
+  "AI_BUSY_WITH_PICTURE": "L'IA est en train de créer une image. Veuillez réessayer dans quelques minutes.",
   "AI_ENDPOINT_FAILED": "Impossible de tester ce point d'accès.",
   "AI_ENDPOINT_HTTP_ERROR": "Le serveur a répondu avec HTTP {status}.",
   "AI_ENDPOINT_REFUSED": "Connexion refusée. Le serveur est-il démarré ?",

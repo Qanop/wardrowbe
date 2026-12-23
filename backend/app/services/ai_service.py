@@ -28,6 +28,7 @@ from app.utils.garment_vocabulary import (
     normalize_color,
     render_tagging_prompt,
 )
+from app.utils.gpu_turn import ai_turn
 from app.utils.locale import language_name
 from app.utils.prompts import load_prompt
 
@@ -483,11 +484,12 @@ class AIService:
                         if use_reasoning_effort and current_reasoning_effort:
                             request_body["reasoning_effort"] = current_reasoning_effort
 
-                        response = await client.post(
-                            f"{endpoint.url}/chat/completions",
-                            headers=self._get_headers(endpoint.url),
-                            json=request_body,
-                        )
+                        async with ai_turn(endpoint.url):
+                            response = await client.post(
+                                f"{endpoint.url}/chat/completions",
+                                headers=self._get_headers(endpoint.url),
+                                json=request_body,
+                            )
                         response.raise_for_status()
 
                         data = _response_body(response)
@@ -820,11 +822,12 @@ class AIService:
                         if use_reasoning_effort and current_reasoning_effort:
                             request_body["reasoning_effort"] = current_reasoning_effort
 
-                        response = await client.post(
-                            f"{endpoint.url}/chat/completions",
-                            headers=self._get_headers(endpoint.url),
-                            json=request_body,
-                        )
+                        async with ai_turn(endpoint.url):
+                            response = await client.post(
+                                f"{endpoint.url}/chat/completions",
+                                headers=self._get_headers(endpoint.url),
+                                json=request_body,
+                            )
                         response.raise_for_status()
 
                         data = _response_body(response)

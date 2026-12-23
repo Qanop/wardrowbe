@@ -2,6 +2,7 @@
   "ACCESS_DENIED": "Dafür hast du keinen Zugriff.",
   "ACCOUNT_INACTIVE": "Dieses Konto ist inaktiv.",
   "AI_ANALYSIS_FAILED": "Beim Analysieren dieses Fotos ist etwas schiefgelaufen. Starte die Analyse erneut.",
+  "AI_BUSY_WITH_PICTURE": "Die KI erstellt gerade ein Bild. Bitte versuche es in ein paar Minuten erneut.",
   "AI_ENDPOINT_FAILED": "Dieser Endpunkt konnte nicht getestet werden.",
   "AI_ENDPOINT_HTTP_ERROR": "Der Server hat mit HTTP {status} geantwortet.",
   "AI_ENDPOINT_REFUSED": "Verbindung abgelehnt. Läuft der Server?",

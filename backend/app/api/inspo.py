@@ -31,6 +31,7 @@ from app.services.preference_service import PreferenceService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.garment_vocabulary import COLORS, FORMALITY, ITEM_ROLE, PATTERNS
+from app.utils.gpu_turn import GPUBusyError
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_image_url
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
@@ -255,6 +256,8 @@ async def read_look(look_id: UUID, db: DbSession, current_user: CurrentUser) -> 
     ai = AIService(endpoints=preferences.ai_endpoints if preferences else None)
     try:
         reply = await ai.read_photo(photo, look_prompt(), "inspo look")
+    except GPUBusyError:
+        raise
     except Exception as e:
         logger.error(f"AI inspo look failed: {e}")
         raise CodedHTTPException(

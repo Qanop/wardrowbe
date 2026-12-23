@@ -19,6 +19,7 @@ from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
+from app.utils.gpu_turn import GPUBusyError
 from app.utils.rate_limit import rate_limit_by_user
 from app.workers.queues import TAGGING_QUEUE
 from app.workers.settings import get_redis_settings
@@ -105,6 +106,8 @@ async def detect_garments(
     ).scalar_one_or_none()
     try:
         garments = await AIService(endpoints=ai_endpoints).detect_garments(image_path)
+    except GPUBusyError:
+        raise
     except Exception as e:
         logger.error(f"Garment detection failed for item {item_id}: {e}")
         raise CodedHTTPException(

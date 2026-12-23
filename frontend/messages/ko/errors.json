@@ -2,6 +2,7 @@
   "ACCESS_DENIED": "접근 권한이 없어요.",
   "ACCOUNT_INACTIVE": "이 계정은 비활성화되어 있어요.",
   "AI_ANALYSIS_FAILED": "이 사진을 분석하는 중에 문제가 발생했어요. 분석을 다시 시도해 주세요.",
+  "AI_BUSY_WITH_PICTURE": "AI가 지금 사진을 만들고 있습니다. 몇 분 후에 다시 시도해 주세요.",
   "AI_ENDPOINT_FAILED": "이 엔드포인트를 테스트하지 못했어요.",
   "AI_ENDPOINT_HTTP_ERROR": "서버가 HTTP {status}로 응답했어요.",
   "AI_ENDPOINT_REFUSED": "연결이 거부되었어요. 서버가 실행 중인가요?",
