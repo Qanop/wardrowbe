@@ -3,7 +3,7 @@ from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
 from arq import Retry
-from sqlalchemy import and_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -11,7 +11,7 @@ from app.config import get_settings
 from app.models.item import ClothingItem
 from app.models.learning import UserLearningProfile
 from app.models.notification import Notification, NotificationStatus
-from app.models.outfit import Outfit, OutfitSource, OutfitStatus, TimeOfDay
+from app.models.outfit import Outfit, OutfitSource, OutfitStatus, TimeOfDay, UserFeedback
 from app.models.schedule import Schedule
 from app.models.user import User
 from app.services.ai_service import AIDisabledError
@@ -27,6 +27,9 @@ from app.workers.db import get_db_session
 from app.workers.queues import WORKER_MAX_TRIES
 
 logger = logging.getLogger(__name__)
+
+# How late a daily outfit is still sent when the worker was busy or down at its time.
+CATCH_UP_MINUTES = 120
 
 
 async def _retry_notification(
@@ -204,14 +207,17 @@ async def process_scheduled_notification(ctx: dict, schedule_id: str):
             if is_for_tomorrow and user.location_lat is not None and user.location_lon is not None:
                 try:
                     weather_service = WeatherService()
-                    weather_override = await weather_service.get_tomorrow_weather(
-                        user.location_lat, user.location_lon
+                    weather_override = await weather_service.get_weather_for_day(
+                        user.location_lat, user.location_lon, target_date
                     )
                     logger.info(
                         f"Fetched tomorrow's forecast for user {user.id}: "
                         f"{weather_override.temperature}°C, {weather_override.condition}"
                     )
                 except Exception as e:
+                    # Today's weather is a poor guess for tomorrow, so it is the last resort.
+                    if ctx.get("job_try", 1) < WORKER_MAX_TRIES:
+                        raise
                     logger.warning(f"Failed to fetch tomorrow's weather: {e}")
 
             recommendation_service = RecommendationService(db)
@@ -287,10 +293,15 @@ async def check_scheduled_notifications(ctx: dict):
             schedule_minutes = (
                 schedule.notification_time.hour * 60 + schedule.notification_time.minute
             )
-            if abs(schedule_minutes - local_minutes) > 1:
+            late = local_minutes - schedule_minutes
+            if not -1 <= late <= CATCH_UP_MINUTES:
+                continue
+            due_at = now_utc - timedelta(minutes=late)
+            # A schedule made or changed after its time has passed starts next week.
+            if late > 1 and schedule.updated_at > due_at:
                 continue
 
-            threshold = now_utc - timedelta(hours=1)
+            threshold = min(due_at, now_utc) - timedelta(hours=1)
             if schedule.last_triggered_at and schedule.last_triggered_at >= threshold:
                 logger.debug(
                     f"Skipping schedule {schedule.id} - triggered recently at "
@@ -446,20 +457,26 @@ async def update_learning_profiles(ctx: dict):
 
     db = get_db_session(ctx)
     try:
-        now = datetime.now(UTC)
-        one_hour_ago = now - timedelta(hours=1)
-
-        # Find users with recent feedback who need profile updates
-        # (accepted/rejected outfits in last hour)
+        # Compared with the last computation and not with the clock, so a run that was late or
+        # missed loses nothing.
+        computed_at = UserLearningProfile.last_computed_at
         result = await db.execute(
             select(User.id)
             .join(Outfit, User.id == Outfit.user_id)
+            .outerjoin(UserFeedback, UserFeedback.outfit_id == Outfit.id)
+            .outerjoin(UserLearningProfile, UserLearningProfile.user_id == User.id)
             .where(
-                and_(
-                    User.is_active.is_(True),
-                    Outfit.status.in_([OutfitStatus.accepted, OutfitStatus.rejected]),
-                    Outfit.responded_at >= one_hour_ago,
-                )
+                User.is_active.is_(True),
+                or_(
+                    and_(
+                        Outfit.status.in_([OutfitStatus.accepted, OutfitStatus.rejected]),
+                        or_(computed_at.is_(None), Outfit.responded_at > computed_at),
+                    ),
+                    and_(
+                        UserFeedback.id.is_not(None),
+                        or_(computed_at.is_(None), UserFeedback.created_at > computed_at),
+                    ),
+                ),
             )
             .distinct()
         )
@@ -474,23 +491,10 @@ async def update_learning_profiles(ctx: dict):
 
         for user_id in users_with_recent_feedback:
             try:
-                # Check if profile needs update (doesn't exist or is stale)
-                profile_result = await db.execute(
-                    select(UserLearningProfile).where(UserLearningProfile.user_id == user_id)
-                )
-                profile = profile_result.scalar_one_or_none()
-
-                needs_update = (
-                    profile is None
-                    or profile.last_computed_at is None
-                    or profile.last_computed_at < one_hour_ago
-                )
-
-                if needs_update:
-                    await learning_service.recompute_learning_profile(user_id)
-                    await learning_service.generate_insights(user_id)
-                    updated_count += 1
-                    logger.info(f"Updated learning profile for user {user_id}")
+                await learning_service.recompute_learning_profile(user_id)
+                await learning_service.generate_insights(user_id)
+                updated_count += 1
+                logger.info(f"Updated learning profile for user {user_id}")
 
             except Exception as e:
                 logger.warning(f"Failed to update learning profile for user {user_id}: {e}")

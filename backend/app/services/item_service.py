@@ -116,6 +116,18 @@ def _predates_last_wash(worn_at: date | ColumnElement[date]) -> ColumnElement[bo
     return and_(ClothingItem.last_washed_at.is_not(None), ClothingItem.last_washed_at > worn_at)
 
 
+SEARCHED_FIELDS = (
+    ClothingItem.name,
+    ClothingItem.brand,
+    ClothingItem.type,
+    ClothingItem.subtype,
+    ClothingItem.primary_color,
+    func.array_to_string(ClothingItem.colors, " "),
+    ClothingItem.notes,
+    ClothingItem.ai_description,
+)
+
+
 class ItemService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -163,15 +175,11 @@ class ItemService:
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
         if filters.search:
-            search_term = f"%{filters.search}%"
-            clauses.append(
-                or_(
-                    ClothingItem.name.ilike(search_term),
-                    ClothingItem.brand.ilike(search_term),
-                    ClothingItem.type.ilike(search_term),
-                    ClothingItem.notes.ilike(search_term),
+            # Every word has to be found somewhere, so "black jeans" finds jeans that are black.
+            for word in filters.search.split():
+                clauses.append(
+                    or_(*(field.icontains(word, autoescape=True) for field in SEARCHED_FIELDS))
                 )
-            )
 
         return clauses
 
@@ -249,17 +257,20 @@ class ItemService:
         self,
         user_id: UUID,
         image_hash: str,
-        threshold: int = 8,
     ) -> ClothingItem | None:
-        # For exact duplicate detection (same hash)
+        # Only the same photo: two plain shirts have nearly the same hash too.
         result = await self.db.execute(
-            select(ClothingItem).where(
+            select(ClothingItem)
+            .where(
                 and_(
                     ClothingItem.user_id == user_id,
                     ClothingItem.image_hash == image_hash,
                     ClothingItem.is_archived.is_(False),
                 )
             )
+            # Photos added before there was a check, or restored later, can share a hash.
+            .order_by(ClothingItem.created_at, ClothingItem.id)
+            .limit(1)
         )
         return result.scalar_one_or_none()
 
@@ -430,6 +441,18 @@ class ItemService:
         await self.db.flush()
         result = await self.get_by_id(item.id, item.user_id)
         return result  # type: ignore[return-value]
+
+    async def mark_not_queued(self, item: ClothingItem) -> ClothingItem:
+        """The tagging job of a new item could not be queued: offer a retry instead of waiting."""
+        item.status = ItemStatus.error
+        item.ai_raw_response = {
+            "error": "The analysis could not be queued",
+            "error_code": "JOB_QUEUE_UNAVAILABLE",
+            "error_params": {},
+        }
+        await self.db.commit()
+        await self.db.refresh(item, attribute_names=["updated_at"])
+        return item
 
     async def claim_error_item_for_retry(
         self, item_id: UUID, cooldown_seconds: int

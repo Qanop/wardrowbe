@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import uuid
 from collections.abc import Mapping
@@ -67,9 +68,8 @@ def is_owner_only(filename: str) -> bool:
 def _flatten_to_rgb(image: Image.Image) -> Image.Image:
     if image.mode in ("RGBA", "P", "LA"):
         background = Image.new("RGB", image.size, (255, 255, 255))
-        if image.mode == "P":
-            image = image.convert("RGBA")
-        background.paste(image, mask=image.split()[-1] if image.mode == "RGBA" else None)
+        image = image.convert("RGBA")
+        background.paste(image, mask=image.split()[-1])
         return background
     if image.mode != "RGB":
         return image.convert("RGB")
@@ -168,6 +168,14 @@ class ImageService:
             "image_hash": "c3d4...",
         }
         """
+        # Decoding and encoding a large photo takes seconds, which would stall every request.
+        return await asyncio.to_thread(
+            self._process_and_store, user_id, image_data, original_filename
+        )
+
+    def _process_and_store(
+        self, user_id: uuid.UUID, image_data: bytes, original_filename: str
+    ) -> dict[str, str]:
         # Validate file extension
         ext = Path(original_filename).suffix.lower()
         if ext not in ALLOWED_EXTENSIONS:
@@ -264,8 +272,7 @@ class ImageService:
         if content_type not in ALLOWED_MIME_TYPES:
             return False
 
-        # Check file size (max 20MB)
-        if len(image_data) > 20 * 1024 * 1024:
+        if len(image_data) > settings.max_upload_size_mb * 1024 * 1024:
             return False
 
         # Try to open as image

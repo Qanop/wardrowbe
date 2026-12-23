@@ -32,6 +32,7 @@ from app.workers.notifications import (
     retry_failed_notifications,
     wash_reminder_message,
 )
+from app.workers.queues import WORKER_MAX_TRIES
 from app.workers.worker import WorkerSettings
 
 
@@ -291,14 +292,15 @@ class TestProcessScheduledNotification:
             patch("app.workers.notifications.WeatherService") as weather_service,
             patch.object(httpx.AsyncClient, "post", post),
         ):
-            weather_service.return_value.get_tomorrow_weather = AsyncMock()
+            weather_service.return_value.get_weather_for_day = AsyncMock()
             result = await process_scheduled_notification({"job_try": 1}, str(schedule.id))
 
         assert result == {"status": "sent", "outfit_id": str(outfit.id)}
         assert [c.args[0] for c in post.call_args_list] == ["https://ntfy.sh/test-topic"]
-        forecast = weather_service.return_value.get_tomorrow_weather
+        forecast = weather_service.return_value.get_weather_for_day
         if notify_day_before:
-            forecast.assert_awaited_once_with(Decimal(lat), Decimal(lon))
+            forecast.assert_awaited_once()
+            assert forecast.await_args.args[:2] == (Decimal(lat), Decimal(lon))
         else:
             forecast.assert_not_called()
         [row] = (
@@ -677,14 +679,51 @@ class TestProcessScheduledNotification:
         mock_rec_service.generate_recommendation = AsyncMock(side_effect=generate)
         ctx = {"job_try": 2, "enqueue_time": datetime(2026, 3, 14, 3, 58, tzinfo=UTC)}
 
+        forecast = AsyncMock()
         with (
             _scheduled_job_patches(db_session, mock_rec_service),
+            patch(
+                "app.workers.notifications.WeatherService.return_value.get_weather_for_day",
+                forecast,
+            ),
             patch.object(httpx.AsyncClient, "post", _fake_post()),
         ):
             await process_scheduled_notification(ctx, str(schedule.id))
 
         call = mock_rec_service.generate_recommendation.await_args
         assert call.kwargs["scheduled_date"] == expected
+        if notify_day_before:
+            assert forecast.await_args.args[2] == expected
+
+    @pytest.mark.asyncio
+    async def test_todays_weather_stands_in_for_tomorrow_only_on_the_last_try(
+        self, db_session: AsyncSession, schedule_user: User, ntfy_channel
+    ):
+        schedule = _make_due_schedule(schedule_user, notify_day_before=True)
+        outfit = _scheduled_outfit(schedule_user, schedule.occasion)
+        db_session.add(schedule)
+        await db_session.commit()
+        schedule_id = str(schedule.id)
+
+        async def generate(**_):
+            db_session.add(outfit)
+            await db_session.commit()
+            return outfit
+
+        service = MagicMock(generate_recommendation=AsyncMock(side_effect=generate))
+        with (
+            _scheduled_job_patches(db_session, service),
+            patch(
+                "app.workers.notifications.WeatherService.return_value.get_weather_for_day",
+                AsyncMock(side_effect=RuntimeError("no forecast")),
+            ),
+            patch.object(httpx.AsyncClient, "post", _fake_post()),
+        ):
+            with pytest.raises(Retry):
+                await process_scheduled_notification({"job_try": 1}, schedule_id)
+            service.generate_recommendation.assert_not_awaited()
+            await process_scheduled_notification({"job_try": WORKER_MAX_TRIES}, schedule_id)
+        service.generate_recommendation.assert_awaited_once()
 
 
 def _scheduled_outfit(user: User, occasion: str) -> Outfit:

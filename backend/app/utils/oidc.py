@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import ssl
 import time
@@ -71,7 +72,8 @@ async def validate_oidc_id_token(
 
     try:
         jwk_client = _get_jwk_client(jwks_uri, ca_bundle=ca_bundle)
-        signing_key = jwk_client.get_signing_key_from_jwt(id_token)
+        # It fetches the provider's keys with blocking code.
+        signing_key = await asyncio.to_thread(jwk_client.get_signing_key_from_jwt, id_token)
         payload: dict[str, Any] = jwt.decode(
             id_token,
             signing_key.key,

@@ -1,3 +1,4 @@
+import asyncio
 from typing import Annotated
 from urllib.parse import urlparse
 from uuid import UUID
@@ -125,6 +126,23 @@ async def remove_excluded_item(
     return {"excluded_item_ids": [str(i) for i in preferences.excluded_item_ids]}
 
 
+VISION_NAMES = ("moondream", "llava", "vision", "-vl", "vl:", "minicpm-v")
+
+
+async def _sees_images(client: httpx.AsyncClient, tags_url: str, model: str) -> bool:
+    """Ask Ollama what the model can do; older servers do not say, so its name has to do."""
+    try:
+        response = await client.post(
+            tags_url.replace("/api/tags", "/api/show"), json={"model": model}
+        )
+        capabilities = response.json().get("capabilities") if response.is_success else None
+    except (httpx.HTTPError, ValueError, AttributeError):
+        capabilities = None
+    if isinstance(capabilities, list):
+        return "vision" in capabilities
+    return any(name in model.lower() for name in VISION_NAMES)
+
+
 @router.post("/test-ai-endpoint", response_model=dict)
 async def test_ai_endpoint(
     data: dict,
@@ -158,11 +176,10 @@ async def test_ai_endpoint(
                 model_names = [m.get("name", "") for m in models]
 
                 # Categorize models
-                vision_models = [
-                    m
-                    for m in model_names
-                    if any(v in m.lower() for v in ["moondream", "llava", "bakllava", "vision"])
-                ]
+                sees = await asyncio.gather(
+                    *(_sees_images(client, health_url, name) for name in model_names)
+                )
+                vision_models = [m for m, can in zip(model_names, sees, strict=True) if can]
                 text_models = [m for m in model_names if m not in vision_models]
 
                 return {

@@ -252,7 +252,9 @@ async def create_item(
 
     # Compute hash and check for duplicates BEFORE storing
     try:
-        image_hash = image_service.compute_phash(content, image.filename or "upload.jpg")
+        image_hash = await asyncio.to_thread(
+            image_service.compute_phash, content, image.filename or "upload.jpg"
+        )
         existing = await item_service.find_duplicate_by_hash(current_user.id, image_hash)
         if existing:
             raise CodedHTTPException(
@@ -307,6 +309,7 @@ async def create_item(
                 await redis.aclose()
         except Exception as e:
             logger.error(f"Failed to queue AI tagging job: {e}")
+            item = await item_service.mark_not_queued(item)
     else:
         item = await item_service.mark_pending(item, set_ready=True)
 
@@ -421,7 +424,9 @@ async def bulk_create_items(
 
                 # Check for duplicates BEFORE storing
                 try:
-                    image_hash = image_service.compute_phash(content, filename)
+                    image_hash = await asyncio.to_thread(
+                        image_service.compute_phash, content, filename
+                    )
                     existing = await item_service.find_duplicate_by_hash(user_id, image_hash)
                     if existing:
                         results.append(
@@ -478,6 +483,9 @@ async def bulk_create_items(
                         logger.info(f"Queued AI tagging for bulk item {item.id}")
                     except Exception as e:
                         logger.error(f"Failed to queue AI tagging for {item.id}: {e}")
+                        item = await item_service.mark_not_queued(item)
+                else:
+                    item = await item_service.mark_not_queued(item)
 
                 results.append(
                     BulkUploadResult(
@@ -573,19 +581,15 @@ async def bulk_delete_items(
                 failed += 1
                 continue
 
-            image_service.delete_images(
-                {
-                    "image_path": item.image_path,
-                    "medium_path": item.medium_path,
-                    "thumbnail_path": item.thumbnail_path,
-                    "original_backup_path": item.original_image_path,
-                }
-            )
-
+            files = _photo_files(item, *item.additional_images)
             await item_service.delete(item)
+            # Only once the row is gone for good, so a failed commit never leaves an item without photos.
+            await db.commit()
+            image_service.delete_images(files)
             deleted += 1
         except Exception as e:
             logger.error(f"Failed to delete item {item_id}: {e}")
+            await db.rollback()
             errors.append(f"Failed to delete item {item_id}")
             failed += 1
 
@@ -1366,16 +1370,11 @@ async def delete_item(
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
     image_service = ImageService()
-    image_service.delete_images(
-        {
-            "image_path": item.image_path,
-            "medium_path": item.medium_path,
-            "thumbnail_path": item.thumbnail_path,
-            "original_backup_path": item.original_image_path,
-        }
-    )
-
+    files = _photo_files(item, *item.additional_images)
     await item_service.delete(item)
+    # Only once the row is gone for good, so a failed commit never leaves an item without photos.
+    await db.commit()
+    image_service.delete_images(files)
 
 
 @router.post("/{item_id}/archive", response_model=ItemResponse)
@@ -1745,6 +1744,18 @@ async def cancel_item_analysis(
     return ItemResponse.model_validate(item)
 
 
+# The files of one photo, on the item itself and on each additional image.
+PHOTO_COLUMNS = ("image_path", "medium_path", "thumbnail_path", "original_image_path")
+
+
+def _photo_files(*photos: ClothingItem | ItemImage) -> dict[str, str | None]:
+    return {
+        f"{column}_{n}": getattr(photo, column)
+        for n, photo in enumerate(photos)
+        for column in PHOTO_COLUMNS
+    }
+
+
 async def _rewrite_item_image(
     db: AsyncSession,
     item: ClothingItem,
@@ -2047,18 +2058,10 @@ async def delete_item_image(
     if not item_image:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found")
 
-    # Delete image files
-    image_service_inst = ImageService()
-    image_service_inst.delete_images(
-        {
-            "image_path": item_image.image_path,
-            "medium_path": item_image.medium_path,
-            "thumbnail_path": item_image.thumbnail_path,
-        }
-    )
-
+    files = _photo_files(item_image)
     await db.delete(item_image)
-    await db.flush()
+    await db.commit()
+    ImageService().delete_images(files)
 
 
 @router.patch("/{item_id}/images/reorder", response_model=list[ItemImageResponse])
@@ -2101,6 +2104,13 @@ async def set_primary_image(
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
+    # A background job would write its result over the photo that is swapped in.
+    if await item_service.lock_image_paths(item_id) is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "ITEM_BUSY", "Item has a background job in progress"
+        )
+    await db.refresh(item, attribute_names=list(PHOTO_COLUMNS))
+
     result = await db.execute(
         select(ItemImage).where(ItemImage.id == image_id, ItemImage.item_id == item_id)
     )
@@ -2110,20 +2120,11 @@ async def set_primary_image(
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found")
 
     # Swap paths: current primary -> additional, additional -> primary
-    old_primary = {
-        "image_path": item.image_path,
-        "thumbnail_path": item.thumbnail_path,
-        "medium_path": item.medium_path,
-    }
-
-    item.image_path = item_image.image_path
-    item.thumbnail_path = item_image.thumbnail_path
-    item.medium_path = item_image.medium_path
-
-    item_image.image_path = old_primary["image_path"]
-    item_image.thumbnail_path = old_primary["thumbnail_path"]
-    item_image.medium_path = old_primary["medium_path"]
+    for column in PHOTO_COLUMNS:
+        primary, additional = getattr(item, column), getattr(item_image, column)
+        setattr(item, column, additional)
+        setattr(item_image, column, primary)
 
     await db.flush()
-    await db.refresh(item)
+    await db.refresh(item, attribute_names=["additional_images", "updated_at"])
     return ItemResponse.model_validate(item)

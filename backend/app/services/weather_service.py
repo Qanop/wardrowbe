@@ -320,8 +320,7 @@ class WeatherService:
         hourly = data.get("hourly", {})
         daily = data.get("daily") or {}
 
-        precip_probs = hourly.get("precipitation_probability", [])
-        precip_chance = precip_probs[0] if precip_probs else 0
+        precip_chance = self._rain_chance(current, hourly)
 
         weather_code = current.get("weather_code", 0)
 
@@ -360,28 +359,34 @@ class WeatherService:
         return weather
 
     @staticmethod
-    def _wearing_window(current: dict, hourly: dict) -> tuple[float, float] | None:
-        current_time = current.get("time")
-        times = hourly.get("time") or []
-        temps = hourly.get("temperature_2m") or []
-        if not current_time or not times or not temps:
-            return None
+    def _rest_of_day(current: dict, hourly: dict, field: str) -> list[float]:
+        """The hourly values from now until the outfit comes off."""
         try:
-            now_local = datetime.fromisoformat(current_time)
+            now_local = datetime.fromisoformat(current.get("time") or "")
         except ValueError:
-            return None
-
-        window: list[float] = []
-        for slot_time, temp in zip(times, temps, strict=False):
-            if temp is None:
+            return []
+        values: list[float] = []
+        for slot_time, value in zip(
+            hourly.get("time") or [], hourly.get(field) or [], strict=False
+        ):
+            if value is None:
                 continue
             try:
                 slot = datetime.fromisoformat(slot_time)
             except ValueError:
                 continue
             if slot.date() == now_local.date() and slot.hour <= WEARING_DAY_END_HOUR:
-                window.append(temp)
+                values.append(value)
+        return values
 
+    @classmethod
+    def _rain_chance(cls, current: dict, hourly: dict) -> float:
+        now = (hourly.get("precipitation_probability") or [0])[0] or 0
+        return max([now, *cls._rest_of_day(current, hourly, "precipitation_probability")])
+
+    @classmethod
+    def _wearing_window(cls, current: dict, hourly: dict) -> tuple[float, float] | None:
+        window = cls._rest_of_day(current, hourly, "temperature_2m")
         if len(window) < MIN_WINDOW_HOURS:
             return None
         current_temp = current.get("temperature_2m")
