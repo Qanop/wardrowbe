@@ -349,6 +349,17 @@
   "needsWash": "Muss gewaschen werden",
   "neverSuggested": "Wird nie vorgeschlagen",
   "pageSize": "{count} pro Seite",
+  "putAway": {
+    "filter": "Weggelegt",
+    "none": "Es sind keine Teile weggelegt.",
+    "action": "Weglegen",
+    "done": "{name} ist weggelegt und erscheint nicht mehr im Kleiderschrank und bei Vorschlägen.",
+    "since": "Weggelegt am {date}",
+    "sell": "zu verkaufen",
+    "donate": "zu spenden",
+    "restore": "Zurückholen",
+    "restored": "{name} ist wieder in deinem Kleiderschrank."
+  },
   "search": "Stücke suchen...",
   "sort": {
     "leastRecentlyWorn": "Am längsten nicht getragen",

@@ -344,7 +344,7 @@ export default function StudioEditorPage() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="sticky top-0 z-10 bg-background border-b px-4 py-3 flex items-center justify-between">
+      <div className="sticky top-16 z-10 bg-background border-b px-4 py-3 flex items-center justify-between">
         <Button variant="ghost" size="sm" asChild>
           <Link href={cancelHref}>
             <ChevronLeft className="h-4 w-4 mr-1" />

@@ -349,6 +349,17 @@
   "needsWash": "需要洗滌",
   "neverSuggested": "不推薦",
   "pageSize": "每頁 {count} 件",
+  "putAway": {
+    "filter": "已收起",
+    "none": "沒有收起的單品。",
+    "action": "收起",
+    "done": "已收起{name}，它不會再出現在衣櫥和推薦中。",
+    "since": "於{date}收起",
+    "sell": "待出售",
+    "donate": "待捐贈",
+    "restore": "放回衣櫥",
+    "restored": "{name}已放回衣櫥。"
+  },
   "search": "搜尋單品...",
   "sort": {
     "leastRecentlyWorn": "最久沒穿",

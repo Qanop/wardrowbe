@@ -349,6 +349,17 @@
   "needsWash": "Da lavare",
   "neverSuggested": "Mai suggerito",
   "pageSize": "{count} per pagina",
+  "putAway": {
+    "filter": "Messi da parte",
+    "none": "Nessun capo è messo da parte.",
+    "action": "Metti da parte",
+    "done": "{name} è da parte e non compare più nel guardaroba e nei suggerimenti.",
+    "since": "Messo da parte il {date}",
+    "sell": "da vendere",
+    "donate": "da donare",
+    "restore": "Riporta",
+    "restored": "{name} è di nuovo nel tuo guardaroba."
+  },
   "search": "Cerca capi...",
   "sort": {
     "leastRecentlyWorn": "Meno recenti indossati",

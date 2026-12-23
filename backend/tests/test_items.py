@@ -136,6 +136,50 @@ class TestItemList:
         assert response.status_code == 200
         assert response.json()["total"] == 1
 
+    @pytest.mark.asyncio
+    async def test_list_items_by_id(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        items = [
+            ClothingItem(
+                user_id=test_user.id, type="shirt", image_path=f"{n}.jpg", status=ItemStatus.ready
+            )
+            for n in range(3)
+        ]
+        db_session.add_all(items)
+        await db_session.commit()
+        wanted = {str(items[0].id), str(items[2].id)}
+
+        response = await client.get(
+            "/api/v1/items", params={"ids": ",".join(wanted)}, headers=auth_headers
+        )
+        assert {item["id"] for item in response.json()["items"]} == wanted
+        assert response.json()["total"] == 2
+
+        response = await client.get("/api/v1/items", params={"ids": "x"}, headers=auth_headers)
+        assert response.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_put_away_items_are_listed_apart_and_not_in_the_total(
+        self, client: AsyncClient, test_user, auth_headers, db_session: AsyncSession
+    ):
+        items = [
+            ClothingItem(
+                user_id=test_user.id, type="shirt", image_path=f"{n}.jpg", status=ItemStatus.ready
+            )
+            for n in range(2)
+        ]
+        db_session.add_all(items)
+        await db_session.commit()
+        await client.post(f"/api/v1/items/{items[0].id}/archive", json={}, headers=auth_headers)
+
+        listed = await client.get(
+            "/api/v1/items", params={"is_archived": "true"}, headers=auth_headers
+        )
+        assert [item["id"] for item in listed.json()["items"]] == [str(items[0].id)]
+        analytics = await client.get("/api/v1/analytics", headers=auth_headers)
+        assert analytics.json()["wardrobe"]["total_items"] == 1
+
 
 class TestItemCRUD:
     """Tests for item CRUD operations."""

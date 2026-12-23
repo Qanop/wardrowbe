@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
+import { Archive, Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -365,6 +365,7 @@ export default function WardrobePage() {
   const [favoriteFilter, setFavoriteFilter] = useState<boolean | undefined>(() =>
     searchParams.get('favorite') === 'true' ? true : undefined
   );
+  const [putAway, setPutAway] = useState(() => searchParams.get('putAway') === 'true');
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(() => {
     const raw = Number(searchParams.get('page'));
@@ -412,6 +413,7 @@ export default function WardrobePage() {
     if (sortIndex !== 0) params.set('sort', String(sortIndex)); else params.delete('sort');
     if (needsWash) params.set('needsWash', 'true'); else params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
+    if (putAway) params.set('putAway', 'true'); else params.delete('putAway');
     if (page !== 1) params.set('page', String(page)); else params.delete('page');
     if (pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(pageSize)); else params.delete('pageSize');
 
@@ -419,7 +421,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, page, pageSize, searchParams, router]);
+  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, putAway, page, pageSize, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -428,7 +430,7 @@ export default function WardrobePage() {
     type: typeFilter !== 'all' ? typeFilter : undefined,
     needs_wash: needsWash,
     favorite: favoriteFilter,
-    is_archived: false,
+    is_archived: putAway,
   };
   const filters = { ...listFilters, sort_by: sortOption.value, sort_order: sortOption.order };
 
@@ -436,6 +438,7 @@ export default function WardrobePage() {
     needsWash !== undefined,
     favoriteFilter !== undefined,
     typeFilter !== 'all',
+    putAway,
   ].filter(Boolean).length;
 
   // Fetch items with automatic polling (faster when items are processing)
@@ -481,7 +484,7 @@ export default function WardrobePage() {
   // Clear selection when filters change (but not page - allow cross-page selection)
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [search, typeFilter, needsWash, favoriteFilter, sortIndex]);
+  }, [search, typeFilter, needsWash, favoriteFilter, putAway, sortIndex]);
 
   const handleRetry = (itemId: string) => {
     reanalyze.mutate(itemId, {
@@ -876,6 +879,20 @@ export default function WardrobePage() {
               {t('favorites')}
             </Button>
 
+            <Button
+              variant={putAway ? 'default' : 'outline'}
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              aria-pressed={putAway}
+              onClick={() => {
+                setPutAway(!putAway);
+                setPage(1);
+              }}
+            >
+              <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('putAway.filter')}
+            </Button>
+
             {activeFilterCount > 0 && (
               <Button
                 variant="ghost"
@@ -885,6 +902,7 @@ export default function WardrobePage() {
                   setTypeFilter('all');
                   setNeedsWash(undefined);
                   setFavoriteFilter(undefined);
+                  setPutAway(false);
                   setPage(1);
                 }}
               >
@@ -916,10 +934,10 @@ export default function WardrobePage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        search || typeFilter !== 'all' || needsWash !== undefined || favoriteFilter !== undefined ? (
+        search || typeFilter !== 'all' || needsWash !== undefined || favoriteFilter !== undefined || putAway ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
-              {t('errors.noItemsFound')}
+              {t(putAway ? 'putAway.none' : 'errors.noItemsFound')}
             </p>
             <Button
               variant="outline"
@@ -929,6 +947,7 @@ export default function WardrobePage() {
                 setTypeFilter('all');
                 setNeedsWash(undefined);
                 setFavoriteFilter(undefined);
+                setPutAway(false);
                 setPage(1);
               }}
             >
@@ -973,9 +992,9 @@ export default function WardrobePage() {
         onSelectAllMatching={handleSelectAllMatching}
         onClear={handleClearSelection}
         onDelete={handleBulkDelete}
-        onReanalyze={aiUiEnabled ? handleBulkReanalyze : undefined}
-        onRotate={handleBulkRotate}
-        onRemoveBackground={handleBulkRemoveBackground}
+        onReanalyze={aiUiEnabled && !putAway ? handleBulkReanalyze : undefined}
+        onRotate={putAway ? undefined : handleBulkRotate}
+        onRemoveBackground={putAway ? undefined : handleBulkRemoveBackground}
         onExport={() => setExportDialogOpen(true)}
         isDeleting={bulkDelete.isPending}
         isReanalyzing={bulkReanalyze.isPending}

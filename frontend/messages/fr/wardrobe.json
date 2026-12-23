@@ -349,6 +349,17 @@
   "needsWash": "À laver",
   "neverSuggested": "Jamais suggéré",
   "pageSize": "{count} par page",
+  "putAway": {
+    "filter": "Mis de côté",
+    "none": "Aucune pièce n'est mise de côté.",
+    "action": "Mettre de côté",
+    "done": "{name} est de côté et n'apparaît plus dans ta garde-robe ni dans les suggestions.",
+    "since": "Mis de côté le {date}",
+    "sell": "à vendre",
+    "donate": "à donner",
+    "restore": "Remettre",
+    "restored": "{name} est de retour dans ta garde-robe."
+  },
   "search": "Rechercher des articles...",
   "sort": {
     "leastRecentlyWorn": "Moins récemment portés",

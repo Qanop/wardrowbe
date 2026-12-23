@@ -349,6 +349,17 @@
   "needsWash": "세탁 필요",
   "neverSuggested": "추천 제외",
   "pageSize": "페이지당 {count}개",
+  "putAway": {
+    "filter": "치워 둔 옷",
+    "none": "치워 둔 옷이 없습니다.",
+    "action": "치워 두기",
+    "done": "{name}을(를) 치워 두었습니다. 옷장과 추천에 나타나지 않습니다.",
+    "since": "{date}에 치워 둠",
+    "sell": "판매 예정",
+    "donate": "기부 예정",
+    "restore": "되돌리기",
+    "restored": "{name}이(가) 옷장으로 돌아왔습니다."
+  },
   "search": "아이템 검색...",
   "sort": {
     "leastRecentlyWorn": "오래 안 입은 순",

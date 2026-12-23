@@ -55,8 +55,14 @@
   }
   html, body {
     @apply bg-background text-foreground;
-    overflow-x: hidden;
     max-width: 100vw;
+  }
+  html {
+    overflow-x: hidden;
+  }
+  /* Not hidden, which would make the body scroll by itself and stop the header from sticking. */
+  body {
+    overflow-x: clip;
   }
 }
 

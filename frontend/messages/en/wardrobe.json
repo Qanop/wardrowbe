@@ -349,6 +349,17 @@
   "needsWash": "Needs wash",
   "neverSuggested": "Never suggested",
   "pageSize": "{count} per page",
+  "putAway": {
+    "filter": "Put away",
+    "none": "No pieces are put away.",
+    "action": "Put away",
+    "done": "{name} is put away. It stays out of your wardrobe and suggestions.",
+    "since": "Put away on {date}",
+    "sell": "to sell",
+    "donate": "to donate",
+    "restore": "Bring back",
+    "restored": "{name} is back in your wardrobe."
+  },
   "search": "Search items...",
   "sort": {
     "leastRecentlyWorn": "Least recently worn",

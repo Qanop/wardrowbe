@@ -390,6 +390,21 @@ export function useArchiveItem() {
   });
 }
 
+export function useRestoreItem() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (id: string) => {
+      applySessionToken(session);
+      return api.post<Item>(`/items/${id}/restore`);
+    },
+    onSuccess: (_, id) => {
+      invalidateItemCaches(queryClient, id);
+    },
+  });
+}
+
 export function useLogWear() {
   const queryClient = useQueryClient();
   const { data: session } = useSession();

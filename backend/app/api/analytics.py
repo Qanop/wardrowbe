@@ -166,7 +166,8 @@ async def get_analytics(
     items_result = await db.execute(items_query)
     items_row = items_result.one()
 
-    total_items = items_row.total or 0
+    # A piece that was put away is no longer part of the wardrobe.
+    total_items = (items_row.total or 0) - (items_row.archived or 0)
     items_by_status = {
         "ready": items_row.ready or 0,
         "processing": items_row.processing or 0,

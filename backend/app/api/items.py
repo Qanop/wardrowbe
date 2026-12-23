@@ -169,10 +169,17 @@ async def list_items(
     search: str | None = None,
     sort_by: str | None = None,
     sort_order: str = "desc",
+    ids: Annotated[str | None, Query(description="Comma-separated item ids")] = None,
 ) -> ItemListResponse:
     color_list = colors.split(",") if colors else None
+    try:
+        id_list = [UUID(value) for value in ids.split(",")] if ids else None
+    except ValueError as e:
+        # The status filter hides fastapi's status module here.
+        raise CodedHTTPException(422, "INVALID_INPUT", "ids must be item ids") from e
 
     filters = ItemFilter(
+        ids=id_list,
         type=type,
         subtype=subtype,
         colors=color_list,

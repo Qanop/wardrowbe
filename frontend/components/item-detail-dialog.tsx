@@ -92,6 +92,7 @@ import { ColorEyedropper } from '@/components/color-eyedropper';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 import { GeneratePairingsDialog } from '@/components/generate-pairings-dialog';
 import { ItemTagsEditor } from '@/components/item-tags-editor';
+import { PutAwayButton, PutAwayNotice } from '@/components/item-put-away';
 import { ItemUsage } from '@/components/item-usage';
 import { ReplaceAnalysisDialog } from '@/components/replace-analysis-dialog';
 import { WornDateForm } from '@/components/shared/worn-date-form';
@@ -658,6 +659,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
           {/* Scrollable content */}
           <div className="flex-1 overflow-y-auto overscroll-contain p-6 pt-4">
+            {item.is_archived && <PutAwayNotice item={item} />}
             <div className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
             {/* Image Gallery */}
             <div className="space-y-2">
@@ -1321,7 +1323,8 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
 
             {/* Delete button - separated from other actions for safety */}
             {!isEditing && (
-              <div className="pt-4 border-t mt-4">
+              <div className="flex flex-wrap gap-2 pt-4 border-t mt-4">
+                {!item.is_archived && <PutAwayButton item={item} onDone={() => onOpenChange(false)} />}
                 <Button
                   variant="ghost"
                   size="sm"

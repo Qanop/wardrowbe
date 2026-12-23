@@ -349,6 +349,17 @@
   "needsWash": "洗濯が必要",
   "neverSuggested": "提案しない",
   "pageSize": "{count} 件/ページ",
+  "putAway": {
+    "filter": "しまったアイテム",
+    "none": "しまったアイテムはありません。",
+    "action": "しまう",
+    "done": "{name}をしまいました。ワードローブと提案には表示されません。",
+    "since": "{date}にしまいました",
+    "sell": "売る予定",
+    "donate": "寄付する予定",
+    "restore": "元に戻す",
+    "restored": "{name}をワードローブに戻しました。"
+  },
   "search": "アイテムを検索...",
   "sort": {
     "leastRecentlyWorn": "最も久しく着ていない",
