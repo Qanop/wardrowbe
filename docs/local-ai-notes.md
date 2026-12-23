@@ -90,6 +90,7 @@ FP8 files were chosen over GGUF because of a [report from a similar laptop](http
 | Size | 688 x 912, 4 steps |
 | First picture | 14 to 21 seconds, with loading |
 | Next pictures | 9 to 13 seconds |
+| From the click in the app to the stored picture | 15 to 19 seconds, with unloading Ollama and loading the model |
 | Peak memory | 4.9 to 5.3 of 6 GB |
 
 ## Prompts for editing a photo of a person
@@ -109,6 +110,7 @@ About 30 pictures of one person in one outfit (checked shirt, gray trousers), so
 
 - **The seed matters more than fine wording.** Compare prompts with the same two or three seeds, otherwise you compare luck.
 - **Measure before you believe your eyes.** The person looked slimmer, but the belly was 34% of the picture width before and 34 to 35% after.
+- **A wrong description ends up in the picture.** `gemma3:4b` called slim trousers "wide leg", and the picture showed them wide, although the reference photo was right. Let people correct the text before a picture is made.
 - A back view is invented when the garment was photographed only from the front. Say so in the interface.
 - Ask for consent, keep the photo private, label the result as made by AI, and let people delete both.
 
