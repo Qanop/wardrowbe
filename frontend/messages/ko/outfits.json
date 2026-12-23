@@ -30,7 +30,12 @@
   },
   "canvas": {
     "empty": "아래 아이템을 탭해서 코디를 만들어 보세요",
-    "removeItem": "{name} 제거"
+    "lockItem": "섞을 때 {name} 유지",
+    "noOther": "가진 옷으로는 다른 코디를 만들 수 없어요. 잠금을 풀거나 다른 상황을 선택해 보세요.",
+    "removeItem": "{name} 제거",
+    "shuffle": "섞기",
+    "shuffleFailed": "코디를 섞지 못했어요",
+    "shuffleHint": "내 옷으로 무작위 코디를 만들어요. 잠근 옷은 그대로예요."
   },
   "cards": {
     "ai": "AI",

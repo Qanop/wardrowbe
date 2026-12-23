@@ -172,6 +172,15 @@ export function useApplyStyleColors() {
   });
 }
 
+/** A random outfit from the user's own clothes around the locked pieces. */
+export function useShuffleOutfit() {
+  useSetTokenIfAvailable();
+  return useMutation({
+    mutationFn: (body: { locked: string[]; shown: string[]; occasion?: string }) =>
+      api.post<{ items: StyleItem[] }>('/style/shuffle', body),
+  });
+}
+
 /** The mirror's verdict on the user's own items, without a photo or AI. */
 export function useStyleCheck(items: string[], occasion: string | null) {
   const { status } = useSession();

@@ -30,7 +30,12 @@
   },
   "canvas": {
     "empty": "Tippe unten auf Stücke, um dein Outfit zusammenzustellen",
-    "removeItem": "{name} entfernen"
+    "lockItem": "{name} beim Mischen behalten",
+    "noOther": "Mit deiner Kleidung geht hier kein anderes Outfit. Entsperre ein Stück oder wähle einen anderen Anlass.",
+    "removeItem": "{name} entfernen",
+    "shuffle": "Mischen",
+    "shuffleFailed": "Das Outfit konnte nicht gemischt werden",
+    "shuffleHint": "Ein zufälliges Outfit aus deiner Kleidung. Gesperrte Stücke bleiben."
   },
   "cards": {
     "ai": "KI",

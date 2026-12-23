@@ -30,7 +30,12 @@
   },
   "canvas": {
     "empty": "Appuyez sur les articles ci-dessous pour commencer à composer votre tenue",
-    "removeItem": "Supprimer {name}"
+    "lockItem": "Garder {name} en mélangeant",
+    "noOther": "Vos vêtements ne permettent pas d'autre tenue ici. Déverrouillez une pièce ou choisissez une autre occasion.",
+    "removeItem": "Supprimer {name}",
+    "shuffle": "Mélanger",
+    "shuffleFailed": "Impossible de mélanger la tenue",
+    "shuffleHint": "Une tenue au hasard parmi vos vêtements. Les pièces verrouillées restent."
   },
   "cards": {
     "ai": "IA",

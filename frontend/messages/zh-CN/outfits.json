@@ -30,7 +30,12 @@
   },
   "canvas": {
     "empty": "点击下方的单品开始搭配您的穿搭",
-    "removeItem": "移除 {name}"
+    "lockItem": "随机搭配时保留{name}",
+    "noOther": "你的衣服在这里搭不出别的穿搭。请解锁一件单品或选择其他场合。",
+    "removeItem": "移除 {name}",
+    "shuffle": "随机搭配",
+    "shuffleFailed": "无法随机搭配",
+    "shuffleHint": "从你的衣服中随机搭出一套，锁定的单品会保留。"
   },
   "cards": {
     "ai": "AI",

@@ -30,7 +30,12 @@
   },
   "canvas": {
     "empty": "Tap items below to start building your outfit",
-    "removeItem": "Remove {name}"
+    "lockItem": "Keep {name} when shuffling",
+    "noOther": "Your clothes allow no other outfit here. Unlock a piece or choose another occasion.",
+    "removeItem": "Remove {name}",
+    "shuffle": "Shuffle",
+    "shuffleFailed": "Could not shuffle the outfit",
+    "shuffleHint": "A random outfit from your clothes. Locked pieces stay."
   },
   "cards": {
     "ai": "AI",

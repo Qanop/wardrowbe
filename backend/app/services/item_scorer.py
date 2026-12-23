@@ -321,6 +321,11 @@ def rank_by_season(items: list[ClothingItem], current_season: str) -> list[Cloth
     return sorted(items, key=lambda item: (-_season_score(item, current_season), random()))
 
 
+def season_fit(item: ClothingItem, season: str) -> float:
+    """How well a piece goes with a season, from 0 to 1, whatever the weather is."""
+    return _season_score(item, season)
+
+
 def _season_score(
     item: ClothingItem,
     current_season: str,

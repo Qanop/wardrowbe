@@ -30,7 +30,12 @@
   },
   "canvas": {
     "empty": "Tocca i capi qui sotto per iniziare a comporre il tuo outfit",
-    "removeItem": "Rimuovi {name}"
+    "lockItem": "Tieni {name} quando mescoli",
+    "noOther": "Con i tuoi capi non c'è un altro outfit possibile qui. Sblocca un capo o scegli un'altra occasione.",
+    "removeItem": "Rimuovi {name}",
+    "shuffle": "Mescola",
+    "shuffleFailed": "Impossibile mescolare l'outfit",
+    "shuffleHint": "Un outfit a caso dai tuoi capi. I capi bloccati restano."
   },
   "cards": {
     "ai": "IA",

@@ -26,7 +26,9 @@ from app.services.color_season import (
     season_from_stored,
     traits_from_stored,
 )
+from app.services.dislikes import DislikeService
 from app.services.image_service import ImageService
+from app.services.item_scorer import season_for_user
 from app.services.item_service import ItemService
 from app.services.outfit_mirror import (
     Finding,
@@ -36,6 +38,7 @@ from app.services.outfit_mirror import (
     review_outfit,
 )
 from app.services.preference_service import PreferenceService
+from app.services.shuffle import shuffle_outfit
 from app.services.wardrobe_review import DORMANT_DAYS, review_wardrobe
 from app.utils.answer_format import MIRROR
 from app.utils.auth import get_current_user
@@ -126,6 +129,18 @@ class StyleCheckRequest(BaseModel):
 class StyleCheckResponse(BaseModel):
     # `garments` in a finding are positions in the request's `items`.
     findings: list[MirrorFinding]
+
+
+class ShuffleRequest(BaseModel):
+    # Pieces that stay.
+    locked: list[UUID] = Field(default_factory=list, max_length=20)
+    # The outfit on screen, which should not come again.
+    shown: list[UUID] = Field(default_factory=list, max_length=20)
+    occasion: Occasion | None = None
+
+
+class ShuffleResponse(BaseModel):
+    items: list[StyleItem]
 
 
 class MirrorResponse(BaseModel):
@@ -343,6 +358,31 @@ async def check_outfit(
     )
     positions = [n for n, _ in judged]
     return StyleCheckResponse(findings=[_finding_response(f, positions) for f in findings])
+
+
+@router.post("/shuffle", response_model=ShuffleResponse)
+async def shuffle(
+    body: ShuffleRequest, db: DbSession, current_user: CurrentUser
+) -> ShuffleResponse:
+    """A random outfit from the user's clothes around the locked pieces. Uses no AI."""
+    preferences = await _preferences(db, current_user)
+    owned = {item.id: item for item in await _ready_items(db, current_user)}
+    if not owned.keys() >= set(body.locked):
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "ITEMS_NOT_FOUND", "One or more items were not found"
+        )
+    service = DislikeService(db, current_user.id)
+    dislikes = await (service.for_occasion(body.occasion) if body.occasion else service.named())
+    outfit = await asyncio.to_thread(
+        shuffle_outfit,
+        await wearable_items(db, current_user, preferences),
+        [owned[item_id] for item_id in dict.fromkeys(body.locked)],
+        occasion=body.occasion,
+        season=season_for_user(current_user, get_user_today(current_user)),
+        dislikes=dislikes,
+        shown=body.shown,
+    )
+    return ShuffleResponse(items=[StyleItem.model_validate(item) for item in outfit])
 
 
 @router.post("/mirror", response_model=MirrorResponse)

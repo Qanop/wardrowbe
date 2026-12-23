@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { CanvasPanel } from '@/components/studio/canvas-panel';
+import { ShuffleButton } from '@/components/studio/shuffle-button';
 import { StyleCheck } from '@/components/studio/style-check';
 import { DetailsPanel } from '@/components/studio/details-panel';
 import { ItemPicker } from '@/components/shared/item-picker';
@@ -55,6 +56,8 @@ export default function StudioEditorPage() {
   const isEditMode = !!editId;
 
   const [state, dispatch] = useReducer(studioReducer, INITIAL_STUDIO_STATE);
+  // What a shuffle picked. Pieces the user chose are not in here, so a shuffle keeps them.
+  const [unlocked, setUnlocked] = useState<ReadonlySet<string>>(new Set());
   const loadedSeasons = useRef<string[]>([]);
   const [draftPrompted, setDraftPrompted] = useState(false);
   const [pendingDraft, setPendingDraft] = useState<StudioDraft | null>(null);
@@ -171,7 +174,23 @@ export default function StudioEditorPage() {
     [state.items]
   );
 
+  const handleToggleLock = useCallback((itemId: string) => {
+    setUnlocked((current) => {
+      const next = new Set(current);
+      if (!next.delete(itemId)) next.add(itemId);
+      return next;
+    });
+  }, []);
+
+  const handleShuffled = (items: StudioItem[]) => {
+    const locked = new Set(state.items.filter((i) => !unlocked.has(i.id)).map((i) => i.id));
+    setUnlocked(new Set(items.filter((i) => !locked.has(i.id)).map((i) => i.id)));
+    dispatch({ type: 'REPLACE_CANVAS', items });
+  };
+
   const handleToggle = useCallback((item: Item) => {
+    // Choosing a piece by hand locks it, also when a shuffle had it before.
+    setUnlocked((current) => new Set(Array.from(current).filter((id) => id !== item.id)));
     const existing = state.items.find((i) => i.id === item.id);
     if (existing) {
       dispatch({ type: 'REMOVE_ITEM', itemId: item.id });
@@ -420,6 +439,14 @@ export default function StudioEditorPage() {
               <CanvasPanel
                 items={state.items}
                 onRemove={(id) => dispatch({ type: 'REMOVE_ITEM', itemId: id })}
+                unlocked={unlocked}
+                onToggleLock={handleToggleLock}
+              />
+              <ShuffleButton
+                items={state.items}
+                unlocked={unlocked}
+                occasion={state.occasion}
+                onShuffled={handleShuffled}
               />
               <StyleCheck
                 items={state.items}

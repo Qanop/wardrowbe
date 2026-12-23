@@ -231,9 +231,10 @@ def can_complete_outfit(item_ids: list[UUID], item_type_map: dict[UUID, str]) ->
     return reachable(frozenset(missing_regions(item_ids, item_type_map)), claimed)
 
 
-def fill_missing_regions(
+def dress_missing_regions(
     item_ids: list[UUID], ranked_candidate_ids: list[UUID], item_type_map: dict[UUID, str]
 ) -> list[UUID]:
+    """The best ranked pieces that dress what the given ones leave bare."""
     claimed = frozenset().union(*(_slots_for_type(item_type_map.get(iid, "")) for iid in item_ids))
     plan = _best_fill(
         frozenset(missing_regions(item_ids, item_type_map)),
@@ -242,7 +243,13 @@ def fill_missing_regions(
         frozenset(item_ids),
         claimed,
     )
-    added = [iid for iid, _ in plan]
+    return [iid for iid, _ in plan]
+
+
+def fill_missing_regions(
+    item_ids: list[UUID], ranked_candidate_ids: list[UUID], item_type_map: dict[UUID, str]
+) -> list[UUID]:
+    added = dress_missing_regions(item_ids, ranked_candidate_ids, item_type_map)
     for iid in added:
         covered = _regions(item_type_map[iid])
         regions = ", ".join(r for r in REGION_SLOTS if r in covered)

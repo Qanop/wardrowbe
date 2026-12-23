@@ -81,14 +81,14 @@ describe('DetailsPanel AI assist', () => {
 describe('CanvasPanel', () => {
   it('labels a type without a role through the type catalog', () => {
     const kimono = { ...studioItem('1', 'kimono', 'Kimono'), thumbnail_url: '/kimono.jpg' }
-    render(<CanvasPanel items={[kimono]} onRemove={vi.fn()} />)
+    render(<CanvasPanel items={[kimono]} onRemove={vi.fn()} unlocked={new Set()} onToggleLock={vi.fn()} />)
     expect(screen.getByText('constants.types.kimono')).toBeTruthy()
     expect(screen.queryByText('kimono')).toBeNull()
   })
 
   it('shows the whole photo of a canvas piece instead of cropping it', () => {
     const kimono = { ...studioItem('1', 'kimono', 'Kimono'), thumbnail_url: '/kimono.jpg' }
-    render(<CanvasPanel items={[kimono]} onRemove={vi.fn()} />)
+    render(<CanvasPanel items={[kimono]} onRemove={vi.fn()} unlocked={new Set()} onToggleLock={vi.fn()} />)
     const photo = screen.getByAltText('Kimono')
     expect(photo).toHaveClass('object-contain')
     expect(photo).not.toHaveClass('object-cover')
