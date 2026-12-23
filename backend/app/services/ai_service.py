@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from app.config import get_settings
 from app.services.garment_detector import DETECTION_EXAMPLE, DetectedGarment, parse_detection
+from app.utils.answer_format import TAGS, response_format
 from app.utils.errors import Coded
 from app.utils.garment_vocabulary import (
     COLORS,
@@ -128,14 +129,6 @@ def compute_tag_completeness(tags: "ClothingTags") -> float:
     return round(score, 2)
 
 
-def _message_rejects_logprobs(message: str) -> bool:
-    return "logprobs" in message.lower()
-
-
-def _response_rejects_logprobs(response: httpx.Response) -> bool:
-    return response.status_code == 400 and _message_rejects_logprobs(response.text)
-
-
 def _response_body(response: httpx.Response) -> object:
     try:
         return response.json()
@@ -168,27 +161,41 @@ def _provider_error_message(data: object) -> str | None:
     return "provider returned an error response"
 
 
-_REASONING_EFFORT_REJECTION_MARKERS = (
-    "reasoning_effort",
-    "reasoning",
-    "think value",
-    "unsupported parameter",
-)
+# Servers disagree on how they name the field they are rejecting. OpenAI answers
+# "Unsupported parameter: 'reasoning_effort' ...", while Ollama releases predating the
+# "none" effort level answer `invalid think value: "none" (must be "high", "medium",
+# "low", true, or false)` and never mention reasoning_effort at all. Matching only the
+# OpenAI wording would leave those Ollama users with every request failing, because the
+# default effort is sent on every call and the strip-and-retry would never fire.
+# The format comes first, because "unsupported parameter" can be about any of them.
+_REJECTION_MARKERS = {
+    "response_format": (
+        "response_format",
+        "response format",
+        "json_schema",
+        "grammar",
+        "required for format",
+    ),
+    "logprobs": ("logprobs",),
+    "reasoning_effort": ("reasoning_effort", "reasoning", "think value", "unsupported parameter"),
+}
 
 
-def _message_rejects_reasoning_effort(message: str) -> bool:
-    # Servers disagree on how they name the field they are rejecting. OpenAI answers
-    # "Unsupported parameter: 'reasoning_effort' ...", while Ollama releases predating the
-    # "none" effort level answer `invalid think value: "none" (must be "high", "medium",
-    # "low", true, or false)` and never mention reasoning_effort at all. Matching only the
-    # OpenAI wording would leave those Ollama users with every request failing, because the
-    # default effort is sent on every call and the strip-and-retry would never fire.
+def _rejected_option(options: dict, message: str, status_code: int | None = None) -> str | None:
+    """The optional parameter an endpoint refused, or None when the error is about the request.
+
+    `status_code` is None for an error that came in the body of a successful response.
+    """
     text = message.lower()
-    return any(marker in text for marker in _REASONING_EFFORT_REJECTION_MARKERS)
-
-
-def _response_rejects_reasoning_effort(response: httpx.Response) -> bool:
-    return response.status_code == 400 and _message_rejects_reasoning_effort(response.text)
+    for option, markers in _REJECTION_MARKERS.items():
+        # Ollama answers 500 to a format it cannot use.
+        codes = (None, 400, 422, 500) if option == "response_format" else (None, 400)
+        if option in options and status_code in codes and any(m in text for m in markers):
+            return option
+    # Not every server says what it dislikes about a schema.
+    if status_code in (400, 422) and "response_format" in options:
+        return "response_format"
+    return None
 
 
 _CONFIDENCE_FIELDS = {"type", "primary_color", "pattern", "material", "formality"}
@@ -451,12 +458,34 @@ class AIService:
         )
         return tags
 
+    def _optional_parameters(self, answer_schema: dict | None, logprobs: bool = False) -> dict:
+        """What a request asks for that an endpoint may refuse without the request being wrong."""
+        options: dict = {}
+        if answer_schema and self.settings.ai_fixed_answer_format:
+            options["response_format"] = response_format(answer_schema)
+        if logprobs:
+            options["logprobs"] = True
+            options["top_logprobs"] = 3
+        if self.settings.ai_reasoning_effort:
+            options["reasoning_effort"] = self.settings.ai_reasoning_effort
+        return options
+
+    @staticmethod
+    def _drop_option(
+        options: dict, rejected: str, endpoint: AIEndpointConfig, reason: object
+    ) -> None:
+        logger.warning(f"{endpoint.name} rejected {rejected}, retrying without it: {reason}")
+        del options[rejected]
+        if rejected == "logprobs":
+            del options["top_logprobs"]
+
     async def _call_with_fallback(
         self,
         messages: list,
         task_name: str,
         use_vision_model: bool = True,
         request_logprobs: bool = False,
+        answer_schema: dict | None = None,
     ) -> tuple[str | None, Exception | None, list | None]:
         last_error = None
         every_endpoint_repeats = True
@@ -464,9 +493,7 @@ class AIService:
         for endpoint in self._endpoints:
             logger.info(f"Trying AI endpoint for {task_name}: {endpoint.name}")
             model = endpoint.vision_model if use_vision_model else endpoint.text_model
-            use_logprobs = request_logprobs
-            use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
-            current_reasoning_effort = self.settings.ai_reasoning_effort
+            options = self._optional_parameters(answer_schema, request_logprobs)
 
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
                 attempt = 0
@@ -477,12 +504,8 @@ class AIService:
                             "messages": messages,
                             "stream": False,
                             "max_tokens": self.settings.ai_max_tokens,
+                            **options,
                         }
-                        if use_logprobs:
-                            request_body["logprobs"] = True
-                            request_body["top_logprobs"] = 3
-                        if use_reasoning_effort and current_reasoning_effort:
-                            request_body["reasoning_effort"] = current_reasoning_effort
 
                         async with ai_turn(endpoint.url):
                             response = await client.post(
@@ -495,27 +518,14 @@ class AIService:
                         data = _response_body(response)
                         provider_error = _provider_error_message(data)
                         if provider_error is not None:
-                            if use_logprobs and _message_rejects_logprobs(provider_error):
-                                logger.warning(
-                                    f"{endpoint.name} rejected logprobs for {task_name}, "
-                                    f"retrying without it: {provider_error}"
-                                )
-                                use_logprobs = False
-                                continue
-                            if use_reasoning_effort and _message_rejects_reasoning_effort(
-                                provider_error
-                            ):
-                                logger.warning(
-                                    f"{endpoint.name} rejected reasoning_effort for {task_name}, "
-                                    f"retrying without it: {provider_error}"
-                                )
-                                use_reasoning_effort = False
+                            if rejected := _rejected_option(options, provider_error):
+                                self._drop_option(options, rejected, endpoint, provider_error)
                                 continue
                             raise _AIProviderResponseError(provider_error)
                         choice = _first_choice(data)
                         content = choice["message"].get("content")
                         logprobs_content = None
-                        if use_logprobs:
+                        if "logprobs" in options:
                             lp = choice.get("logprobs")
                             if lp:
                                 logprobs_content = lp.get("content")
@@ -534,14 +544,14 @@ class AIService:
                         last_error = empty_error
                         logger.warning(str(empty_error))
                         action = _empty_response_action(
-                            choice, use_reasoning_effort and current_reasoning_effort != "none"
+                            choice, options.get("reasoning_effort", "none") != "none"
                         )
                         if action == "lower_reasoning":
                             logger.info(
                                 f"Retrying {task_name} via {endpoint.name} with "
                                 "reasoning_effort='none' to prevent truncation"
                             )
-                            current_reasoning_effort = "none"
+                            options["reasoning_effort"] = "none"
                             continue
                         if action == "next_endpoint":
                             break
@@ -550,25 +560,16 @@ class AIService:
                         last_error = e
                         logger.warning(f"Provider error from {endpoint.name}: {e}")
                     except httpx.HTTPStatusError as e:
-                        # Some providers (e.g. Gemini's OpenAI-compat endpoint, or Gemini
-                        # native without the paid tier) reject the logprobs param outright.
-                        # Retry the same attempt without it instead of burning the retry
-                        # budget or losing the tags entirely - this doesn't count against
+                        # Some providers reject an optional parameter outright (e.g. logprobs
+                        # on Gemini's OpenAI-compat endpoint, or on Gemini native without the
+                        # paid tier). Retry the same attempt without it instead of burning the
+                        # retry budget or losing the tags entirely - this doesn't count against
                         # ai_max_retries since it's a capability mismatch, not a transient
                         # failure.
-                        if use_logprobs and _response_rejects_logprobs(e.response):
-                            logger.warning(
-                                f"{endpoint.name} rejected logprobs for {task_name}, "
-                                f"retrying without it: {e}"
-                            )
-                            use_logprobs = False
-                            continue
-                        if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
-                            logger.warning(
-                                f"{endpoint.name} rejected reasoning_effort for {task_name}, "
-                                f"retrying without it: {e}"
-                            )
-                            use_reasoning_effort = False
+                        if rejected := _rejected_option(
+                            options, e.response.text, e.response.status_code
+                        ):
+                            self._drop_option(options, rejected, endpoint, e)
                             continue
                         last_error = e
                         logger.warning(f"HTTP error from {endpoint.name}: {e}")
@@ -631,7 +632,7 @@ class AIService:
 
         # First pass: structured tags with logprobs for real confidence
         tags_content, tags_error, logprobs_content = await self._call_with_fallback(
-            messages_tags, "tags", request_logprobs=True
+            messages_tags, "tags", request_logprobs=True, answer_schema=TAGS
         )
         if tags_content:
             tags = self._parse_tags_from_response(tags_content)
@@ -698,7 +699,9 @@ class AIService:
             raise error or AIUnusableResponseError("AI returned nothing usable")
         return parse_detection(content)
 
-    async def read_photo(self, image: bytes, system_prompt: str, task_name: str) -> str:
+    async def read_photo(
+        self, image: bytes, system_prompt: str, task_name: str, answer_schema: dict | None = None
+    ) -> str:
         """The vision model's raw reply about a photo.
 
         Raises when no endpoint gave an answer.
@@ -716,7 +719,9 @@ class AIService:
                 ],
             },
         ]
-        content, error, _ = await self._call_with_fallback(messages, task_name)
+        content, error, _ = await self._call_with_fallback(
+            messages, task_name, answer_schema=answer_schema
+        )
         if content is None:
             raise error or AIUnusableResponseError("AI returned nothing usable")
         return content
@@ -795,6 +800,7 @@ class AIService:
         prompt: str,
         system_prompt: str | None = None,
         return_metadata: bool = False,
+        answer_schema: dict | None = None,
     ) -> str | TextGenerationResult:
         messages = []
         if system_prompt:
@@ -806,11 +812,11 @@ class AIService:
         for endpoint in self._endpoints:
             logger.info(f"Trying text generation via {endpoint.name}")
 
-            use_reasoning_effort = bool(self.settings.ai_reasoning_effort)
-            current_reasoning_effort = self.settings.ai_reasoning_effort
+            options = self._optional_parameters(answer_schema)
 
             async with httpx.AsyncClient(timeout=self.timeout, follow_redirects=True) as client:
-                for attempt in range(self.settings.ai_max_retries):
+                attempt = 0
+                while attempt < self.settings.ai_max_retries:
                     try:
                         request_body = {
                             "model": endpoint.text_model,
@@ -818,9 +824,8 @@ class AIService:
                             "stream": False,
                             "temperature": 0.4,
                             "max_tokens": self.settings.ai_max_tokens,
+                            **options,
                         }
-                        if use_reasoning_effort and current_reasoning_effort:
-                            request_body["reasoning_effort"] = current_reasoning_effort
 
                         async with ai_turn(endpoint.url):
                             response = await client.post(
@@ -833,14 +838,8 @@ class AIService:
                         data = _response_body(response)
                         provider_error = _provider_error_message(data)
                         if provider_error is not None:
-                            if use_reasoning_effort and _message_rejects_reasoning_effort(
-                                provider_error
-                            ):
-                                logger.warning(
-                                    f"{endpoint.name} rejected reasoning_effort, "
-                                    f"retrying without it: {provider_error}"
-                                )
-                                use_reasoning_effort = False
+                            if rejected := _rejected_option(options, provider_error):
+                                self._drop_option(options, rejected, endpoint, provider_error)
                                 continue
                             raise _AIProviderResponseError(provider_error)
                         choice = _first_choice(data)
@@ -855,20 +854,19 @@ class AIService:
                             last_error = empty_error
                             logger.warning(str(last_error))
                             action = _empty_response_action(
-                                choice, use_reasoning_effort and current_reasoning_effort != "none"
+                                choice, options.get("reasoning_effort", "none") != "none"
                             )
                             if action == "lower_reasoning":
                                 logger.info(
                                     f"Retrying text generation via {endpoint.name} with "
                                     "reasoning_effort='none' to prevent truncation"
                                 )
-                                current_reasoning_effort = "none"
+                                options["reasoning_effort"] = "none"
                                 continue
                             if action == "next_endpoint":
                                 break
-                            if attempt < self.settings.ai_max_retries - 1:
-                                continue
-                            break
+                            attempt += 1
+                            continue
 
                         logger.info(
                             f"Text generation successful via {endpoint.name} (model: {used_model})"
@@ -885,24 +883,19 @@ class AIService:
                     except _AIProviderResponseError as e:
                         last_error = e
                         logger.warning(f"Provider error from {endpoint.name}: {e}")
-                        if attempt < self.settings.ai_max_retries - 1:
-                            continue
                     except httpx.HTTPStatusError as e:
-                        if use_reasoning_effort and _response_rejects_reasoning_effort(e.response):
-                            logger.warning(
-                                f"{endpoint.name} rejected reasoning_effort, retrying without it: {e}"
-                            )
-                            use_reasoning_effort = False
+                        if rejected := _rejected_option(
+                            options, e.response.text, e.response.status_code
+                        ):
+                            self._drop_option(options, rejected, endpoint, e)
                             continue
                         last_error = e
                         logger.warning(f"HTTP error from {endpoint.name}: {e}")
-                        if attempt < self.settings.ai_max_retries - 1:
-                            continue
                     except httpx.RequestError as e:
                         last_error = e
                         logger.warning(f"Request error from {endpoint.name}: {e}")
-                        if attempt < self.settings.ai_max_retries - 1:
-                            continue
+
+                    attempt += 1
 
         if last_error:
             raise last_error

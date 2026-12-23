@@ -22,6 +22,7 @@ from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
 from app.services.item_scorer import rank_by_season, season_for_user
 from app.services.recommendation_service import fill_best_partial
+from app.utils.answer_format import pairings as pairings_format
 from app.utils.clothing import (
     can_wear_together,
     covered_regions,
@@ -144,38 +145,20 @@ class PairingService:
             json_str = re.sub(r"/\*[\s\S]*?\*/", "", json_str)
             return json_str
 
-        # Try direct JSON parse
-        try:
-            result = json.loads(content.strip())
-            if isinstance(result, list):
-                return result
-            # If it's a dict with pairings array
-            if isinstance(result, dict) and "pairings" in result:
+        def pairings_in(result: object) -> list[dict]:
+            if isinstance(result, dict) and isinstance(result.get("pairings"), list):
                 return result["pairings"]
-            return [result]
-        except json.JSONDecodeError:
-            pass
+            return result if isinstance(result, list) else [result]
 
-        # Try with comments stripped
-        try:
-            result = json.loads(strip_comments(content.strip()))
-            if isinstance(result, list):
-                return result
-            return [result]
-        except json.JSONDecodeError:
-            pass
-
-        # Try extracting JSON from markdown code block
-        json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", content)
-        if json_match:
-            extracted = json_match.group(1)
-            try:
-                result = json.loads(extracted)
-                if isinstance(result, list):
-                    return result
-                return [result]
-            except json.JSONDecodeError:
-                pass
+        candidates = [content.strip()]
+        if json_match := re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", content):
+            candidates.append(json_match.group(1))
+        for candidate in candidates:
+            for text in (candidate, strip_comments(candidate)):
+                try:
+                    return pairings_in(json.loads(text))
+                except json.JSONDecodeError:
+                    continue
 
         # Try finding JSON array with balanced brackets
         start_idx = content.find("[")
@@ -258,7 +241,9 @@ class PairingService:
 
         # Call AI
         try:
-            result = await ai_service.generate_text(prompt, return_metadata=True)
+            result = await ai_service.generate_text(
+                prompt, return_metadata=True, answer_schema=pairings_format(num_pairings)
+            )
             logger.info(f"AI pairings generated (model: {result.model})")
             logger.debug(f"AI raw response: {result.content[:500]}")
             pairings_data = self._parse_ai_response(result.content)

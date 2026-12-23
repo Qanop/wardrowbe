@@ -1192,7 +1192,7 @@ class TestHotDayLegwear:
     async def test_a_single_outfit_prompt_shows_valid_json(self, db_session, test_user):
         await self._hot_day_outfits(db_session, test_user, [[2, 3, 4]], single_outfit=True)
 
-        prompt = str(self.ai.generate_text.call_args)
+        prompt = self.ai.generate_text.call_args.args[0]
         assert '{"items": [item numbers]' in prompt
         assert "{{" not in prompt and "}}" not in prompt
 

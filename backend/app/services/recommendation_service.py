@@ -47,6 +47,7 @@ from app.services.weather_service import (
     WeatherService,
     WeatherServiceError,
 )
+from app.utils.answer_format import OUTFIT, OUTFITS
 from app.utils.clothing import (
     can_complete_outfit,
     canonical_item_order,
@@ -1089,7 +1090,9 @@ class RecommendationService:
         )
 
         try:
-            result = await ai_service.generate_text(prompt, return_metadata=True)
+            result = await ai_service.generate_text(
+                prompt, return_metadata=True, answer_schema=OUTFIT if single_outfit else OUTFITS
+            )
             logger.info(
                 f"AI recommendation generated (model: {result.model}, endpoint: {result.endpoint})"
             )

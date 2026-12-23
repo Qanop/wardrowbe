@@ -39,6 +39,9 @@ data:
   # otherwise spends the whole completion budget on hidden monologue and returns
   # empty content. Leave blank to send no reasoning_effort at all.
   AI_REASONING_EFFORT: "none"
+  # Sends the exact shape of the answer (a JSON schema) with a question. Small local
+  # models need it; an endpoint that refuses it is asked again without.
+  AI_FIXED_ANSWER_FORMAT: "true"
   # How many items the worker analyzes at once. One at a time because a
   # single local model serves requests serially, so N in flight multiplies
   # each request's latency by N against AI_TIMEOUT. The backend reads it too,

@@ -103,6 +103,9 @@ class Settings(BaseSettings):
     ai_max_retries: int = Field(default=3)
     ai_max_tokens: int = Field(default=8000)
     ai_reasoning_effort: str | None = Field(default="none")
+    # Send a JSON schema with every question that needs a structured answer. An endpoint that
+    # refuses it is asked again without.
+    ai_fixed_answer_format: bool = Field(default=True)
     # Items listed in an outfit prompt, best first. Fewer items fit a model with a small context.
     ai_max_prompt_items: int = Field(default=70, ge=15)
 

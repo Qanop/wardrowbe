@@ -28,6 +28,7 @@ from app.services.inspo_match import own_matches
 from app.services.inspo_service import LOOK_EXAMPLE, InspoService, garments_of, look_prompt
 from app.services.outfit_mirror import WornGarment, parse_reading
 from app.services.preference_service import PreferenceService
+from app.utils.answer_format import LOOK
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.garment_vocabulary import COLORS, FORMALITY, ITEM_ROLE, PATTERNS
@@ -255,7 +256,7 @@ async def read_look(look_id: UUID, db: DbSession, current_user: CurrentUser) -> 
     preferences = await PreferenceService(db).get_preferences(current_user.id)
     ai = AIService(endpoints=preferences.ai_endpoints if preferences else None)
     try:
-        reply = await ai.read_photo(photo, look_prompt(), "inspo look")
+        reply = await ai.read_photo(photo, look_prompt(), "inspo look", LOOK)
     except GPUBusyError:
         raise
     except Exception as e:
@@ -355,6 +356,7 @@ async def read_piece_photo(
         preferences.ai_endpoints if preferences else None,
         look_prompt(),
         "buy check photo",
+        LOOK,
     )
     garments = parse_reading(reply, LOOK_EXAMPLE).garments
     if not garments:

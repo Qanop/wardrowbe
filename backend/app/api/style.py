@@ -37,6 +37,7 @@ from app.services.outfit_mirror import (
 )
 from app.services.preference_service import PreferenceService
 from app.services.wardrobe_review import DORMANT_DAYS, review_wardrobe
+from app.utils.answer_format import MIRROR
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.garment_vocabulary import ITEM_ROLE
@@ -180,7 +181,12 @@ async def _ready_items(db: DbSession, user: User) -> list[ClothingItem]:
 
 
 async def _read_photo(
-    image: UploadFile, user: User, ai_endpoints: list[dict] | None, prompt: str, task_name: str
+    image: UploadFile,
+    user: User,
+    ai_endpoints: list[dict] | None,
+    prompt: str,
+    task_name: str,
+    answer_schema: dict,
 ) -> str:
     try:
         require_internal_ai("vision")
@@ -200,7 +206,9 @@ async def _read_photo(
     except ValueError as e:
         raise http_error(status.HTTP_400_BAD_REQUEST, e, "INVALID_IMAGE") from None
     try:
-        return await AIService(endpoints=ai_endpoints).read_photo(photo, prompt, task_name)
+        return await AIService(endpoints=ai_endpoints).read_photo(
+            photo, prompt, task_name, answer_schema
+        )
     except GPUBusyError:
         raise
     except Exception as e:
@@ -351,6 +359,7 @@ async def outfit_mirror(
         preferences.ai_endpoints if preferences else None,
         mirror_prompt(current_user.locale),
         "outfit mirror",
+        MIRROR,
     )
     reading = parse_reading(reply)
     if not reading.garments:
