@@ -4,7 +4,21 @@ wardrowbe can show an outfit on a photo of you. It sends your photo and one pict
 
 ## 1. Make the workflow
 
-wardrowbe brings no workflow, because the right one depends on your graphics card. Any image editing model that takes two reference pictures and a text works.
+Any image editing model that takes two reference pictures and a text works. Which one is right depends on your graphics card. Models that only make pictures from text, such as Z-Image Turbo, cannot dress a person in a photo.
+
+### Ready-made: FLUX.2 klein 4B
+
+[comfyui-flux2-klein.json](comfyui-flux2-klein.json) needs only nodes that come with ComfyUI. Update ComfyUI, download these files into its `models` folder, and use the file as it is in step 2:
+
+| File | Folder | Size |
+|------|--------|------|
+| [flux-2-klein-4b-fp8.safetensors](https://huggingface.co/black-forest-labs/FLUX.2-klein-4b-fp8) | `diffusion_models` | 4.1 GB |
+| [qwen_3_4b_fp4_flux2.safetensors](https://huggingface.co/Comfy-Org/flux2-klein-4B/tree/main/split_files/text_encoders) | `text_encoders` | 3.9 GB |
+| [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/tree/main/split_files/vae) | `vae` | 0.3 GB |
+
+If the graphics card runs out of memory, start ComfyUI with `--reserve-vram 1`, or lower both `megapixels` values in the file from 0.6 to 0.4.
+
+### Your own workflow
 
 1. Open an image editing workflow with two Load Image nodes in ComfyUI and run it once by hand with a photo of yourself and a picture of clothes, until you like the result.
 2. Rename three nodes (right-click, Title). wardrowbe finds them by these names:
