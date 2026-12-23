@@ -1,11 +1,10 @@
-import { cookies, headers } from 'next/headers';
+import { cookies } from 'next/headers';
 import { getRequestConfig } from 'next-intl/server';
 import {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
   NAMESPACES,
   isValidLocale,
-  resolveLocale,
   type Namespace,
   type SupportedLocale,
 } from '@/lib/i18n/locales';
@@ -42,45 +41,18 @@ async function loadMessages(locale: SupportedLocale): Promise<Messages> {
   return messages;
 }
 
-async function detectLocale(): Promise<SupportedLocale> {
-  let cookieLocale: string | undefined;
+// English until someone picks another language: the browser's own language is not used.
+async function chosenLocale(): Promise<SupportedLocale> {
   try {
-    cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value;
+    const locale = (await cookies()).get(LOCALE_COOKIE)?.value;
+    return isValidLocale(locale) ? locale : DEFAULT_LOCALE;
   } catch {
-    cookieLocale = undefined;
+    return DEFAULT_LOCALE;
   }
-  if (isValidLocale(cookieLocale)) return cookieLocale;
-
-  // No explicit choice stored yet, so honour the browser's preference on first visit.
-  let acceptLanguage: string | null = null;
-  try {
-    acceptLanguage = (await headers()).get('accept-language');
-  } catch {
-    acceptLanguage = null;
-  }
-  if (!acceptLanguage) return DEFAULT_LOCALE;
-
-  const preferences = acceptLanguage
-    .split(',')
-    .map((part) => {
-      const [tag, ...params] = part.trim().split(';');
-      const q = params.find((p) => p.trim().startsWith('q='));
-      return { tag: tag.trim(), quality: q ? Number.parseFloat(q.split('=')[1]) || 0 : 1 };
-    })
-    .filter((p) => p.tag && p.tag !== '*')
-    .sort((a, b) => b.quality - a.quality);
-
-  for (const { tag } of preferences) {
-    if (tag.toLowerCase().split('-')[0] === 'en') return DEFAULT_LOCALE;
-    const resolved = resolveLocale(tag);
-    if (resolved !== DEFAULT_LOCALE) return resolved;
-  }
-
-  return DEFAULT_LOCALE;
 }
 
 export default getRequestConfig(async () => {
-  const locale = await detectLocale();
+  const locale = await chosenLocale();
 
   return {
     locale,

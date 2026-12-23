@@ -74,7 +74,7 @@ export function useUpdateUserProfile({ toastsOwnErrors = false } = {}) {
   });
 }
 
-// The UI language comes from the NEXT_LOCALE cookie or Accept-Language, never from the profile,
+// The UI language comes from the NEXT_LOCALE cookie or is English, never from the profile,
 // so the profile follows the UI: the tagging worker writes AI descriptions in profile.locale.
 // One attempt per locale because a failed save must not repeat on every profile refetch; the
 // next page load tries again. A tab whose locale no longer matches the cookie was switched away

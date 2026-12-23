@@ -62,22 +62,3 @@ export function readLocaleCookie(): SupportedLocale | undefined {
     ?.slice(prefix.length);
   return isValidLocale(value) ? value : undefined;
 }
-
-/** Maps a browser Accept-Language tag onto a supported locale: exact match first, then the
- *  base language, so `de-AT` resolves to `de` and `zh-HK` to `zh-TW` rather than to English. */
-export function resolveLocale(candidate: string | undefined | null): SupportedLocale {
-  if (!candidate) return DEFAULT_LOCALE;
-  if (isValidLocale(candidate)) return candidate;
-
-  const lower = candidate.toLowerCase();
-  const exact = SUPPORTED_LOCALES.find((l) => l.toLowerCase() === lower);
-  if (exact) return exact;
-
-  if (lower.startsWith('zh')) {
-    return /hant|tw|hk|mo/.test(lower) ? 'zh-TW' : 'zh-CN';
-  }
-
-  const base = lower.split('-')[0];
-  const byBase = SUPPORTED_LOCALES.find((l) => l.toLowerCase().split('-')[0] === base);
-  return byBase ?? DEFAULT_LOCALE;
-}
