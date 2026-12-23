@@ -15,6 +15,10 @@ export interface TryOnPicture {
   error_code: string | null;
 }
 
+/** The same names as in the backend. "photo" keeps the pose of the user's photo. */
+export const TRY_ON_POSES = ['photo', 'pocket', 'hips', 'walking', 'sitting', 'back'] as const;
+export type TryOnPose = (typeof TRY_ON_POSES)[number];
+
 const POLL_MS = 4000;
 
 /** Unlike the AI pages this is off by default, so an unknown answer counts as off. */
@@ -72,7 +76,9 @@ export function useDeleteTryOnPhoto() {
 }
 
 export function useMakeTryOnPicture(outfitId: string) {
-  return useTryOnMutation((_: void) => api.post<TryOnPicture>(`/try-on/outfits/${outfitId}`));
+  return useTryOnMutation((pose: TryOnPose) =>
+    api.post<TryOnPicture>(`/try-on/outfits/${outfitId}`, { pose })
+  );
 }
 
 export function useDeleteTryOnPicture(outfitId: string) {

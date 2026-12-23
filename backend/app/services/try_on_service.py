@@ -13,12 +13,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.item import ClothingItem
 from app.models.outfit import Outfit, OutfitItem
 from app.models.try_on import TryOnPhoto, TryOnPicture
+from app.utils.garment_vocabulary import ITEM_ROLE
 
 logger = logging.getLogger(__name__)
 
 BOARD_PIXELS = 1024
 BOARD_GAP = 16
 MAX_DETAILS_CHARS = 200
+
+
+# In words, because a picture of a dummy in the pose changed nothing in the result.
+POSES = {
+    "photo": None,
+    "pocket": "standing relaxed in a three-quarter view, one hand in the trouser pocket",
+    "hips": "standing with both hands on the hips",
+    "walking": "walking towards the camera, taking a small step",
+    "sitting": "sitting on a simple wooden chair, knees together, hands resting on the thighs",
+    "back": "standing with the back to the camera, seen from behind",
+}
 
 
 def _described(item: ClothingItem) -> str:
@@ -34,18 +46,29 @@ def _described(item: ClothingItem) -> str:
     return " ".join(word for word in (color, pattern, subtype.strip()) if word)
 
 
-def try_on_prompt(items: list[ClothingItem]) -> str:
+def try_on_prompt(items: list[ClothingItem], pose: str = "photo") -> str:
     pieces = []
     for item in items:
         # The tags come first, because the user may have corrected them.
         details = " ".join((item.ai_description or "").split())[:MAX_DETAILS_CHARS].rstrip(".")
         pieces.append(f"{_described(item)} ({details})" if details else _described(item))
+    posed = POSES.get(pose)
+    new_pose = f"New pose: {posed}. " if posed else ""
+    # Without this, socks turned into shoes in four of ten new poses.
+    wears_shoes = any(ITEM_ROLE.get(item.type) == "footwear" for item in items)
+    feet = (
+        ""
+        if wears_shoes
+        else "The feet stay as in the first picture, with the same socks or shoes. "
+    )
+    kept = "full body shape and size" if posed else "full body shape and size, pose"
     return (
         "Dress the person in the first picture in the clothes shown in the second picture: "
         f"{'; '.join(pieces)}. Match the exact colours, darkness, patterns, sleeve length and cut "
-        "of these clothes in the second picture. Sleeves are not rolled up. Do not add a belt or "
-        "anything else that is not listed. No price tag, no label, no hanger. Keep the face, hair, "
-        "skin, full body shape and size, pose and background exactly as they are, and whatever "
+        "of these clothes in the second picture. Sleeves are not rolled up. "
+        f"{feet}Do not add a belt or "
+        "anything else that is not listed. No price tag, no label, no hanger. "
+        f"{new_pose}Keep the face, hair, skin, {kept} and background exactly as they are, and whatever "
         "the person wears that the listed clothes do not replace. Realistic photo."
     )
 

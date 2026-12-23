@@ -3,6 +3,7 @@
 import json
 from io import BytesIO
 from pathlib import Path
+from typing import get_args
 from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
@@ -15,13 +16,14 @@ from redis.asyncio import Redis
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.try_on import MakePictureRequest
 from app.config import get_settings
 from app.models import ClothingItem, Outfit, OutfitItem, User
 from app.models.item import ItemStatus
 from app.models.outfit import OutfitSource, OutfitStatus
 from app.services import comfyui
 from app.services.comfyui import ComfyUIError, check_workflow, fill_workflow, make_picture
-from app.services.try_on_service import TryOnService, garment_board, try_on_prompt
+from app.services.try_on_service import POSES, TryOnService, garment_board, try_on_prompt
 from app.workers import try_on as worker
 from tests.migration_helpers import migration_downgrade
 from tests.test_inspo import family_member  # noqa: F401
@@ -286,6 +288,26 @@ def test_the_prompt_describes_the_pieces(piece, words):
     assert "No price tag" in prompt
 
 
+def test_every_pose_the_api_offers_can_be_described():
+    offered = get_args(MakePictureRequest.model_fields["pose"].annotation)
+    assert set(offered) == set(POSES)
+
+
+def test_the_prompt_asks_for_a_new_pose_or_keeps_the_one_in_the_photo():
+    jeans = [ClothingItem(type="jeans")]
+    kept = try_on_prompt(jeans)
+    assert "New pose" not in kept and "full body shape and size, pose and background" in kept
+    posed = try_on_prompt(jeans, "sitting")
+    assert "New pose: sitting on a simple wooden chair" in posed
+    assert "full body shape and size and background" in posed
+
+
+def test_the_feet_change_only_when_the_outfit_has_shoes():
+    jeans, boots = ClothingItem(type="jeans"), ClothingItem(type="boots")
+    assert "The feet stay" in try_on_prompt([jeans], "walking")
+    assert "The feet stay" not in try_on_prompt([jeans, boots], "walking")
+
+
 def test_the_prompt_adds_what_the_photo_showed():
     shirt = ClothingItem(
         type="shirt",
@@ -509,6 +531,27 @@ class TestApi:
 
         assert set(folder.iterdir()) == before
         assert (await client.get(url, headers=auth_headers)).json()["status"] == "none"
+
+    @pytest.mark.asyncio
+    async def test_the_chosen_pose_reaches_the_prompt(
+        self, client, auth_headers, enabled, outfit, redis, session_maker, test_user
+    ):
+        await _add_photo(client, auth_headers)
+        url = f"{OUTFITS}/{outfit.id}"
+        refused = await client.post(url, headers=auth_headers, json={"pose": "flying"})
+        assert refused.status_code == 422
+        response = await client.post(url, headers=auth_headers, json={"pose": "walking"})
+        assert response.status_code == 202
+
+        name, *args = redis.enqueue_job.await_args.args
+        ctx = {
+            "job_id": redis.enqueue_job.await_args.kwargs["_job_id"],
+            "db_session_factory": session_maker,
+        }
+        make = AsyncMock(return_value=_image(kind="PNG"))
+        with patch.object(worker, "make_picture", make):
+            assert await getattr(worker, name)(ctx, *args) == {"status": "success"}
+        assert "New pose: walking" in make.await_args.args[3]
 
     @pytest.mark.asyncio
     async def test_a_job_that_cannot_be_queued(self, client, auth_headers, enabled, outfit, redis):

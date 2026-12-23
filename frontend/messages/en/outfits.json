@@ -198,6 +198,7 @@
   "tryOn": {
     "addPhoto": "Add a photo of me",
     "again": "Make it again",
+    "backHint": "Your clothes are photographed from the front, so the AI makes up what the back looks like.",
     "confirm": "This is a photo of me, and I am 18 or older",
     "deletePhoto": "Delete my photo",
     "deletePhotoConfirm": "Delete your photo and all pictures made from it? This action cannot be undone.",
@@ -207,6 +208,15 @@
     "intro": "Add one full-length photo of yourself to see your outfits on you. Only you can see the photo and the pictures.",
     "make": "Make a picture",
     "pictureAlt": "You in this outfit, made by AI",
+    "pose": "Pose",
+    "poses": {
+      "back": "From behind",
+      "hips": "Hands on hips",
+      "photo": "As in my photo",
+      "pocket": "Hand in pocket",
+      "sitting": "Sitting",
+      "walking": "Walking"
+    },
     "stop": "Stop",
     "title": "See it on you",
     "working": "The picture is being made. This can take a few minutes, and you can leave this page."

@@ -41,6 +41,10 @@ class PictureResponse(BaseModel):
     error_code: str | None = None
 
 
+class MakePictureRequest(BaseModel):
+    pose: Literal["photo", "pocket", "hips", "walking", "sitting", "back"] = "photo"
+
+
 def _require_try_on() -> None:
     if configured_workflow() is None:
         raise CodedHTTPException(
@@ -133,7 +137,10 @@ async def get_picture(outfit_id: UUID, db: DbSession, current_user: CurrentUser)
     dependencies=[Depends(_require_try_on)],
 )
 async def make_picture(
-    outfit_id: UUID, db: DbSession, current_user: CurrentUser
+    outfit_id: UUID,
+    db: DbSession,
+    current_user: CurrentUser,
+    body: MakePictureRequest | None = None,
 ) -> PictureResponse:
     """Queue a picture of the user in this outfit. Asking again while it is made changes nothing."""
     service = TryOnService(db, current_user.id)
@@ -152,6 +159,7 @@ async def make_picture(
                     "make_try_on_picture",
                     str(current_user.id),
                     str(outfit_id),
+                    body.pose if body else "photo",
                     _job_id=job_id,
                     _queue_name=TAGGING_QUEUE,
                 )

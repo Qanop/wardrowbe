@@ -198,6 +198,7 @@
   "tryOn": {
     "addPhoto": "Foto von mir hinzufügen",
     "again": "Neu erstellen",
+    "backHint": "Deine Kleidung ist von vorne fotografiert, die Rückseite denkt sich die KI also aus.",
     "confirm": "Das ist ein Foto von mir und ich bin mindestens 18 Jahre alt",
     "deletePhoto": "Mein Foto löschen",
     "deletePhotoConfirm": "Dein Foto und alle damit erstellten Bilder löschen? Das kann nicht rückgängig gemacht werden.",
@@ -207,6 +208,15 @@
     "intro": "Füge ein Ganzkörperfoto von dir hinzu, um deine Outfits an dir zu sehen. Nur du kannst das Foto und die Bilder sehen.",
     "make": "Bild erstellen",
     "pictureAlt": "Du in diesem Outfit, von KI erstellt",
+    "pose": "Pose",
+    "poses": {
+      "back": "Von hinten",
+      "hips": "Hände in den Hüften",
+      "photo": "Wie auf meinem Foto",
+      "pocket": "Hand in der Tasche",
+      "sitting": "Sitzend",
+      "walking": "Gehend"
+    },
     "stop": "Abbrechen",
     "title": "An dir ansehen",
     "working": "Das Bild wird erstellt. Das kann ein paar Minuten dauern, du kannst die Seite verlassen."

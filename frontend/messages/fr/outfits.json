@@ -198,6 +198,7 @@
   "tryOn": {
     "addPhoto": "Ajouter une photo de moi",
     "again": "Recréer l'image",
+    "backHint": "Vos vêtements sont photographiés de face, l'IA invente donc leur dos.",
     "confirm": "Cette photo me représente et j'ai 18 ans ou plus",
     "deletePhoto": "Supprimer ma photo",
     "deletePhotoConfirm": "Supprimer votre photo et toutes les images créées à partir d'elle ? Cette action est irréversible.",
@@ -207,6 +208,15 @@
     "intro": "Ajoutez une photo de vous en pied pour voir vos tenues sur vous. Vous seul pouvez voir la photo et les images.",
     "make": "Créer une image",
     "pictureAlt": "Vous dans cette tenue, image créée par IA",
+    "pose": "Pose",
+    "poses": {
+      "back": "De dos",
+      "hips": "Mains sur les hanches",
+      "photo": "Comme sur ma photo",
+      "pocket": "Main dans la poche",
+      "sitting": "En position assise",
+      "walking": "En marchant"
+    },
     "stop": "Arrêter",
     "title": "Voir sur vous",
     "working": "L'image est en cours de création. Cela peut prendre quelques minutes, vous pouvez quitter cette page."

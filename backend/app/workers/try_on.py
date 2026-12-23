@@ -28,7 +28,7 @@ def try_on_job_timeout() -> int:
     return settings.comfyui_timeout + wait + JOB_MARGIN_SECONDS
 
 
-async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str) -> dict:
+async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str, pose: str = "photo") -> dict:
     """Make one try-on picture.
 
     It runs on the tagging queue on purpose: with one job at a time there, tagging and pictures
@@ -43,7 +43,7 @@ async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str) -> dict:
             return {"status": "cancelled"}
         photo = await service.photo_path()
         items = await service.outfit_items(outfit)
-        prompt = try_on_prompt(items)
+        prompt = try_on_prompt(items, pose)
         paths = [images.get_image_path(item.image_path) for item in items]
         # Making the picture takes minutes, and the connection should not be held that long.
         await db.commit()

@@ -10,6 +10,15 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  TRY_ON_POSES,
+  type TryOnPose,
   useDeleteTryOnPhoto,
   useDeleteTryOnPicture,
   useMakeTryOnPicture,
@@ -72,6 +81,7 @@ function Picture({ outfitId }: { outfitId: string }) {
   const make = useMakeTryOnPicture(outfitId);
   const remove = useDeleteTryOnPicture(outfitId);
   const forget = useDeleteTryOnPhoto();
+  const [pose, setPose] = useState<TryOnPose>('photo');
   if (!picture) return null;
   const working = picture.status === 'working';
 
@@ -104,9 +114,27 @@ function Picture({ outfitId }: { outfitId: string }) {
           />
         )}
       </div>
+      {!working && (
+        <div className="space-y-1.5">
+          <Label htmlFor="try-on-pose">{t('pose')}</Label>
+          <Select value={pose} onValueChange={(value) => setPose(value as TryOnPose)}>
+            <SelectTrigger id="try-on-pose" className="w-full max-w-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TRY_ON_POSES.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {t(`poses.${name}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          {pose === 'back' && <p className="text-xs text-muted-foreground">{t('backHint')}</p>}
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         {!working && (
-          <Button onClick={() => make.mutate()} disabled={make.isPending}>
+          <Button onClick={() => make.mutate(pose)} disabled={make.isPending}>
             <Sparkles className="h-4 w-4 mr-2" />
             {t(picture.image_url ? 'again' : 'make')}
           </Button>

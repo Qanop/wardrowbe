@@ -22,10 +22,12 @@ function show({ enabled = true, photo = true, picture = NONE as object } = {}) {
   const state = { photo, picture }
   const calls: string[] = []
   const forms: FormData[] = []
+  const bodies: unknown[] = []
   global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const call = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '')}`
     calls.push(call)
     if (init?.body instanceof FormData) forms.push(init.body)
+    else if (init?.body) bodies.push(JSON.parse(String(init.body)))
     switch (call) {
       case 'GET /health/features':
         return Response.json({ try_on: enabled })
@@ -55,8 +57,11 @@ function show({ enabled = true, photo = true, picture = NONE as object } = {}) {
       </QueryClientProvider>
     </NextIntlClientProvider>,
   )
-  return { calls, forms, view }
+  return { calls, forms, bodies, view }
 }
+
+// Radix scrolls to the open option, which jsdom cannot do.
+Element.prototype.scrollIntoView = vi.fn()
 
 const button = (name: string) => screen.findByRole('button', { name })
 
@@ -92,6 +97,24 @@ describe('the try-on card', () => {
     expect(screen.queryByRole('button', { name: 'Make a picture' })).toBeNull()
     fireEvent.click(await button('Stop'))
     await button('Make a picture')
+  })
+
+  it('keeps the pose of the photo until the user picks another one', async () => {
+    const { bodies } = show({ picture: READY })
+    fireEvent.click(await button('Make it again'))
+    await waitFor(() => expect(bodies).toEqual([{ pose: 'photo' }]))
+    expect(await screen.findByText(/being made/)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).toBeNull()
+  })
+
+  it('sends the chosen pose and warns that the back is made up', async () => {
+    const { bodies } = show({ picture: READY })
+    fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Pose' }), { key: 'Enter' })
+    expect(screen.queryByText(/makes up/)).toBeNull()
+    fireEvent.click(await screen.findByRole('option', { name: 'From behind' }))
+    expect(await screen.findByText(/makes up/)).toBeInTheDocument()
+    fireEvent.click(await button('Make it again'))
+    await waitFor(() => expect(bodies).toEqual([{ pose: 'back' }]))
   })
 
   it('shows a finished picture and says that AI made it', async () => {
