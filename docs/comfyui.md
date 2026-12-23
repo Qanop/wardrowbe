@@ -33,6 +33,8 @@ On a laptop graphics card with 6 GB, the first picture took 21 seconds and the n
 3. End the workflow in a Preview Image node instead of Save Image if ComfyUI should not keep a copy.
 4. Export it with **Export (API)**. The normal save file does not work.
 
+The prompt wardrowbe writes was tested with this model. Other models may need other words. What worked and what did not is in [local-ai-notes.md](local-ai-notes.md).
+
 ## 2. Connect it
 
 ComfyUI has to accept connections from other machines, which it does when started with `--listen`. It has no login, so anyone who can reach the port can use it: keep it on a network you trust and never put it on the internet.
@@ -64,6 +66,7 @@ If the computer sleeps when idle, make sure it stays awake while ComfyUI works. 
 
 ## Good to know
 
+- Each picture can keep the pose of the photo or use another one: hand in pocket, hands on hips, walking, sitting or from behind. The clothes are photographed from the front, so the model makes up their back.
 - Pictures are made one at a time by the worker that also tags photos, so a picture waits while an import is being tagged, and the other way round.
 - Users add one photo, confirm that it shows them and that they are 18 or older, and can delete it with every picture made from it. Family members cannot open the photo or the pictures.
 - Photos are uploaded to ComfyUI's temp folder, which ComfyUI empties when it starts. wardrowbe removes the finished job from ComfyUI's history.
