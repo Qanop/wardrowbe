@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.models.item import ClothingItem
 from app.models.preference import UserPreference
 from app.models.user import User
+from app.services.color_season import season_match
 from app.services.weather_service import WeatherData
 from app.utils.clothing import ITEM_ROLE
 from app.utils.garment_vocabulary import FORMALITY, OCCASION_FORMALITY
@@ -382,6 +383,12 @@ def _preference_score(
             score += 0.1
         if colors & avoid_colors:
             score -= 0.3
+
+        match = season_match(item, preferences)
+        if match == "best":
+            score += 0.05
+        elif match == "avoid":
+            score -= 0.1
 
     if learned:
         learned_favs = {c.lower() for c in learned.get("learned_favorite_colors", [])}

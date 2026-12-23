@@ -12,7 +12,7 @@
     "avoidItemsHint": "Vous pouvez quand même les porter. Loin du visage, la couleur compte moins.",
     "best": "Vos meilleures couleurs",
     "bestItems": "{count, plural, one {# pièce dans vos meilleures couleurs} other {# pièces dans vos meilleures couleurs}}",
-    "description": "Trois questions donnent une palette qui montre lesquels de vos vêtements vous vont le mieux.",
+    "description": "Trois questions donnent une palette qui montre lesquels de vos vêtements vous vont le mieux. Les suggestions de tenues privilégient ces couleurs près du visage, sauf pour les couleurs que vous avez choisies vous-même.",
     "edit": "Modifier les réponses",
     "loadError": "Vos couleurs n'ont pas pu être chargées.",
     "quiz": {

@@ -12,7 +12,7 @@
     "avoidItemsHint": "Du kannst sie trotzdem tragen. Fern vom Gesicht zählt die Farbe weniger.",
     "best": "Deine besten Farben",
     "bestItems": "{count, plural, one {# Teil in deinen besten Farben} other {# Teile in deinen besten Farben}}",
-    "description": "Drei Fragen ergeben eine Palette, die zeigt, welche deiner Kleider dir am besten stehen.",
+    "description": "Drei Fragen ergeben eine Palette, die zeigt, welche deiner Kleider dir am besten stehen. Outfit-Vorschläge bevorzugen diese Farben in Gesichtsnähe, deine eigene Farbauswahl geht aber vor.",
     "edit": "Antworten ändern",
     "loadError": "Deine Farben konnten nicht geladen werden.",
     "quiz": {

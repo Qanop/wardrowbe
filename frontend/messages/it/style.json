@@ -12,7 +12,7 @@
     "avoidItemsHint": "Puoi indossarli comunque. Lontano dal viso il colore conta meno.",
     "best": "I tuoi colori migliori",
     "bestItems": "{count, plural, one {# capo nei tuoi colori migliori} other {# capi nei tuoi colori migliori}}",
-    "description": "Tre domande ti danno una palette che mostra quali dei tuoi vestiti ti stanno meglio.",
+    "description": "Tre domande ti danno una palette che mostra quali dei tuoi vestiti ti stanno meglio. I suggerimenti di outfit preferiscono questi colori vicino al viso, salvo per i colori che hai scelto tu.",
     "edit": "Cambia risposte",
     "loadError": "Impossibile caricare i tuoi colori.",
     "quiz": {

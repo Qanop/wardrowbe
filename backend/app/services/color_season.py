@@ -9,13 +9,18 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from app.utils.garment_vocabulary import normalize_color
+from app.models.item import ClothingItem
+from app.models.preference import UserPreference
+from app.utils.garment_vocabulary import ITEM_ROLE, normalize_color
 
 _DATA = json.loads((Path(__file__).parent.parent / "data" / "color_seasons.json").read_text())
 
 UNDERTONES = ("cool", "neutral", "warm")
 DEPTHS = ("light", "medium", "deep")
 CLARITIES = ("soft", "medium", "bright")
+
+# Only a colour near the face changes how someone looks. Most important first.
+NEAR_FACE_ROLES = ("base_top", "full_body", "mid_layer", "suit", "outer_layer")
 
 ColorMatch = Literal["best", "avoid", "neutral"]
 
@@ -84,3 +89,19 @@ def traits_from_stored(stored: object) -> ColorTraits | None:
 def season_from_stored(stored: object) -> ColorSeason | None:
     traits = traits_from_stored(stored)
     return rank_seasons(traits)[0] if traits else None
+
+
+def season_match(item: ClothingItem, preferences: UserPreference | None) -> ColorMatch | None:
+    """How a piece suits the user's season; None for a piece the season says nothing about.
+
+    That includes the colours the user picked as favourite or to avoid: their choice counts.
+    """
+    if preferences is None or ITEM_ROLE.get((item.type or "").lower()) not in NEAR_FACE_ROLES:
+        return None
+    season = season_from_stored(preferences.color_profile)
+    if season is None or not item.primary_color:
+        return None
+    chosen = [*(preferences.color_favorites or []), *(preferences.color_avoid or [])]
+    if normalize_color(item.primary_color) in map(normalize_color, chosen):
+        return None
+    return season.match(item.primary_color)

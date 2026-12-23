@@ -14,7 +14,7 @@ from statistics import median
 from typing import Literal
 
 from app.models.item import ClothingItem
-from app.services.color_season import ColorSeason
+from app.services.color_season import NEAR_FACE_ROLES, ColorSeason
 from app.utils.garment_vocabulary import (
     FITS,
     FORMALITY,
@@ -59,7 +59,6 @@ LOOSE_FITS = frozenset({"oversized", "relaxed"})
 JUDGED_ROLES = frozenset(
     {"full_body", "base_top", "mid_layer", "suit", "outer_layer", "bottom", "footwear"}
 )
-_NEAR_FACE_ROLES = ("base_top", "full_body", "mid_layer", "suit", "outer_layer")
 
 Tone = Literal["works", "improve"]
 
@@ -274,8 +273,8 @@ def review_outfit(
         improve.append(Finding("looseAllOver", "improve", [tops[0], bottoms[0]]))
 
     near_face = min(
-        ((i, g) for i, g in judged if g.role in _NEAR_FACE_ROLES and g.color),
-        key=lambda e: _NEAR_FACE_ROLES.index(e[1].role),
+        ((i, g) for i, g in judged if g.role in NEAR_FACE_ROLES and g.color),
+        key=lambda e: NEAR_FACE_ROLES.index(e[1].role),
         default=None,
     )
     if season and near_face:

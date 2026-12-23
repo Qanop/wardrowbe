@@ -27,6 +27,7 @@ from app.models.outfit import (
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.color_season import season_match
 from app.services.dislikes import DislikeService
 from app.services.item_scorer import (
     ScoredItem,
@@ -1163,7 +1164,9 @@ class RecommendationService:
             complete.sort(
                 key=lambda c: (
                     dislikes.named_in(c[1], include_items),
-                    style_problems([by_id[i] for i in c[1]], occasion) + dislikes.weak_in(c[1]),
+                    style_problems([by_id[i] for i in c[1]], occasion)
+                    + dislikes.weak_in(c[1])
+                    + any(season_match(by_id[i], preferences) == "avoid" for i in c[1]),
                 )
             )
             chosen = complete[:count]

@@ -1173,6 +1173,13 @@ class TestHotDayLegwear:
         assert self.pushed == [[3, 2, 4]]
 
     @pytest.mark.asyncio
+    async def test_an_option_with_a_colour_the_season_avoids_goes_last(self, db_session, test_user):
+        answers = ["avoid", None, None, None]
+        with patch("app.services.recommendation_service.season_match", side_effect=answers):
+            await self._hot_day_outfits(db_session, test_user, [[3, 2, 4], [2, 3, 4]])
+        assert self.reasonings == ["AI 2"]
+
+    @pytest.mark.asyncio
     async def test_incomplete_leftovers_are_not_cached(self, db_session, test_user):
         await self._hot_day_outfits(db_session, test_user, [[3, 2, 4], [3, 2], [2, 3, 4]])
         assert self.pushed == [[2, 3, 4]]

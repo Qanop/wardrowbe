@@ -12,7 +12,7 @@
     "avoidItemsHint": "Still fine to wear. Away from the face, color matters less.",
     "best": "Your best colors",
     "bestItems": "{count, plural, one {# piece in your best colors} other {# pieces in your best colors}}",
-    "description": "Three questions give you a season palette that shows which of your clothes suit you best.",
+    "description": "Three questions give you a season palette that shows which of your clothes suit you best. Outfit suggestions prefer these colors near your face, but your own color choices come first.",
     "edit": "Change answers",
     "loadError": "Your colors could not be loaded.",
     "quiz": {
