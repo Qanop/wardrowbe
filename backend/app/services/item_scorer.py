@@ -1,3 +1,4 @@
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
 from math import prod
@@ -77,6 +78,9 @@ SENSITIVITY_SHIFT = 5
 # when a whole category scores below the cut and would otherwise be sliced away.
 ESSENTIAL_ROLES = ("footwear", "bottom")
 MIN_CANDIDATES_PER_ESSENTIAL_ROLE = 4
+
+# A piece the user said they do not like still helps when there is nothing else in its role.
+DISLIKED_FACTOR = 0.3
 
 # Out of season alone scores 0.2 and stays in its group; it takes a second reason to fall below.
 POOR_FIT_BELOW = 0.2
@@ -508,6 +512,7 @@ def score_items(
     good_pairs: dict[UUID, list[UUID]],
     recently_worn_dates: dict[UUID, date],
     mandatory_item_ids: set[UUID] | None = None,
+    disliked: Collection[UUID] = (),
 ) -> list[ScoredItem]:
     avoid_days = DEFAULT_AVOID_REPEAT_DAYS
     if preferences and preferences.avoid_repeat_days is not None:
@@ -533,6 +538,8 @@ def score_items(
         us = _usage_score(item, median_wear) if use_underused else 1.0
 
         total = ws * fs * ss * rs * ps * us
+        if item.id in disliked:
+            total *= DISLIKED_FACTOR
 
         scored.append(
             ScoredItem(

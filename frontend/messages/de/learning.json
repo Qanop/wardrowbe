@@ -9,6 +9,16 @@
     "title": "Erlernte Farbvorlieben"
   },
   "confidence": "{percent} % sicher",
+  "dislikes": {
+    "description": "Von dir beim Verwerfen von Outfits genannt. Vorschläge meiden es etwa sechs Monate lang.",
+    "forget": "Vergessen",
+    "forgetFailed": "Das konnte nicht vergessen werden. Bitte versuche es erneut.",
+    "forgetLabel": "Vergessen: {names}",
+    "forgotten": "Vergessen. Es kann wieder vorgeschlagen werden.",
+    "pair": "Nicht zusammen getragen",
+    "piece": "Seltener vorgeschlagen",
+    "title": "Was du nicht magst"
+  },
   "dismiss": "Schließen",
   "insightCategoryColor": "Farbe",
   "insightCategoryOccasion": "Anlass",

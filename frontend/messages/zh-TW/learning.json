@@ -9,6 +9,16 @@
     "title": "已學習的顏色偏好"
   },
   "confidence": "信心 {percent}%",
+  "dislikes": {
+    "description": "你在關閉穿搭時指出的內容。推薦會在約六個月內避開它們。",
+    "forget": "忘記",
+    "forgetFailed": "無法忘記此項，請重試。",
+    "forgetLabel": "忘記：{names}",
+    "forgotten": "已忘記，之後可以再次推薦。",
+    "pair": "不一起穿",
+    "piece": "減少推薦",
+    "title": "你不喜歡的"
+  },
   "dismiss": "關閉",
   "insightCategoryColor": "顏色",
   "insightCategoryOccasion": "場合",

@@ -96,6 +96,16 @@
       "noTop": "未選擇上衣。"
     }
   },
+  "dismissDialog": {
+    "confirm": "關閉穿搭",
+    "description": "點按有問題的單品，或直接關閉這套穿搭。",
+    "effectClash": "將盡量不再搭配這些單品。",
+    "effectNone": "不選擇時，此場合不再推薦這套穿搭。",
+    "effectPiece": "將減少推薦這件單品。",
+    "notToday": "今天不穿",
+    "title": "哪裡不合適？",
+    "wrongOccasion": "不適合：{occasion}"
+  },
   "empty": {
     "ai": "還沒有 AI 建議。",
     "all": "還沒有穿搭。快來建立你的第一套造型！",

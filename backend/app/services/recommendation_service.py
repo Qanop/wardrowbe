@@ -8,7 +8,7 @@ from datetime import UTC, date, datetime, timedelta
 from itertools import chain
 from uuid import UUID
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, any_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -20,12 +20,14 @@ from app.models.outfit import (
     OutfitItem,
     OutfitSource,
     OutfitStatus,
+    RejectReason,
     TimeOfDay,
     UserFeedback,
 )
 from app.models.preference import UserPreference
 from app.models.user import User
 from app.services.ai_service import AIResponseTruncatedError, AIService, require_internal_ai
+from app.services.dislikes import DislikeService
 from app.services.item_scorer import (
     ScoredItem,
     poor_fits,
@@ -78,6 +80,8 @@ logger = logging.getLogger(__name__)
 # How far the temperature may drift before a cached option, picked by the AI for the old
 # reading, is regenerated rather than served.
 CACHED_SUGGESTION_TEMP_TOLERANCE = 3.0
+
+MAX_CLASHES_IN_PROMPT = 10
 INCOMPLETE_OUTFIT_ERROR = "AI suggested an outfit that cannot be completed from your wardrobe"
 
 # One example per highlight: with an open list a small model kept adding highlights until it
@@ -268,6 +272,11 @@ class RecommendationService:
         return {row[0]: row[1] for row in result.all()}
 
     async def _get_rejected_item_ids(self, user: User, occasion: str, day: date) -> set[UUID]:
+        """Pieces to leave out for the rest of the day.
+
+        When the user named what was wrong, the other pieces stay available. Pieces that only
+        clash with each other are kept apart by the dislikes instead.
+        """
         result = await self.db.execute(
             select(OutfitItem.item_id)
             .join(Outfit, OutfitItem.outfit_id == Outfit.id)
@@ -277,6 +286,14 @@ class RecommendationService:
                     Outfit.status == OutfitStatus.rejected,
                     Outfit.scheduled_for == day,
                     Outfit.occasion == occasion,
+                    or_(
+                        Outfit.reject_reason.is_(None),
+                        Outfit.reject_reason.in_([RejectReason.occasion, RejectReason.not_today]),
+                        and_(
+                            Outfit.reject_reason == RejectReason.piece,
+                            OutfitItem.item_id == any_(Outfit.reject_item_ids),
+                        ),
+                    ),
                 )
             )
             .distinct()
@@ -463,6 +480,7 @@ class RecommendationService:
         number_map: dict[int, UUID] | None = None,
         occasion: str | None = None,
         body_measurements: dict | None = None,
+        clashes: Collection[frozenset[UUID]] = (),
     ) -> str:
         lines = []
 
@@ -549,6 +567,17 @@ class RecommendationService:
                             f"- Low success rate for {occasion} outfits — try different approaches"
                         )
 
+        if clashes and number_map:
+            uuid_to_number = {uuid: num for num, uuid in number_map.items()}
+            numbers = sorted(
+                sorted(uuid_to_number[item_id] for item_id in pair)
+                for pair in clashes
+                if pair <= uuid_to_number.keys()
+            )
+            if numbers:
+                apart = ", ".join(f"[{a}] with [{b}]" for a, b in numbers[:MAX_CLASHES_IN_PROMPT])
+                lines.append(f"- The user does not want these worn together: {apart}")
+
         if worn_combinations and number_map:
             uuid_to_number = {uuid: num for num, uuid in number_map.items()}
             worn_sets = []
@@ -608,7 +637,9 @@ class RecommendationService:
 
         return preferences
 
-    async def _get_good_item_pairs(self, user_id: UUID) -> dict[UUID, list[UUID]]:
+    async def _get_good_item_pairs(
+        self, user_id: UUID, clashes: Collection[frozenset[UUID]] = ()
+    ) -> dict[UUID, list[UUID]]:
         result = await self.db.execute(
             select(ItemPairScore)
             .where(
@@ -625,6 +656,8 @@ class RecommendationService:
 
         good_pairs: dict[UUID, list[UUID]] = {}
         for pair in pairs:
+            if frozenset((pair.item1_id, pair.item2_id)) in clashes:
+                continue
             if pair.item1_id not in good_pairs:
                 good_pairs[pair.item1_id] = []
             good_pairs[pair.item1_id].append(pair.item2_id)
@@ -933,6 +966,8 @@ class RecommendationService:
                     code="SELECTED_ITEMS_INCOMPLETE",
                 )
 
+        dislikes = await DislikeService(self.db, user.id).for_occasion(occasion)
+
         # Check cache for pre-generated suggestions (used when count is 1)
         if use_cache and count == 1:
             while True:
@@ -963,6 +998,10 @@ class RecommendationService:
                 ):
                     logger.info("Cached suggestion is empty or incomplete now, skipping")
                     continue
+                # Dismissing an outfit only empties the cache of its own occasion.
+                if dislikes.named_in(item_ids, include_items):
+                    logger.info("Cached suggestion has something the user dislikes, skipping")
+                    continue
                 logger.info(f"Using cached suggestion for user {user.id}, occasion: {occasion}")
                 outfit = await self._save_outfit(
                     cached, item_ids, item_type_map, user, weather, occasion, source, scheduled_date
@@ -971,7 +1010,7 @@ class RecommendationService:
 
         # Fetch scoring context
         recently_worn_dates = await self._get_recently_worn_dates(user)
-        good_pairs = await self._get_good_item_pairs(user.id)
+        good_pairs = await self._get_good_item_pairs(user.id, dislikes.pairs)
         learned_prefs = await self._get_learned_preferences(user.id, occasion=occasion)
         if learned_prefs:
             logger.info(
@@ -992,6 +1031,7 @@ class RecommendationService:
             good_pairs=good_pairs,
             recently_worn_dates=recently_worn_dates,
             mandatory_item_ids=set(include_items) if include_items else None,
+            disliked=dislikes.demoted,
         )
 
         # Format enriched prompt
@@ -1013,6 +1053,7 @@ class RecommendationService:
             number_map,
             occasion=occasion,
             body_measurements=getattr(user, "body_measurements", None),
+            clashes=dislikes.pairs,
         )
 
         prompt = RECOMMENDATION_PROMPT.format(
@@ -1112,9 +1153,15 @@ class RecommendationService:
                 else:
                     complete.append((od, item_ids))
 
-            # Of the AI's options, the ones the outfit mirror would criticise go last.
+            # Of the AI's options, the ones that repeat something the user dislikes go last,
+            # and before them the ones the outfit mirror would criticise.
             by_id = {item.id: item for item in candidates}
-            complete.sort(key=lambda c: style_problems([by_id[i] for i in c[1]], occasion))
+            complete.sort(
+                key=lambda c: (
+                    dislikes.named_in(c[1], include_items),
+                    style_problems([by_id[i] for i in c[1]], occasion) + dislikes.weak_in(c[1]),
+                )
+            )
             chosen = complete[:count]
             # Filling in a piece the AI did not choose is a last resort, because the AI's
             # own complete options are better matched than anything added here.
@@ -1139,7 +1186,9 @@ class RecommendationService:
             ]
 
             # Cache remaining complete outfits for "Try Another"
-            leftovers = [od for od, _ in complete[count:]]
+            leftovers = [
+                od for od, ids in complete[count:] if not dislikes.named_in(ids, include_items)
+            ]
             if use_cache and leftovers:
                 serializable_map = {str(k): str(v) for k, v in number_map.items()}
                 to_cache = []

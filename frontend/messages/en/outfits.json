@@ -96,6 +96,16 @@
       "noTop": "No top selected."
     }
   },
+  "dismissDialog": {
+    "confirm": "Dismiss outfit",
+    "description": "Tap the pieces that are the problem, or just dismiss the outfit.",
+    "effectClash": "These pieces will not be put together again if there is another way.",
+    "effectNone": "Without a choice, this outfit is not suggested again for this occasion.",
+    "effectPiece": "This piece will be suggested less often.",
+    "notToday": "Not today",
+    "title": "What is wrong with it?",
+    "wrongOccasion": "Wrong for: {occasion}"
+  },
   "empty": {
     "ai": "No AI suggestions yet.",
     "all": "No outfits yet. Create your first look!",

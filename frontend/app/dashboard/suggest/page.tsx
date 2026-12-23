@@ -57,6 +57,8 @@ import { useItem } from '@/lib/hooks/use-items';
 import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import { applySessionToken } from '@/lib/hooks/use-session-token';
+import { DismissOutfitDialog } from '@/components/dismiss-outfit-dialog';
+import type { DismissReason } from '@/lib/hooks/use-outfits';
 import { ClothingTypeValue, CurrentWeather, Item, Outfit, SuggestRequest } from '@/lib/types';
 import { useWeather } from '@/lib/hooks/use-weather';
 import { usePreferences } from '@/lib/hooks/use-preferences';
@@ -605,6 +607,7 @@ function SuggestContent() {
   const [filterType, setFilterType] = useState<string | undefined>(undefined);
   const [isGenerating, setIsGenerating] = useState(false);
   const [outfits, setOutfits] = useState<Outfit[]>([]);
+  const [dismissing, setDismissing] = useState<Outfit | null>(null);
   const [activeOptionIndex, setActiveOptionIndex] = useState<number>(0);
   const [isCompareAll, setIsCompareAll] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -685,14 +688,15 @@ function SuggestContent() {
     handleGenerate();
   };
 
-  const handleReject = async (targetOutfit?: Outfit) => {
-    const outfitToReject = targetOutfit || outfits[activeOptionIndex];
+  const handleReject = async (reason: DismissReason) => {
+    const outfitToReject = dismissing;
     if (!outfitToReject) return;
+    setDismissing(null);
 
     applySessionToken(session);
 
     try {
-      await api.post(`/outfits/${outfitToReject.id}/reject`);
+      await api.post(`/outfits/${outfitToReject.id}/reject`, reason);
     } catch (err) {
       console.error('Reject error:', err);
     }
@@ -907,12 +911,18 @@ function SuggestContent() {
           temperatureUnit={temperatureUnit}
           baseItemId={selectedItem?.id}
           onAccept={handleAccept}
-          onReject={handleReject}
+          onReject={(outfit) => setDismissing(outfit ?? outfits[activeOptionIndex] ?? null)}
           onTryAnother={handleTryAnother}
           onNewRequest={handleNewRequest}
           t={t}
         />
       )}
+
+      <DismissOutfitDialog
+        outfit={dismissing}
+        onClose={() => setDismissing(null)}
+        onDismiss={handleReject}
+      />
 
       {/* Item Picker Dialog */}
       <Dialog open={isItemPickerOpen} onOpenChange={setIsItemPickerOpen}>

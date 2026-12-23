@@ -9,6 +9,16 @@
     "title": "Préférences de couleurs apprises"
   },
   "confidence": "{percent} % de confiance",
+  "dislikes": {
+    "description": "Indiqué par vous en ignorant des tenues. Les suggestions l'évitent pendant environ six mois.",
+    "forget": "Oublier",
+    "forgetFailed": "Impossible d'oublier ce choix. Veuillez réessayer.",
+    "forgetLabel": "Oublier : {names}",
+    "forgotten": "Oublié. Cela peut de nouveau être proposé.",
+    "pair": "Pas portés ensemble",
+    "piece": "Proposé moins souvent",
+    "title": "Ce que vous n'aimez pas"
+  },
   "dismiss": "Fermer",
   "insightCategoryColor": "Couleur",
   "insightCategoryOccasion": "Occasion",

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useDescribeError } from '@/lib/errors';
@@ -36,7 +36,8 @@ import { useWeather } from '@/lib/hooks/use-weather';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { displayValue, tempSymbol, TempUnit } from '@/lib/temperature';
-import { usePendingOutfits, useAcceptOutfit, useRejectOutfit } from '@/lib/hooks/use-outfits';
+import { DismissOutfitDialog } from '@/components/dismiss-outfit-dialog';
+import { usePendingOutfits, useAcceptOutfit, useRejectOutfit, type DismissReason, type Outfit } from '@/lib/hooks/use-outfits';
 import { useSchedules, useNotificationSettings } from '@/lib/hooks/use-notifications';
 import { useFamily } from '@/lib/hooks/use-family';
 import { toast } from 'sonner';
@@ -133,6 +134,7 @@ function PendingOutfitsCard() {
   const { data, isLoading } = usePendingOutfits(2);
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
+  const [dismissing, setDismissing] = useState<Outfit | null>(null);
   const describeError = useDescribeError();
   const t = useTranslations('dashboard');
   const tc = useTranslations('common');
@@ -148,9 +150,11 @@ function PendingOutfitsCard() {
     }
   };
 
-  const handleReject = async (id: string) => {
+  const handleReject = async (reason: DismissReason) => {
+    if (!dismissing) return;
     try {
-      await rejectOutfit.mutateAsync(id);
+      await rejectOutfit.mutateAsync({ id: dismissing.id, ...reason });
+      setDismissing(null);
       toast.success(t('pendingOutfits.dismissed'));
     } catch (error) {
       toast.error(describeError(error, t('pendingOutfits.dismissFailed')));
@@ -248,7 +252,7 @@ function PendingOutfitsCard() {
                 size="icon"
                 variant="ghost"
                 className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
-                onClick={() => handleReject(outfit.id)}
+                onClick={() => setDismissing(outfit)}
                 disabled={rejectOutfit.isPending}
                 aria-label={t('pendingOutfits.dismissLabel')}
               >
@@ -268,6 +272,12 @@ function PendingOutfitsCard() {
           </div>
         ))}
       </CardContent>
+      <DismissOutfitDialog
+        outfit={dismissing}
+        onClose={() => setDismissing(null)}
+        onDismiss={handleReject}
+        isPending={rejectOutfit.isPending}
+      />
     </Card>
   );
 }

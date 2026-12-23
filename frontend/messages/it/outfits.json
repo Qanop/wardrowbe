@@ -96,6 +96,16 @@
       "noTop": "Nessun alto selezionato."
     }
   },
+  "dismissDialog": {
+    "confirm": "Ignora outfit",
+    "description": "Tocca i capi che non vanno, oppure ignora semplicemente l'outfit.",
+    "effectClash": "Questi capi non verranno più abbinati, se possibile.",
+    "effectNone": "Senza una scelta, questo outfit non verrà più proposto per questa occasione.",
+    "effectPiece": "Questo capo verrà proposto meno spesso.",
+    "notToday": "Non oggi",
+    "title": "Che cosa non va?",
+    "wrongOccasion": "Non adatto per: {occasion}"
+  },
   "empty": {
     "ai": "Nessun suggerimento IA ancora.",
     "all": "Nessun outfit ancora. Crea il tuo primo look!",

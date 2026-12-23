@@ -129,20 +129,20 @@ describe('usePendingOutfits', () => {
 })
 
 describe.each([
-  ['accept', useAcceptOutfit],
-  ['reject', useRejectOutfit],
-])('%s outfit mutation', (_, useMutationHook) => {
+  ['accept', () => { const { mutateAsync } = useAcceptOutfit(); return () => mutateAsync('o1') }],
+  ['reject', () => { const { mutateAsync } = useRejectOutfit(); return () => mutateAsync({ id: 'o1' }) }],
+])('%s outfit mutation', (_, useAnswer) => {
   it('refetches the outfit caches when the server refuses with a conflict', async () => {
     vi.mocked(api.post).mockRejectedValue(
       new ApiError('conflict', 409, { detail: 'conflict', error_code: 'OUTFIT_NOT_AWAITING_RESPONSE' }),
     )
     const client = new QueryClient()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
-    const { result } = renderHook(() => useMutationHook(), {
+    const { result } = renderHook(() => useAnswer(), {
       wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
     })
 
-    await expect(result.current.mutateAsync('o1')).rejects.toBeInstanceOf(ApiError)
+    await expect(result.current()).rejects.toBeInstanceOf(ApiError)
 
     const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey)
     expect(keys).toContainEqual(queryKeys.outfits.all)

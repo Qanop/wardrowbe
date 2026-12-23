@@ -96,6 +96,16 @@
       "noTop": "Aucun haut sélectionné."
     }
   },
+  "dismissDialog": {
+    "confirm": "Ignorer la tenue",
+    "description": "Touchez les pièces qui posent problème, ou ignorez simplement la tenue.",
+    "effectClash": "Ces pièces ne seront plus associées, dans la mesure du possible.",
+    "effectNone": "Sans choix, cette tenue ne sera plus proposée pour cette occasion.",
+    "effectPiece": "Cette pièce sera proposée moins souvent.",
+    "notToday": "Pas aujourd'hui",
+    "title": "Qu'est-ce qui ne va pas ?",
+    "wrongOccasion": "Ne convient pas pour : {occasion}"
+  },
   "empty": {
     "ai": "Pas encore de suggestions IA.",
     "all": "Pas encore de tenues. Créez votre premier look !",

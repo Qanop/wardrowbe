@@ -9,6 +9,16 @@
     "title": "学習した色の好み"
   },
   "confidence": "信頼度 {percent}%",
+  "dislikes": {
+    "description": "コーデを見送ったときに選んだものです。約6か月間、提案で避けます。",
+    "forget": "忘れる",
+    "forgetFailed": "忘れることができませんでした。もう一度お試しください。",
+    "forgetLabel": "忘れる：{names}",
+    "forgotten": "忘れました。再び提案されるようになります。",
+    "pair": "一緒に着ない",
+    "piece": "提案を減らしています",
+    "title": "好みではないもの"
+  },
   "dismiss": "閉じる",
   "insightCategoryColor": "色",
   "insightCategoryOccasion": "シーン",

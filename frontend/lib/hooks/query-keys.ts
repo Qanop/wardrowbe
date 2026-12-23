@@ -85,6 +85,7 @@ export const queryKeys = {
   },
   learning: {
     all: LEARNING,
+    dislikes: [...LEARNING, 'dislikes'] as const,
     itemPairs: (itemId: string, limit: number) =>
       [...LEARNING, 'item-pairs', itemId, limit] as const,
   },

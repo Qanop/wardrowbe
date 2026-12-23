@@ -20,6 +20,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
+import { DislikesCard } from '@/components/dislikes-card';
 import {
   useLearning,
   useRecomputeLearning,
@@ -415,6 +416,8 @@ export default function LearningPage() {
           </Button>
         )}
       </div>
+
+      <DislikesCard />
 
       {!profile.has_learning_data ? (
         <NoLearningData onRecompute={handleRecompute} isRefreshing={isRefreshing} />

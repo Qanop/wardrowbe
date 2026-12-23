@@ -96,6 +96,16 @@
       "noTop": "Kein Oberteil ausgewählt."
     }
   },
+  "dismissDialog": {
+    "confirm": "Outfit verwerfen",
+    "description": "Tippe auf die Teile, die stören, oder verwirf einfach das Outfit.",
+    "effectClash": "Diese Teile werden möglichst nicht mehr kombiniert.",
+    "effectNone": "Ohne Auswahl wird dieses Outfit für diesen Anlass nicht mehr vorgeschlagen.",
+    "effectPiece": "Dieses Teil wird seltener vorgeschlagen.",
+    "notToday": "Heute nicht",
+    "title": "Was passt daran nicht?",
+    "wrongOccasion": "Unpassend für: {occasion}"
+  },
   "empty": {
     "ai": "Noch keine KI-Vorschläge.",
     "all": "Noch keine Outfits. Erstelle deinen ersten Look!",

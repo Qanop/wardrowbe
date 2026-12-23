@@ -8,6 +8,7 @@ import LearningPage from '@/app/dashboard/learning/page'
 
 vi.unmock('next-intl')
 // A maximum other than 5 shows whether the copy follows the scale or repeats a literal.
+vi.mock('@/components/dislikes-card', () => ({ DislikesCard: () => null }))
 vi.mock('@/lib/generated/scales', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/generated/scales')>()),
   RATING_MAX: 10,

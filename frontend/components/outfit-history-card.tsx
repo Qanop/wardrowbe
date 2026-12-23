@@ -14,7 +14,8 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { OutfitStatusIcon, OutfitWornIcon } from '@/components/outfit-status';
-import { useAcceptOutfit, useRejectOutfit, type Outfit, type WoreInsteadItem } from '@/lib/hooks/use-outfits';
+import { DismissOutfitDialog } from '@/components/dismiss-outfit-dialog';
+import { useAcceptOutfit, useRejectOutfit, type DismissReason, type Outfit, type WoreInsteadItem } from '@/lib/hooks/use-outfits';
 import { awaitsResponse, isOutfitWorn, isUnanswered } from '@/lib/outfits/outfit-response';
 import { useOccasionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { SourceBadge } from '@/components/shared/source-badge';
@@ -36,6 +37,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
   const acceptOutfit = useAcceptOutfit();
   const rejectOutfit = useRejectOutfit();
   const describeError = useDescribeError();
+  const [isDismissing, setIsDismissing] = useState(false);
   const [previewItem, setPreviewItem] = useState<WoreInsteadItem | null>(null);
 
   const handleAccept = async () => {
@@ -47,9 +49,10 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
     }
   };
 
-  const handleReject = async () => {
+  const handleReject = async (reason: DismissReason) => {
     try {
-      await rejectOutfit.mutateAsync(outfit.id);
+      await rejectOutfit.mutateAsync({ id: outfit.id, ...reason });
+      setIsDismissing(false);
       toast.success(t('outfitDismissed'));
     } catch (error) {
       toast.error(describeError(error, t('dismissFailed')));
@@ -212,7 +215,7 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
                 size="sm"
                 variant="outline"
                 className="flex-1 h-8 text-xs"
-                onClick={handleReject}
+                onClick={() => setIsDismissing(true)}
                 disabled={rejectOutfit.isPending}
               >
                 <ThumbsDown className="h-3 w-3 mr-1" />
@@ -243,6 +246,13 @@ export function OutfitHistoryCard({ outfit, onFeedback, onPreview }: OutfitHisto
           )}
         </div>
       </CardContent>
+
+      <DismissOutfitDialog
+        outfit={isDismissing ? outfit : null}
+        onClose={() => setIsDismissing(false)}
+        onDismiss={handleReject}
+        isPending={rejectOutfit.isPending}
+      />
 
       {/* Wore instead item preview modal */}
       <Dialog open={!!previewItem} onOpenChange={(open) => !open && setPreviewItem(null)}>

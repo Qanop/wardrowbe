@@ -14,6 +14,7 @@ from app.models.outfit import (
     OutfitItem,
     OutfitSource,
     OutfitStatus,
+    RejectReason,
 )
 from app.models.user import User
 from app.services.item_scorer import season_for_user
@@ -219,7 +220,9 @@ class StudioService:
         self.db.add(feedback)
 
         original.status = OutfitStatus.rejected
-        original.responded_at = datetime.utcnow()
+        original.responded_at = datetime.now(UTC)
+        # Something else was worn that day; that says nothing against these pieces.
+        original.reject_reason = RejectReason.not_today
 
         if effective_date is not None:
             await ItemService(self.db).record_wears(

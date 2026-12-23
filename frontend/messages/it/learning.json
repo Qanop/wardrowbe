@@ -9,6 +9,16 @@
     "title": "Preferenze cromatiche apprese"
   },
   "confidence": "{percent}% di fiducia",
+  "dislikes": {
+    "description": "Indicato da te ignorando gli outfit. I suggerimenti lo evitano per circa sei mesi.",
+    "forget": "Dimentica",
+    "forgetFailed": "Impossibile dimenticarlo. Riprova.",
+    "forgetLabel": "Dimentica: {names}",
+    "forgotten": "Dimenticato. Può essere proposto di nuovo.",
+    "pair": "Non indossati insieme",
+    "piece": "Proposto meno spesso",
+    "title": "Che cosa non ti piace"
+  },
   "dismiss": "Ignora",
   "insightCategoryColor": "Colore",
   "insightCategoryOccasion": "Occasione",

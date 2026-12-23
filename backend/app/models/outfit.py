@@ -44,6 +44,15 @@ class TimeOfDay(enum.StrEnum):
     full_day = "full day"
 
 
+class RejectReason(enum.StrEnum):
+    """What was wrong with a dismissed outfit. No reason means the user gave none."""
+
+    piece = "piece"
+    clash = "clash"
+    occasion = "occasion"
+    not_today = "not_today"
+
+
 class OutfitSource(enum.StrEnum):
     scheduled = "scheduled"
     on_demand = "on_demand"
@@ -112,6 +121,11 @@ class Outfit(Base):
         ForeignKey("outfits.id", ondelete="SET NULL"),
         nullable=True,
     )
+
+    # Only meaningful while the status is rejected.
+    reject_reason: Mapped[str | None] = mapped_column(String(20))
+    # The piece the user does not like, or the pieces that do not go together.
+    reject_item_ids: Mapped[list[uuid.UUID] | None] = mapped_column(ARRAY(UUID(as_uuid=True)))
 
     # Timestamps
     sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

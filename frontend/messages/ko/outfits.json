@@ -96,6 +96,16 @@
       "noTop": "상의가 선택되지 않았어요."
     }
   },
+  "dismissDialog": {
+    "confirm": "코디 닫기",
+    "description": "문제가 되는 아이템을 누르거나 그냥 코디를 닫으세요.",
+    "effectClash": "가능하면 이 아이템들을 다시 함께 추천하지 않습니다.",
+    "effectNone": "선택하지 않으면 이 상황에서는 이 코디를 다시 추천하지 않습니다.",
+    "effectPiece": "이 아이템을 덜 추천합니다.",
+    "notToday": "오늘은 아니에요",
+    "title": "무엇이 마음에 들지 않나요?",
+    "wrongOccasion": "상황에 맞지 않음: {occasion}"
+  },
   "empty": {
     "ai": "아직 AI 추천이 없어요.",
     "all": "아직 코디가 없어요. 첫 룩을 만들어 보세요!",

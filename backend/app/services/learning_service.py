@@ -31,6 +31,7 @@ from app.models.learning import (
 )
 from app.models.outfit import Outfit, OutfitItem, OutfitStatus, UserFeedback
 from app.models.preference import UserPreference
+from app.services.dislikes import blamed_items, blamed_pairs, is_dismissed
 from app.utils.clothing import ITEM_ROLE
 from app.utils.garment_vocabulary import LAYERABLE_TOP_TYPES, canonical_primary_color
 from app.utils.scales import rating_to_signed, rating_to_unit
@@ -81,10 +82,28 @@ def _outfit_accepted(outfit: Outfit) -> bool:
 
 
 _HAS_PAIR_SIGNAL = or_(
-    UserFeedback.accepted.is_not(None),
-    UserFeedback.worn_at.is_not(None),
-    UserFeedback.rating.is_not(None),
+    Outfit.status.in_([OutfitStatus.accepted, OutfitStatus.rejected]),
+    Outfit.feedback.has(
+        or_(
+            UserFeedback.accepted.is_not(None),
+            UserFeedback.worn_at.is_not(None),
+            UserFeedback.rating.is_not(None),
+        )
+    ),
 )
+
+
+def _pair_answer(outfit: Outfit) -> bool | None:
+    """Whether the user said yes or no. Accepting or dismissing a suggestion writes no feedback."""
+    if outfit.status in (OutfitStatus.accepted, OutfitStatus.rejected):
+        return outfit.status == OutfitStatus.accepted
+    return outfit.feedback.accepted if outfit.feedback else None
+
+
+def _judged_pairs(outfit: Outfit) -> set[tuple[UUID, UUID]]:
+    if is_dismissed(outfit):
+        return {tuple(sorted(pair)) for pair in blamed_pairs(outfit)}
+    return _item_pairs(oi.item_id for oi in outfit.items)
 
 
 # Postgres binds at most 32767 parameters per statement; a pair row binds 12, and a pair key 2.
@@ -95,13 +114,13 @@ def _item_pairs(item_ids: Iterable[UUID]) -> set[tuple[UUID, UUID]]:
     return {tuple(sorted(pair)) for pair in combinations(set(item_ids), 2)}
 
 
-def _is_positive_pair_signal(feedback: UserFeedback) -> bool:
-    if feedback.worn_at is not None:
+def _is_positive_pair_signal(feedback: UserFeedback | None, accepted: bool | None) -> bool:
+    if feedback and feedback.worn_at is not None:
         return True
-    if feedback.rating is not None:
-        intent = {True: 0.3, False: -0.3}.get(feedback.accepted, 0.0)
+    if feedback and feedback.rating is not None:
+        intent = {True: 0.3, False: -0.3}.get(accepted, 0.0)
         return intent + rating_to_signed(feedback.rating) * 0.3 > 0
-    return feedback.accepted is True
+    return accepted is True
 
 
 @dataclass
@@ -115,21 +134,23 @@ class _PairTally:
     occasion_performance: dict[str, dict[str, int]] = field(default_factory=dict)
     weather_performance: dict[str, dict[str, int]] = field(default_factory=dict)
 
-    def add(self, feedback: UserFeedback, occasion: str, temp_bucket: str | None) -> None:
+    def add(self, outfit: Outfit, temp_bucket: str | None) -> None:
+        feedback = outfit.feedback
+        accepted = _pair_answer(outfit)
         self.times_paired += 1
-        if feedback.accepted is True:
+        if accepted is True:
             self.times_accepted += 1
-        elif feedback.accepted is False:
+        elif accepted is False:
             self.times_rejected += 1
-        if feedback.rating is not None:
+        if feedback and feedback.rating is not None:
             self.total_rating_sum += feedback.rating
             self.rating_count += 1
-        if feedback.worn_at is not None:
+        if feedback and feedback.worn_at is not None:
             self.times_worn += 1
 
-        positive = int(_is_positive_pair_signal(feedback))
+        positive = int(_is_positive_pair_signal(feedback, accepted))
         for performance, key in (
-            (self.occasion_performance, occasion),
+            (self.occasion_performance, outfit.occasion),
             (self.weather_performance, temp_bucket),
         ):
             if key is not None:
@@ -338,7 +359,6 @@ class LearningService:
 
         result = await self.db.execute(
             select(Outfit)
-            .join(Outfit.feedback)
             .where(
                 Outfit.user_id == user_id,
                 _HAS_PAIR_SIGNAL,
@@ -347,11 +367,10 @@ class LearningService:
             .options(selectinload(Outfit.feedback), selectinload(Outfit.items))
         )
         for outfit in result.scalars().all():
-            outfit_item_ids = {oi.item_id for oi in outfit.items}
             temp = (outfit.weather_data or {}).get("temperature")
             bucket = self._get_temp_bucket(temp) if temp is not None else None
-            for pair in _item_pairs(outfit_item_ids) & tallies.keys():
-                tallies[pair].add(outfit.feedback, outfit.occasion, bucket)
+            for pair in _judged_pairs(outfit) & tallies.keys():
+                tallies[pair].add(outfit, bucket)
 
         empty = [pair for pair, tally in tallies.items() if tally.times_paired == 0]
         for start in range(0, len(empty), _PAIR_WRITE_BATCH):
@@ -409,12 +428,11 @@ class LearningService:
 
         result = await self.db.execute(
             select(Outfit)
-            .join(Outfit.feedback)
             .where(Outfit.user_id == user_id, _HAS_PAIR_SIGNAL)
-            .options(selectinload(Outfit.items))
+            .options(selectinload(Outfit.items), selectinload(Outfit.feedback))
         )
         for outfit in result.scalars().all():
-            pairs.update(_item_pairs(oi.item_id for oi in outfit.items))
+            pairs.update(_judged_pairs(outfit))
 
         await self.rebuild_pair_scores(user_id, pairs)
 
@@ -516,8 +534,11 @@ class LearningService:
             # Determine signal from this outfit
             signal = self._get_outfit_signal(outfit)
 
-            # Extract features
+            # Extract features. A dismissal says nothing about pieces the user did not blame.
+            blamed = blamed_items(outfit) if is_dismissed(outfit) else None
             for oi in outfit.items:
+                if blamed is not None and oi.item_id not in blamed:
+                    continue
                 item = oi.item
 
                 # Color signals

@@ -1,9 +1,9 @@
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from datetime import date as date_type
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -30,6 +30,7 @@ from app.models.outfit import (
     OutfitItem,
     OutfitSource,
     OutfitStatus,
+    RejectReason,
     TimeOfDay,
     UserFeedback,
 )
@@ -209,6 +210,13 @@ class OutfitResponse(BaseModel):
     wear_count: int | None = None
     last_worn_at: date | None = None
     created_at: datetime
+
+
+class RejectRequest(BaseModel):
+    # One piece: the user does not like it. Several: they do not go together.
+    item_ids: list[UUID] = Field(default_factory=list, max_length=20)
+    # Ignored when pieces are named.
+    reason: Literal["occasion", "not_today"] | None = None
 
 
 class OutfitListResponse(BaseModel):
@@ -882,7 +890,8 @@ async def accept_outfit(
 ) -> OutfitResponse:
     outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
     outfit.status = OutfitStatus.accepted
-    outfit.responded_at = datetime.utcnow()
+    outfit.reject_reason = outfit.reject_item_ids = None
+    outfit.responded_at = datetime.now(UTC)
     await db.commit()
 
     return outfit_to_response(
@@ -895,10 +904,22 @@ async def reject_outfit(
     outfit_id: UUID,
     db: DbSession,
     current_user: Annotated[User, Depends(get_current_user)],
+    request: RejectRequest | None = None,
 ) -> OutfitResponse:
+    """Dismiss a suggestion. Saying what was wrong with it is optional."""
     outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
+    blamed = set(request.item_ids) if request else set()
+    if not blamed <= {outfit_item.item_id for outfit_item in outfit.items}:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "ITEMS_NOT_FOUND", "An item is not part of this outfit"
+        )
+    if blamed:
+        outfit.reject_reason = RejectReason.piece if len(blamed) == 1 else RejectReason.clash
+    else:
+        outfit.reject_reason = request.reason if request else None
+    outfit.reject_item_ids = sorted(blamed) or None
     outfit.status = OutfitStatus.rejected
-    outfit.responded_at = datetime.utcnow()
+    outfit.responded_at = datetime.now(UTC)
     await db.commit()
 
     await clear_suggestions(current_user.id, outfit.occasion)
@@ -975,8 +996,9 @@ async def submit_feedback(
 
     if request.accepted is not None and awaiting_response:
         feedback.accepted = request.accepted
+        outfit.reject_reason = outfit.reject_item_ids = None
         outfit.status = OutfitStatus.accepted if request.accepted else OutfitStatus.rejected
-        outfit.responded_at = datetime.utcnow()
+        outfit.responded_at = datetime.now(UTC)
 
     if request.rating is not None:
         feedback.rating = request.rating

@@ -96,6 +96,16 @@
       "noTop": "未选择上装。"
     }
   },
+  "dismissDialog": {
+    "confirm": "关闭穿搭",
+    "description": "点按有问题的单品，或直接关闭这套穿搭。",
+    "effectClash": "将尽量不再搭配这些单品。",
+    "effectNone": "不选择时，此场合不再推荐这套穿搭。",
+    "effectPiece": "将减少推荐这件单品。",
+    "notToday": "今天不穿",
+    "title": "哪里不合适？",
+    "wrongOccasion": "不适合：{occasion}"
+  },
   "empty": {
     "ai": "还没有 AI 建议。",
     "all": "还没有穿搭。创建您的第一个造型吧！",

@@ -9,6 +9,16 @@
     "title": "Learned Color Preferences"
   },
   "confidence": "{percent}% confidence",
+  "dislikes": {
+    "description": "Named by you when you dismissed outfits. Suggestions avoid them for about six months.",
+    "forget": "Forget",
+    "forgetFailed": "Could not forget this. Please try again.",
+    "forgetLabel": "Forget: {names}",
+    "forgotten": "Forgotten. It can be suggested again.",
+    "pair": "Not worn together",
+    "piece": "Suggested less often",
+    "title": "What you don't like"
+  },
   "dismiss": "Dismiss",
   "insightCategoryColor": "Color",
   "insightCategoryOccasion": "Occasion",

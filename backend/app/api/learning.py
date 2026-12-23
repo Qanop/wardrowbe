@@ -6,12 +6,14 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from app.database import DbSession
+from app.models.item import ClothingItem
 from app.models.learning import StyleInsight, UserLearningProfile
 from app.models.user import User
+from app.services.dislikes import DislikeService
 from app.services.learning_service import (
     LearningService,
     insight_message,
@@ -19,6 +21,7 @@ from app.services.learning_service import (
 )
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
+from app.utils.signed_urls import sign_optional
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +126,26 @@ class LearningInsightsResponse(BaseModel):
     best_pairs: list[ItemPairResponse]
     insights: list[InsightResponse]
     preference_suggestions: dict
+
+
+class DislikedItem(BaseModel):
+    id: UUID
+    type: str
+    name: str | None
+    primary_color: str | None
+    thumbnail_url: str | None
+
+
+class DislikesResponse(BaseModel):
+    """What the user named when dismissing outfits, as long as it still counts."""
+
+    pieces: list[DislikedItem]
+    pairs: list[list[DislikedItem]]
+
+
+class ForgetRequest(BaseModel):
+    # One id for a piece, two for a combination.
+    item_ids: list[UUID] = Field(min_length=1, max_length=2)
 
 
 _INTERPRETATION_EN = {
@@ -250,6 +273,54 @@ async def get_learning_insights(
         insights=insights,
         preference_suggestions=suggestions,
     )
+
+
+@router.get("/dislikes", response_model=DislikesResponse)
+async def get_dislikes(
+    db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> DislikesResponse:
+    dislikes = await DislikeService(db, current_user.id).named()
+    ids = dislikes.pieces.union(*dislikes.pairs)
+    result = await db.scalars(
+        select(ClothingItem)
+        .where(
+            ClothingItem.id.in_(ids),
+            ClothingItem.user_id == current_user.id,
+            ClothingItem.is_archived.is_(False),
+        )
+        .order_by(ClothingItem.created_at, ClothingItem.id)
+    )
+    items = [
+        DislikedItem(
+            id=item.id,
+            type=item.type,
+            name=item.name,
+            primary_color=item.primary_color,
+            thumbnail_url=sign_optional(item.thumbnail_path),
+        )
+        for item in result
+    ]
+    pairs = [[item for item in items if item.id in pair] for pair in dislikes.pairs]
+    return DislikesResponse(
+        pieces=[item for item in items if item.id in dislikes.pieces],
+        pairs=sorted((pair for pair in pairs if len(pair) == 2), key=lambda p: (p[0].id, p[1].id)),
+    )
+
+
+@router.post("/dislikes/forget", status_code=status.HTTP_204_NO_CONTENT)
+async def forget_dislike(
+    request: ForgetRequest, db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> None:
+    """Stop holding a piece or a combination against new suggestions."""
+    if not await DislikeService(db, current_user.id).forget(request.item_ids):
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "ITEMS_NOT_FOUND", "Nothing is remembered about these items"
+        )
+    if len(set(request.item_ids)) == 2:
+        await LearningService(db).rebuild_pair_scores(
+            current_user.id, [tuple(sorted(request.item_ids))]
+        )
+        await db.commit()
 
 
 @router.post("/recompute", response_model=LearningProfileResponse)

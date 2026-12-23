@@ -192,7 +192,7 @@ describe('mutation cache invalidation', () => {
       PHOTO_CHANGE,
     ],
     ['useAcceptOutfit', () => invalidatedKeys(useAcceptOutfit, 'o1'), OUTFIT_AND_LISTS],
-    ['useRejectOutfit', () => invalidatedKeys(useRejectOutfit, 'o1'), OUTFIT_AND_LISTS],
+    ['useRejectOutfit', () => invalidatedKeys(useRejectOutfit, { id: 'o1' }), OUTFIT_AND_LISTS],
     [
       'useSubmitFeedback',
       () => invalidatedKeys(useSubmitFeedback, { outfitId: 'o1', feedback: {} }),

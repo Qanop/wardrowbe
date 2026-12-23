@@ -184,17 +184,19 @@ export function useAcceptOutfit() {
   });
 }
 
+// Two or more pieces mean that they do not go together. No reason: the whole outfit is disliked.
+export interface DismissReason {
+  item_ids?: string[];
+  reason?: 'occasion' | 'not_today';
+}
+
 export function useRejectOutfit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (outfitId: string) => api.post<Outfit>(`/outfits/${outfitId}/reject`),
-    onSuccess: (_, outfitId) => {
-      invalidateOutfitCaches(queryClient, outfitId);
-    },
-    onError: (_, outfitId) => {
-      invalidateOutfitCaches(queryClient, outfitId);
-    },
+    mutationFn: ({ id, ...reason }: { id: string } & DismissReason) =>
+      api.post<Outfit>(`/outfits/${id}/reject`, reason),
+    onSettled: (_data, _error, { id }) => invalidateOutfitCaches(queryClient, id),
   });
 }
 

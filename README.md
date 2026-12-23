@@ -60,6 +60,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback
+- **Learns from what you dismiss** - Tap the piece you don't like or the pieces that clash, and suggestions avoid them; review and undo it on the AI Learning page
 - **Analytics** - See what you wear, what you don't, color distribution, and what each wear costs once you add purchase prices
 - **Fully self-hosted** - Your data stays on your hardware
 - **Works with any AI** - OpenAI, Ollama, LocalAI, or any OpenAI-compatible API

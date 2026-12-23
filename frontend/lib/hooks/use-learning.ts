@@ -115,6 +115,39 @@ export function useLearning() {
   });
 }
 
+export type DislikedItem = Omit<ItemInfo, 'thumbnail_path'>;
+
+export interface Dislikes {
+  pieces: DislikedItem[];
+  pairs: DislikedItem[][];
+}
+
+export function useDislikes() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.learning.dislikes,
+    queryFn: () => api.get<Dislikes>('/learning/dislikes'),
+    enabled: status !== 'loading',
+    // Every answer to an outfit can change them, on any page.
+    staleTime: 0,
+  });
+}
+
+export function useForgetDislike() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async (itemIds: string[]) => {
+      applySessionToken(session);
+      return api.post<void>('/learning/dislikes/forget', { item_ids: itemIds });
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.learning.dislikes }),
+  });
+}
+
 /**
  * Hook to recompute the learning profile.
  * Triggers a full recomputation of learned preferences from feedback history.

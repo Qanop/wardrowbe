@@ -9,6 +9,16 @@
     "title": "학습된 색상 선호도"
   },
   "confidence": "{percent}% 확신",
+  "dislikes": {
+    "description": "코디를 닫을 때 직접 고른 항목입니다. 약 6개월 동안 추천에서 피합니다.",
+    "forget": "잊기",
+    "forgetFailed": "잊지 못했습니다. 다시 시도해 주세요.",
+    "forgetLabel": "잊기: {names}",
+    "forgotten": "잊었습니다. 다시 추천될 수 있습니다.",
+    "pair": "함께 입지 않음",
+    "piece": "덜 추천함",
+    "title": "좋아하지 않는 것"
+  },
   "dismiss": "닫기",
   "insightCategoryColor": "색상",
   "insightCategoryOccasion": "상황",
