@@ -1227,5 +1227,6 @@ class TestWorkerFunctionRegistry:
             "check_wash_reminders",
             "update_learning_profiles",
             "make_try_on_picture",
+            "make_new_look_picture",
         }
         assert func_names == expected

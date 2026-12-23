@@ -7,6 +7,7 @@ import LearningPage from '@/app/dashboard/learning/page'
 import { useAnalytics } from '@/lib/hooks/use-analytics'
 import { useLearning } from '@/lib/hooks/use-learning'
 
+vi.mock('@/components/inspo/new-looks', () => ({ NewLooksCard: () => null }))
 vi.mock('@/components/dislikes-card', () => ({ DislikesCard: () => null }))
 vi.mock('next/image', () => ({ default: () => null }))
 vi.mock('@/lib/hooks/use-translated-constants', () => ({

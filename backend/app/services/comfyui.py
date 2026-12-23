@@ -10,12 +10,14 @@ import json
 import logging
 import random
 from collections.abc import Collection
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import urlsplit
 
 import httpx
+from PIL import Image
 
 from app.config import get_settings
 from app.utils.errors import Coded
@@ -142,6 +144,52 @@ def picture_server(
     return PictureServer(
         url, workflow, True, tuple(here or (mine + default if own else default)[:1])
     )
+
+
+def _made_from(workflow: Workflow, node_id: str) -> set[str]:
+    """The node and everything it is made from."""
+    found: set[str] = set()
+    waiting = [node_id]
+    while waiting:
+        current = waiting.pop()
+        if current in found or current not in workflow:
+            continue
+        found.add(current)
+        waiting += [
+            str(value[0])
+            for value in workflow[current]["inputs"].values()
+            if isinstance(value, list) and value
+        ]
+    return found
+
+
+def without_garments(workflow: Workflow) -> Workflow:
+    """The workflow with the clothes picture taken out of what the model looks at.
+
+    Works for models that take pictures through ReferenceLatent nodes, like the built-in one. Any
+    other workflow stays as it is and gets an empty picture.
+    """
+    changed = copy.deepcopy(workflow)
+    garments = {id_ for id_, node in changed.items() if node in _nodes_titled(changed, GARMENTS)}
+    skipped = {
+        id_: node["inputs"].get("conditioning")
+        for id_, node in changed.items()
+        if node["class_type"] == "ReferenceLatent"
+        and isinstance(node["inputs"].get("latent"), list)
+        and garments & _made_from(changed, str(node["inputs"]["latent"][0]))
+    }
+    for node in changed.values():
+        for name, value in node["inputs"].items():
+            while isinstance(value, list) and value and str(value[0]) in skipped:
+                value = skipped[str(value[0])]
+            node["inputs"][name] = value
+    return changed
+
+
+def _empty_picture() -> bytes:
+    output = BytesIO()
+    Image.new("RGB", (512, 512), "white").save(output, "JPEG")
+    return output.getvalue()
 
 
 def fill_workflow(workflow: Workflow, person: str, garments: str, prompt: str) -> Workflow:
@@ -283,12 +331,18 @@ async def make_picture(
     server: PictureServer,
     name: str,
     person: bytes,
-    garments: bytes,
+    garments: bytes | None,
     prompt: str,
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> bytes:
-    """A picture of the person in the garments. Raises ComfyUIError when there is none."""
+    """A picture of the person in the garments, or in what the prompt says when there are none.
+
+    Raises ComfyUIError when no picture could be made.
+    """
     settings = get_settings()
+    if garments is None:
+        server = replace(server, workflow=without_garments(server.workflow))
+        garments = _empty_picture()
     if not server.shares_gpu:
         return await _run(server, name, person, garments, prompt, transport)
     await remember_shared_hosts([server.url, *(ollama.url for ollama in server.ollamas)])

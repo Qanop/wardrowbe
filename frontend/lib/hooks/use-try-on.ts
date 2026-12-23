@@ -31,7 +31,7 @@ export interface ImprovedPicture extends TryOnPicture {
 export const TRY_ON_POSES = ['photo', 'pocket', 'hips', 'walking', 'sitting', 'back'] as const;
 export type TryOnPose = (typeof TRY_ON_POSES)[number];
 
-const POLL_MS = 4000;
+export const TRY_ON_POLL_MS = 4000;
 
 interface TryOnPhoto {
   /** Whether a ComfyUI is connected, by the user or by whoever runs the server. */
@@ -58,7 +58,7 @@ function usePolledPicture<T extends TryOnPicture>(queryKey: readonly string[], p
     queryKey,
     queryFn: () => api.get<T>(path),
     enabled: status !== 'loading',
-    refetchInterval: (query) => (query.state.data?.status === 'working' ? POLL_MS : false),
+    refetchInterval: (query) => (query.state.data?.status === 'working' ? TRY_ON_POLL_MS : false),
   });
 }
 
@@ -76,7 +76,7 @@ export function useImprovedPicture(outfitId: string) {
   );
 }
 
-function useTryOnMutation<V, T>(mutationFn: (variables: V) => Promise<T>) {
+export function useTryOnMutation<V, T>(mutationFn: (variables: V) => Promise<T>) {
   const queryClient = useQueryClient();
   const { data: session } = useSession();
 

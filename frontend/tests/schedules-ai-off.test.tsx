@@ -5,6 +5,7 @@ import NotificationsPage from '@/app/dashboard/notifications/page'
 import { useScheduledOutfitsEnabled } from '@/lib/hooks/use-features'
 import { useSchedules, type Schedule } from '@/lib/hooks/use-notifications'
 
+vi.mock('@/components/inspo/new-looks', () => ({ NewLooksCard: () => null }))
 vi.mock('next/image', () => ({ default: () => null }))
 vi.mock('@/lib/hooks/use-translated-constants', () => ({
   useColorLabel: () => (c: string) => c,

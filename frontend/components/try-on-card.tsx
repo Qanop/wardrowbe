@@ -28,7 +28,7 @@ import {
 } from '@/lib/hooks/use-try-on';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 
-function AddPhoto() {
+export function AddTryOnPhoto() {
   const t = useTranslations('outfits.tryOn');
   const input = useRef<HTMLInputElement>(null);
   const [confirmed, setConfirmed] = useState(false);
@@ -151,7 +151,7 @@ export function TryOnCard({ outfitId }: { outfitId: string }) {
             <ImproveOutfit outfitId={outfitId} />
           </div>
         ) : (
-          <AddPhoto />
+          <AddTryOnPhoto />
         )}
       </CardContent>
     </Card>

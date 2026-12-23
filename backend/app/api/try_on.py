@@ -67,7 +67,7 @@ class MakePictureRequest(BaseModel):
     pose: Literal["photo", "pocket", "hips", "walking", "sitting", "back"] = "photo"
 
 
-async def _require_try_on(db: DbSession, current_user: CurrentUser) -> None:
+async def require_try_on(db: DbSession, current_user: CurrentUser) -> None:
     if await TryOnService(db, current_user.id).server() is None:
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "TRY_ON_DISABLED", "Try-on is not set up"
@@ -143,7 +143,7 @@ async def _improved_response(service: TryOnService, outfit_id: UUID) -> Improved
     )
 
 
-async def _require_photo(service: TryOnService) -> None:
+async def require_photo(service: TryOnService) -> None:
     if await service.photo_path() is None:
         raise CodedHTTPException(
             status.HTTP_409_CONFLICT, "TRY_ON_NEEDS_PHOTO", "Add a photo of yourself first"
@@ -163,7 +163,7 @@ async def get_photo(db: DbSession, current_user: CurrentUser) -> PhotoResponse:
     )
 
 
-@router.post("/photo", response_model=PhotoResponse, dependencies=[Depends(_require_try_on)])
+@router.post("/photo", response_model=PhotoResponse, dependencies=[Depends(require_try_on)])
 async def set_photo(
     db: DbSession,
     current_user: CurrentUser,
@@ -216,7 +216,7 @@ async def get_picture(outfit_id: UUID, db: DbSession, current_user: CurrentUser)
     "/outfits/{outfit_id}",
     response_model=PictureResponse,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(_require_try_on)],
+    dependencies=[Depends(require_try_on)],
 )
 async def make_picture(
     outfit_id: UUID,
@@ -227,7 +227,7 @@ async def make_picture(
     """Queue a picture of the user in this outfit. Asking again while it is made changes nothing."""
     service = TryOnService(db, current_user.id)
     await _require_outfit(service, outfit_id)
-    await _require_photo(service)
+    await require_photo(service)
     await rate_limit_by_user(current_user.id, "try-on", max_requests=10, window_seconds=60)
     await _queue(service, outfit_id, "plain", body.pose if body else "photo")
     return _picture_response(await service.picture(outfit_id))
@@ -253,7 +253,7 @@ async def get_improved(
     "/outfits/{outfit_id}/improved",
     response_model=ImprovedResponse,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(_require_try_on)],
+    dependencies=[Depends(require_try_on)],
 )
 async def improve_outfit(
     outfit_id: UUID, db: DbSession, current_user: CurrentUser
@@ -262,7 +262,7 @@ async def improve_outfit(
     another pose. Asking again gives another idea. The outfit itself does not change."""
     service = TryOnService(db, current_user.id)
     await _require_outfit(service, outfit_id)
-    await _require_photo(service)
+    await require_photo(service)
     await rate_limit_by_user(current_user.id, "try-on", max_requests=10, window_seconds=60)
     preferences = await PreferenceService(db).get_preferences(current_user.id)
     wardrobe = await wearable_items(db, current_user, preferences)

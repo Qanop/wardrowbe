@@ -36,6 +36,7 @@ import { useWeather } from '@/lib/hooks/use-weather';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { displayValue, tempSymbol, TempUnit } from '@/lib/temperature';
+import { NewLooksCard } from '@/components/inspo/new-looks';
 import { DismissOutfitDialog } from '@/components/dismiss-outfit-dialog';
 import { usePendingOutfits, useAcceptOutfit, useRejectOutfit, type DismissReason, type Outfit } from '@/lib/hooks/use-outfits';
 import { useSchedules, useNotificationSettings } from '@/lib/hooks/use-notifications';
@@ -651,6 +652,8 @@ export default function DashboardPage() {
         <PendingOutfitsCard />
         {scheduledOutfits && <NextScheduledCard />}
       </div>
+
+      <NewLooksCard />
 
       {/* Second row - Weekly Summary + Notification Status */}
       <div className="grid gap-4 md:grid-cols-2">

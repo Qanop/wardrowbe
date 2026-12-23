@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.item import ClothingItem
 from app.models.outfit import Outfit, OutfitItem
 from app.models.preference import UserPreference
-from app.models.try_on import TryOnPhoto, TryOnPicture
+from app.models.try_on import NewLook, TryOnPhoto, TryOnPicture
 from app.services.comfyui import PictureServer, picture_server
 from app.services.improve import WEARS, idea_words, improve
 from app.utils.garment_vocabulary import ITEM_ROLE
@@ -209,7 +209,10 @@ class TryOnService:
             .where(TryOnPicture.user_id == self.user_id)
             .returning(TryOnPicture.image_path)
         )
-        paths = [path for path in [*photos, *pictures] if path]
+        looks = await self.db.scalars(
+            delete(NewLook).where(NewLook.user_id == self.user_id).returning(NewLook.image_path)
+        )
+        paths = [path for path in [*photos, *pictures, *looks] if path]
         await self.db.commit()
         return paths
 

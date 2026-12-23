@@ -27,6 +27,8 @@ from app.workers.queues import (
 from app.workers.settings import get_redis_settings
 from app.workers.tagging import tag_item_image, worker_job_timeout_seconds
 from app.workers.try_on import (
+    make_daily_looks,
+    make_new_look_picture,
     make_try_on_picture,
     recover_lost_try_ons,
     try_on_job_timeout,
@@ -154,6 +156,7 @@ class WorkerSettings:
         check_wash_reminders,
         update_learning_profiles,
         func(make_try_on_picture, timeout=try_on_job_timeout(), max_tries=2),
+        func(make_new_look_picture, timeout=try_on_job_timeout(), max_tries=2),
     ]
 
     cron_jobs = [
@@ -163,6 +166,7 @@ class WorkerSettings:
         cron(update_learning_profiles, minute=30, hour=None),
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
         cron(recover_lost_try_ons, minute={5, 20, 35, 50}),
+        cron(make_daily_looks, minute={10, 25, 40, 55}),
     ]
 
     on_startup = startup

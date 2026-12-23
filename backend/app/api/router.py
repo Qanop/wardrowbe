@@ -11,6 +11,7 @@ from app.api.images import router as images_router
 from app.api.inspo import router as inspo_router
 from app.api.items import router as items_router
 from app.api.learning import router as learning_router
+from app.api.new_looks import router as new_looks_router
 from app.api.notifications import router as notifications_router
 from app.api.outfits import router as outfits_router
 from app.api.pairings import router as pairings_router
@@ -42,3 +43,4 @@ api_router.include_router(style_router)
 api_router.include_router(declutter_router)
 api_router.include_router(inspo_router)
 api_router.include_router(try_on_router)
+api_router.include_router(new_looks_router)
