@@ -66,6 +66,14 @@ def normalize_color(name: str) -> str | None:
     return None
 
 
+def color_from_answer(name: str) -> str | None:
+    """The colour a model means. Models add shades nobody listed, such as "pale-pink"."""
+    if color := normalize_color(name):
+        return color
+    words = _color_key(name).replace("-", " ").split()
+    return next((color for word in words if (color := normalize_color(word))), None)
+
+
 # Unlike normalize_color, unknown names pass through (whitespace-collapsed and lowercased) so that
 # API clients sending colours outside the vocabulary keep working.
 def canonical_color(name: str) -> str:

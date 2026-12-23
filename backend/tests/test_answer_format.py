@@ -11,6 +11,7 @@ from app.services.outfit_mirror import MIRROR_EXAMPLE
 from app.services.pairing_service import PairingService
 from app.utils import answer_format
 from app.utils.answer_format import LOOK, MIRROR, OUTFIT, OUTFITS, TAGS, pairings
+from app.utils.garment_vocabulary import color_from_answer
 
 ASK = [{"role": "user", "content": "hi"}]
 REFUSALS = {
@@ -139,7 +140,8 @@ def test_every_object_is_complete_and_closed(schema):
 
 def test_types_and_colours_stay_open():
     garment = MIRROR["properties"]["garments"]["items"]["properties"]
-    assert garment["type"] == garment["color"] == {"type": "string"}
+    assert garment["type"] == {"type": "string"}
+    assert "enum" not in garment["color"]["anyOf"][0]
     assert TAGS["properties"]["type"] == TAGS["properties"]["primary_color"] == {"type": "string"}
 
 
@@ -147,6 +149,13 @@ def test_only_the_optional_tags_may_be_null():
     """A model that may answer null does so, even where the prompt says "required"."""
     optional = {name for name, part in TAGS["properties"].items() if "anyOf" in part}
     assert optional == {"subtype", "material", "fit"}
+
+
+def test_a_garment_in_a_photo_may_leave_out_what_cannot_be_seen():
+    for schema in (LOOK, MIRROR):
+        garment = schema["properties"]["garments"]["items"]["properties"]
+        assert [name for name, part in garment.items() if "anyOf" not in part] == ["type"]
+    assert "anyOf" in MIRROR["properties"]["comment"]
 
 
 def test_the_schemas_ask_for_what_the_prompts_show():
@@ -180,3 +189,22 @@ def test_the_ready_made_workflow_can_be_used():
     workflow = check_workflow(json.loads(path.read_text()))
     links = [v for n in workflow.values() for v in n["inputs"].values() if isinstance(v, list)]
     assert all(node in workflow for node, _ in links)
+
+
+@pytest.mark.parametrize(
+    ("answer", "color"),
+    [
+        ("pale-pink", "pink"),
+        ("Navy Blue", "navy"),
+        ("dark denim blue", "blue"),
+        ("light blue", "light-blue"),
+        ("multicolor", None),
+        ("", None),
+    ],
+)
+def test_shades_the_vocabulary_does_not_list_are_still_read(answer, color):
+    assert color_from_answer(answer) == color
+    tags = AIService()._parse_tags_from_response(
+        json.dumps({"type": "shirt", "primary_color": answer})
+    )
+    assert tags.primary_color == color

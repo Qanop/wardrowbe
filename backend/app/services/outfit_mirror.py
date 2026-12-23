@@ -21,6 +21,7 @@ from app.utils.garment_vocabulary import (
     ITEM_ROLE,
     OCCASION_FORMALITY,
     PATTERNS,
+    color_from_answer,
     normalize_color,
     render_tagging_prompt,
 )
@@ -135,7 +136,7 @@ def _garment(entry: object) -> WornGarment | None:
     color = entry.get("color")
     return WornGarment(
         type=garment_type,
-        color=normalize_color(color) if isinstance(color, str) else None,
+        color=color_from_answer(color) if isinstance(color, str) else None,
         pattern=_one_of(entry.get("pattern"), PATTERNS),
         formality=_one_of(entry.get("formality"), FORMALITY),
         fit=_one_of(entry.get("fit"), FITS),

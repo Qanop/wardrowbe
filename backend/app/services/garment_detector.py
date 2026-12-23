@@ -8,7 +8,7 @@ top of each other. Nothing here touches the network or the database.
 import logging
 from dataclasses import dataclass, field
 
-from app.utils.garment_vocabulary import TYPES, normalize_color
+from app.utils.garment_vocabulary import TYPES, color_from_answer
 from app.utils.llm_json import json_values
 
 logger = logging.getLogger(__name__)
@@ -151,7 +151,7 @@ def parse_detection(response_text: str) -> list[DetectedGarment]:
         colors = (
             list(
                 dict.fromkeys(
-                    c for c in (normalize_color(v) for v in raw_colors if isinstance(v, str)) if c
+                    c for c in (color_from_answer(v) for v in raw_colors if isinstance(v, str)) if c
                 )
             )
             if isinstance(raw_colors, list)

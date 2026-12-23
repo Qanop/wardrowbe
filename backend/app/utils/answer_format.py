@@ -44,11 +44,12 @@ def _maybe(schema: dict) -> dict:
 
 
 def _garments(most: int) -> dict:
+    # The prompts ask for null where the photo does not show it, unlike for the tags of one piece.
     garment = _object(
         type=_TEXT,
-        color=_TEXT,
-        pattern=_one_of(PATTERNS),
-        formality=_one_of(FORMALITY),
+        color=_maybe(_TEXT),
+        pattern=_maybe(_one_of(PATTERNS)),
+        formality=_maybe(_one_of(FORMALITY)),
         fit=_maybe(_one_of(FITS)),
     )
     return _list_of(garment, most)
@@ -74,7 +75,7 @@ TAGS = _object(
     fit=_maybe(_one_of(FITS)),
 )
 LOOK = _object(garments=_garments(10))
-MIRROR = _object(garments=_garments(10), comment=_TEXT)
+MIRROR = _object(garments=_garments(10), comment=_maybe(_TEXT))
 
 
 def pairings(count: int) -> dict:

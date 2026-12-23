@@ -6,7 +6,7 @@ Return a JSON object like this:
 <<EXAMPLE>>
 
 Rules:
-- One entry per garment. A pair of shoes is ONE entry.
+- One entry per garment. A pair of shoes is ONE entry. Feet in socks without shoes are socks only.
 - type must be one of: <<TYPES>>
 - color: the main colour, one of: <<COLORS>>
 - pattern: one of: <<PATTERNS>>

@@ -26,7 +26,7 @@ from app.utils.garment_vocabulary import (
     SEASONS,
     STYLES,
     TYPES,
-    normalize_color,
+    color_from_answer,
     render_tagging_prompt,
 )
 from app.utils.gpu_turn import ai_turn
@@ -411,7 +411,7 @@ class AIService:
         def validate_colors(values: object) -> list[str]:
             if not isinstance(values, list):
                 return []
-            normalized = (normalize_color(v) for v in values if isinstance(v, str))
+            normalized = (color_from_answer(v) for v in values if isinstance(v, str))
             return list(dict.fromkeys(c for c in normalized if c))
 
         def validate_list(values: list, valid_set: set) -> list:
@@ -443,7 +443,7 @@ class AIService:
         tags.subtype = data.get("subtype") if data.get("subtype") else None
         raw_primary_color = data.get("primary_color")
         if isinstance(raw_primary_color, str):
-            tags.primary_color = normalize_color(raw_primary_color)
+            tags.primary_color = color_from_answer(raw_primary_color)
         tags.colors = validate_colors(data.get("colors"))
         tags.pattern = validate_value(data.get("pattern"), VALID_PATTERNS)
         tags.material = validate_value(data.get("material"), VALID_MATERIALS)
