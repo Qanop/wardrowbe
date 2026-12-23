@@ -16,7 +16,7 @@ Any image editing model that takes two reference pictures and a text works. Whic
 | [qwen_3_4b_fp4_flux2.safetensors](https://huggingface.co/Comfy-Org/flux2-klein-4B/tree/main/split_files/text_encoders) | `text_encoders` | 3.9 GB |
 | [flux2-vae.safetensors](https://huggingface.co/Comfy-Org/flux2-dev/tree/main/split_files/vae) | `vae` | 0.3 GB |
 
-If the graphics card runs out of memory, start ComfyUI with `--reserve-vram 1`, or lower both `megapixels` values in the file from 0.6 to 0.4.
+On a laptop graphics card with 6 GB, the first picture took 21 seconds and the next 10, using about 5 GB. If yours runs out of memory, start ComfyUI with `--reserve-vram 1`, or lower both `megapixels` values in the file from 0.6 to 0.4.
 
 ### Your own workflow
 

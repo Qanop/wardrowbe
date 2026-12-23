@@ -18,36 +18,70 @@ logger = logging.getLogger(__name__)
 
 BOARD_PIXELS = 1024
 BOARD_GAP = 16
+MAX_DETAILS_CHARS = 200
+
+
+def _described(item: ClothingItem) -> str:
+    """For example "blue plaid flannel shirt"."""
+    kind = item.type if item.type == "t-shirt" else item.type.replace("-", " ")
+    subtype = (item.subtype or "").replace("-", " ")
+    # "Chinos" and "loafers" stand alone, "midi" and "chelsea" do not.
+    stands_alone = kind in subtype or (kind.endswith("s") and subtype.endswith("s"))
+    if not stands_alone:
+        subtype = f"{subtype} {kind}"
+    pattern = None if item.pattern == "solid" else item.pattern
+    color = (item.primary_color or "").replace("-", " ")
+    return " ".join(word for word in (color, pattern, subtype.strip()) if word)
 
 
 def try_on_prompt(items: list[ClothingItem]) -> str:
-    pieces = ", ".join(
-        " ".join(word for word in (item.primary_color, item.subtype or item.type) if word)
-        for item in items
-    )
+    pieces = []
+    for item in items:
+        # The tags come first, because the user may have corrected them.
+        details = " ".join((item.ai_description or "").split())[:MAX_DETAILS_CHARS].rstrip(".")
+        pieces.append(f"{_described(item)} ({details})" if details else _described(item))
     return (
         "Dress the person in the first picture in the clothes shown in the second picture: "
-        f"{pieces}. Keep the face, hair, skin, body shape, pose and background exactly as they "
-        "are. Keep the colours, patterns and cut of the clothes. Realistic photo."
+        f"{'; '.join(pieces)}. Match the exact colours, darkness, patterns, sleeve length and cut "
+        "of these clothes in the second picture. Sleeves are not rolled up. Do not add a belt or "
+        "anything else that is not listed. No price tag, no label, no hanger. Keep the face, hair, "
+        "skin, full body shape and size, pose and background exactly as they are, and whatever "
+        "the person wears that the listed clothes do not replace. Realistic photo."
     )
 
 
 def garment_board(photos: list[bytes]) -> bytes:
-    """All pieces of an outfit side by side in one picture, so one workflow fits any outfit."""
+    """All pieces of an outfit close together in one picture, so one workflow fits any outfit.
+
+    The model sees a shrunken board, so every bit of white costs it detail in the clothes.
+    """
     columns = math.ceil(math.sqrt(len(photos)))
-    rows = math.ceil(len(photos) / columns)
-    cell = BOARD_PIXELS // columns
-    board = Image.new("RGB", (cell * columns, cell * rows), "white")
-    for position, photo in enumerate(photos):
+    pieces = []
+    for photo in photos:
         with Image.open(BytesIO(photo)) as opened:
-            opened.draft("RGB", (cell, cell))
-            piece = ImageOps.contain(opened.convert("RGB"), (cell - BOARD_GAP, cell - BOARD_GAP))
+            opened.draft("RGB", (BOARD_PIXELS, BOARD_PIXELS))
+            pieces.append(ImageOps.contain(opened.convert("RGB"), (BOARD_PIXELS, BOARD_PIXELS)))
+    widths = [max(p.width for p in pieces[c::columns]) for c in range(columns)]
+    heights = [
+        max(p.height for p in pieces[start : start + columns])
+        for start in range(0, len(pieces), columns)
+    ]
+    room = BOARD_PIXELS - BOARD_GAP * max(len(widths), len(heights))
+    scale = room / max(sum(widths), sum(heights))
+    widths = [int(width * scale) + BOARD_GAP for width in widths]
+    heights = [int(height * scale) + BOARD_GAP for height in heights]
+    board = Image.new("RGB", (sum(widths), sum(heights)), "white")
+    for position, piece in enumerate(pieces):
         row, column = divmod(position, columns)
+        piece = piece.resize(
+            (max(1, int(piece.width * scale)), max(1, int(piece.height * scale))),
+            Image.Resampling.LANCZOS,
+        )
         board.paste(
             piece,
             (
-                column * cell + (cell - piece.width) // 2,
-                row * cell + (cell - piece.height) // 2,
+                sum(widths[:column]) + (widths[column] - piece.width) // 2,
+                sum(heights[:row]) + (heights[row] - piece.height) // 2,
             ),
         )
     output = BytesIO()

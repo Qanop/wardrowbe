@@ -1,1 +1,1 @@
-Describe this clothing item in one short sentence in {language}. Focus only on the main garment - mention its type, color, and any notable features. Keep it under 20 words.
+Describe this clothing item in one short sentence in {language}. Focus only on the main garment - mention its type, colors, sleeve or leg length if it has any, and any notable features. Never mention hangers, price tags or the background. Keep it under 20 words.

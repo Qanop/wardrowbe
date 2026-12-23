@@ -222,24 +222,80 @@ class TestMakePicture:
         assert server.calls[-1] == "POST /free"
 
 
-def test_the_board_holds_every_piece():
-    for count in (1, 2, 5, 9):
-        board = Image.open(BytesIO(garment_board([_image("red")] * count)))
-        assert max(board.size) <= 1024
-        columns = {1: 1, 2: 2, 5: 3, 9: 3}[count]
-        cell = 1024 // columns
-        for position in range(count):
-            row, column = divmod(position, columns)
-            red, green, _ = board.getpixel((column * cell + cell // 2, row * cell + cell // 2))
-            assert red > 200 and green < 60
+def _red_share(board: Image.Image) -> float:
+    small = board.resize((100, 100))
+    pixels = [small.getpixel((x, y)) for x in range(100) for y in range(100)]
+    return sum(red > 200 and green < 60 for red, green, _ in pixels) / len(pixels)
 
 
-def test_the_prompt_names_the_pieces():
-    items = [
-        ClothingItem(type="shirt", subtype="oxford shirt", primary_color="white"),
-        ClothingItem(type="jeans", primary_color=None),
-    ]
-    assert "white oxford shirt, jeans." in try_on_prompt(items)
+@pytest.mark.parametrize(("count", "columns", "rows"), [(1, 1, 1), (2, 2, 1), (5, 3, 2), (9, 3, 3)])
+@pytest.mark.parametrize("size", [(300, 500), (500, 300), (40, 60)])
+def test_the_board_holds_every_piece(count, columns, rows, size):
+    board = Image.open(BytesIO(garment_board([_image("red", size)] * count)))
+    assert 1000 <= max(board.size) <= 1024
+    for position in range(count):
+        row, column = divmod(position, columns)
+        x = int((column + 0.5) * board.width / columns)
+        y = int((row + 0.5) * board.height / rows)
+        red, green, _ = board.getpixel((x, y))
+        assert red > 200 and green < 60
+
+
+def test_the_board_wastes_little_room():
+    board = Image.open(BytesIO(garment_board([_image("red")] * 2)))
+    assert _red_share(board) > 0.9
+
+
+def test_pieces_of_different_shapes_do_not_overlap():
+    sizes = {"red": (300, 900), "lime": (900, 300), "blue": (400, 400)}
+    photos = [_image(color, size) for color, size in sizes.items()]
+    board = Image.open(BytesIO(garment_board(photos))).convert("RGB")
+    counts = dict.fromkeys(sizes, 0)
+    for x in range(0, board.width, 2):
+        for y in range(0, board.height, 2):
+            red, green, blue = board.getpixel((x, y))
+            if max(red, green, blue) - min(red, green, blue) > 200:
+                counts[{red: "red", green: "lime", blue: "blue"}[max(red, green, blue)]] += 1
+    assert counts["red"] == pytest.approx(counts["lime"], rel=0.1)
+    assert counts["blue"] > counts["red"]
+
+
+@pytest.mark.parametrize(
+    ("piece", "words"),
+    [
+        (
+            {"type": "shirt", "subtype": "oxford shirt", "primary_color": "white"},
+            "white oxford shirt",
+        ),
+        ({"type": "shirt", "primary_color": "blue", "pattern": "plaid"}, "blue plaid shirt"),
+        ({"type": "skirt", "subtype": "midi", "pattern": "solid"}, "midi skirt"),
+        (
+            {"type": "jacket", "subtype": "denim-jacket", "primary_color": "light-blue"},
+            "light blue denim jacket",
+        ),
+        ({"type": "t-shirt", "primary_color": "gray"}, "gray t-shirt"),
+        ({"type": "jeans"}, "jeans"),
+        ({"type": "pants", "subtype": "chinos"}, "chinos"),
+        ({"type": "boots", "subtype": "chelsea"}, "chelsea boots"),
+        ({"type": "shirt", "subtype": ""}, "shirt"),
+    ],
+)
+def test_the_prompt_describes_the_pieces(piece, words):
+    prompt = try_on_prompt([ClothingItem(**piece), ClothingItem(type="sandals")])
+    assert f"second picture: {words}; sandals." in prompt
+    assert "No price tag" in prompt
+
+
+def test_the_prompt_adds_what_the_photo_showed():
+    shirt = ClothingItem(
+        type="shirt",
+        primary_color="blue",
+        ai_description="A blue and black plaid\nshort-sleeve shirt with a collar.",
+    )
+    wordy = ClothingItem(type="jeans", ai_description="very " * 200)
+    prompt = try_on_prompt([shirt, wordy])
+    assert "blue shirt (A blue and black plaid short-sleeve shirt with a collar);" in prompt
+    assert len(prompt) < 1100
 
 
 @pytest_asyncio.fixture
