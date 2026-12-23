@@ -120,7 +120,9 @@ def add_wardrobe(db_session):
 
 @pytest.fixture
 async def other_user(db_session) -> User:
-    user = User(external_id=f"other-{uuid4()}", email="other@example.com", display_name="Other")
+    user = User(
+        external_id=f"other-{uuid4()}", email=f"other-{uuid4()}@example.com", display_name="Other"
+    )
     db_session.add(user)
     await db_session.commit()
     return user

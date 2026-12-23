@@ -125,6 +125,16 @@ class TestOwnMatches:
     def test_a_piece_that_contradicts_the_garment_is_no_match(self, item):
         assert own_matches(self.WANTED, [item]) == []
 
+    @pytest.mark.parametrize(
+        ("seen", "owned"), [("shoes", "sneakers"), ("shoes", "boots"), ("pants", "jeans")]
+    )
+    def test_a_general_word_matches_the_specific_piece(self, seen, owned):
+        item = _item(owned, "white")
+        assert own_matches(WornGarment(seen, "white"), [item]) == [item]
+
+    def test_two_specific_kinds_of_shoe_do_not_match(self):
+        assert own_matches(WornGarment("boots", "white"), [_item("sneakers", "white")]) == []
+
     def test_type_ranks_before_colour_before_pattern_before_formality(self):
         same = {"pattern": "solid", "formality": "smart-casual"}
         assert self._names(

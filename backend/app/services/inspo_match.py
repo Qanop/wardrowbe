@@ -14,13 +14,15 @@ MAX_MATCHES = 3
 MAX_FORMALITY_STEPS = 1
 
 # Types, colours and patterns that two readings of the same piece often disagree about.
-_NEAR_TYPES = (
+_NEAR_TYPES: tuple[set[str], ...] = (
     {"top", "shirt", "blouse"},
     {"top", "t-shirt"},
     {"top", "tank-top", "camisole"},
     {"sweater", "sweatshirt"},
     {"jacket", "coat"},
-    {"shoes", "flats"},
+    {"pants", "jeans"},
+    # A model that only sees footwear answers "shoes", whatever the user filed the pair under.
+    *({"shoes", type_} for type_, role in ITEM_ROLE.items() if role == "footwear"),
 )
 _NEAR_COLORS = (
     {"black", "navy"},
