@@ -34,6 +34,7 @@ from app.schemas.item import (
     AnalysisFailure,
     AnalysisInProgress,
     ArchiveRequest,
+    AwayRequest,
     BulkAnalyzeRequest,
     BulkAnalyzeResponse,
     BulkCancelAnalysisRequest,
@@ -165,6 +166,7 @@ async def list_items(
     tagging_status: str | None = None,
     favorite: bool | None = None,
     needs_wash: bool | None = None,
+    away: bool | None = None,
     is_archived: bool = False,
     search: str | None = None,
     sort_by: str | None = None,
@@ -187,6 +189,7 @@ async def list_items(
         tagging_status=tagging_status or None,
         favorite=favorite,
         needs_wash=needs_wash,
+        away=away,
         is_archived=is_archived,
         search=search,
         sort_by=sort_by,
@@ -1407,6 +1410,39 @@ async def restore_item(
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
 
     item = await item_service.restore(item)
+    return ItemResponse.model_validate(item)
+
+
+@router.put("/{item_id}/away", response_model=ItemResponse)
+async def set_item_away(
+    item_id: UUID,
+    request: AwayRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ItemResponse:
+    """Keep the item in the wardrobe but out of suggestions, for example while it is lent out."""
+    item = await ItemService(db).get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    _refuse_archived(item)
+    if request.until and request.until <= get_user_today(current_user):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "AWAY_UNTIL_PAST", "The day it is back must be after today"
+        )
+    item = await ItemService(db).set_away(item, request.reason, request.until)
+    return ItemResponse.model_validate(item)
+
+
+@router.delete("/{item_id}/away", response_model=ItemResponse)
+async def clear_item_away(
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> ItemResponse:
+    item = await ItemService(db).get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    item = await ItemService(db).set_away(item, None, None)
     return ItemResponse.model_validate(item)
 
 

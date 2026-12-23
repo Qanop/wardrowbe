@@ -418,5 +418,23 @@
     "daysAgo": "{days}天前穿过",
     "today": "今天穿过",
     "yesterday": "昨天穿过"
+  },
+  "away": {
+    "filter": "暂不可用",
+    "none": "所有单品都可用。",
+    "action": "暂不可用",
+    "why": "原因",
+    "until": "归还日期(可选)",
+    "reasons": {
+      "lent": "已借出",
+      "repair": "修补中",
+      "cleaner": "在干洗店",
+      "elsewhere": "在别处"
+    },
+    "notice": "{reason}。暂时不会被推荐。",
+    "noticeUntil": "{reason}，{date}回来。在此之前不会被推荐。",
+    "back": "已回来",
+    "done": "{name}仍在衣橱中，但暂时不会被推荐。",
+    "returned": "{name}可以再次被推荐。"
   }
 }

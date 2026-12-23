@@ -418,5 +418,23 @@
     "daysAgo": "{days}日前に着用",
     "today": "今日着用",
     "yesterday": "昨日着用"
+  },
+  "away": {
+    "filter": "手元にない",
+    "none": "すべてのアイテムが手元にあります。",
+    "action": "手元にない",
+    "why": "理由",
+    "until": "戻る日(任意)",
+    "reasons": {
+      "lent": "貸し出し中",
+      "repair": "修理中",
+      "cleaner": "クリーニング中",
+      "elsewhere": "別の場所"
+    },
+    "notice": "{reason}。今は提案されません。",
+    "noticeUntil": "{reason}、{date}に戻ります。それまで提案されません。",
+    "back": "戻ってきた",
+    "done": "{name}はワードローブに残りますが、今は提案されません。",
+    "returned": "{name}がまた提案されるようになりました。"
   }
 }

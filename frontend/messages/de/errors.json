@@ -160,5 +160,6 @@
   "TRY_ON_NEEDS_PHOTO": "Füge zuerst ein Foto von dir hinzu.",
   "COMFYUI_FAILED": "Das Bild konnte nicht erstellt werden. Bitte versuche es erneut.",
   "COMFYUI_TIMED_OUT": "Das Bild hat zu lange gedauert. Bitte versuche es später erneut.",
-  "COMFYUI_UNREACHABLE": "Der Bildserver ist nicht erreichbar. Vielleicht ist er ausgeschaltet."
+  "COMFYUI_UNREACHABLE": "Der Bildserver ist nicht erreichbar. Vielleicht ist er ausgeschaltet.",
+  "AWAY_UNTIL_PAST": "Der Tag der Rückkehr muss nach heute liegen."
 }

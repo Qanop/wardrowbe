@@ -83,7 +83,8 @@ class PairingService:
             )
         )
         result = await self.db.execute(query)
-        return list(result.scalars().all())
+        today = get_user_today(user)
+        return [item for item in result.scalars() if not item.is_away(today)]
 
     def _format_item_description(self, item: ClothingItem) -> str:
         parts = []

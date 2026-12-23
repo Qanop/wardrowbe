@@ -149,6 +149,10 @@ class ClothingItem(Base):
     archive_reason: Mapped[str | None] = mapped_column(String(50))
     # The day the user chose to keep the piece when asked whether to let it go.
     declutter_kept_on: Mapped[date | None] = mapped_column(Date)
+    # Lent, being repaired and so on: still in the wardrobe, but not suggested. The day it is
+    # back counts as available; without a day it stays away until the user says otherwise.
+    away_reason: Mapped[str | None] = mapped_column(String(20))
+    away_until: Mapped[date | None] = mapped_column(Date)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
@@ -169,6 +173,9 @@ class ClothingItem(Base):
         cascade="all, delete-orphan",
         order_by="ItemImage.position",
     )
+
+    def is_away(self, day: date) -> bool:
+        return self.away_reason is not None and (self.away_until is None or self.away_until > day)
 
 
 class ItemHistory(Base):

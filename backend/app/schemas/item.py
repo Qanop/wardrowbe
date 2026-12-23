@@ -165,6 +165,8 @@ class ItemResponse(ItemBase):
     is_archived: bool = False
     archived_at: datetime | None = None
     archive_reason: str | None = None
+    away_reason: str | None = None
+    away_until: date | None = None
     created_at: datetime
     updated_at: datetime
 
@@ -259,6 +261,7 @@ class ItemFilterFields(BaseModel):
     tagging_status: TaggingStatus | None = None
     favorite: bool | None = None
     needs_wash: bool | None = None
+    away: bool | None = None
     is_archived: bool = False
     search: str | None = None
 
@@ -273,6 +276,11 @@ class LogWearRequest(BaseModel):
     worn_at: date | None = None  # If None, use user's timezone to determine today
     occasion: Occasion | None = None
     notes: str | None = None
+
+
+class AwayRequest(BaseModel):
+    reason: Literal["lent", "repair", "cleaner", "elsewhere"]
+    until: date | None = Field(None, description="The day it is back")
 
 
 class ArchiveRequest(BaseModel):

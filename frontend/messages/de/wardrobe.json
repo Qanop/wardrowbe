@@ -418,5 +418,23 @@
     "daysAgo": "Vor {days} T. getragen",
     "today": "Heute getragen",
     "yesterday": "Gestern getragen"
+  },
+  "away": {
+    "filter": "Nicht verfügbar",
+    "none": "Alle Teile sind verfügbar.",
+    "action": "Nicht verfügbar",
+    "why": "Grund",
+    "until": "Zurück am (optional)",
+    "reasons": {
+      "lent": "Verliehen",
+      "repair": "In Reparatur",
+      "cleaner": "In der Reinigung",
+      "elsewhere": "Woanders"
+    },
+    "notice": "{reason}. Wird vorerst nicht vorgeschlagen.",
+    "noticeUntil": "{reason}, zurück am {date}. Wird bis dahin nicht vorgeschlagen.",
+    "back": "Ist wieder da",
+    "done": "{name} bleibt im Kleiderschrank, wird aber vorerst nicht vorgeschlagen.",
+    "returned": "{name} kann wieder vorgeschlagen werden."
   }
 }

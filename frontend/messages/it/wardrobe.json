@@ -418,5 +418,23 @@
     "daysAgo": "Indossato {days}g fa",
     "today": "Indossato oggi",
     "yesterday": "Indossato ieri"
+  },
+  "away": {
+    "filter": "Non disponibili",
+    "none": "Tutti i capi sono disponibili.",
+    "action": "Non disponibile",
+    "why": "Motivo",
+    "until": "Di nuovo qui il (facoltativo)",
+    "reasons": {
+      "lent": "Prestato",
+      "repair": "In riparazione",
+      "cleaner": "In lavanderia",
+      "elsewhere": "Altrove"
+    },
+    "notice": "{reason}. Per ora non viene suggerito.",
+    "noticeUntil": "{reason}, di nuovo qui il {date}. Fino ad allora non viene suggerito.",
+    "back": "È tornato",
+    "done": "{name} resta nel guardaroba, ma per ora non viene suggerito.",
+    "returned": "{name} può essere suggerito di nuovo."
   }
 }

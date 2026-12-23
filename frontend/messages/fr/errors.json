@@ -160,5 +160,6 @@
   "TRY_ON_NEEDS_PHOTO": "Ajoutez d'abord une photo de vous.",
   "COMFYUI_FAILED": "L'image n'a pas pu être créée. Veuillez réessayer.",
   "COMFYUI_TIMED_OUT": "La création de l'image a pris trop de temps. Veuillez réessayer plus tard.",
-  "COMFYUI_UNREACHABLE": "Le serveur d'images est injoignable. Il est peut-être éteint."
+  "COMFYUI_UNREACHABLE": "Le serveur d'images est injoignable. Il est peut-être éteint.",
+  "AWAY_UNTIL_PAST": "La date de retour doit être après aujourd'hui."
 }

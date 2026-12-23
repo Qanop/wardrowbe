@@ -418,5 +418,23 @@
     "daysAgo": "Porté il y a {days} j",
     "today": "Porté aujourd'hui",
     "yesterday": "Porté hier"
+  },
+  "away": {
+    "filter": "Indisponibles",
+    "none": "Toutes les pièces sont disponibles.",
+    "action": "Indisponible",
+    "why": "Raison",
+    "until": "De retour le (facultatif)",
+    "reasons": {
+      "lent": "Prêté",
+      "repair": "En réparation",
+      "cleaner": "Au pressing",
+      "elsewhere": "Ailleurs"
+    },
+    "notice": "{reason}. Pas de suggestion pour l'instant.",
+    "noticeUntil": "{reason}, de retour le {date}. Pas de suggestion d'ici là.",
+    "back": "C'est de retour",
+    "done": "{name} reste dans ta garde-robe, mais n'est plus suggéré pour l'instant.",
+    "returned": "{name} peut de nouveau être suggéré."
   }
 }

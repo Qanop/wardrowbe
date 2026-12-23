@@ -70,6 +70,8 @@ export interface Item {
   is_archived: boolean;
   archived_at?: string;
   archive_reason?: string;
+  away_reason?: AwayReason | null;
+  away_until?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -132,6 +134,9 @@ export interface TaggingProgress {
   concurrency: number;
 }
 
+export const AWAY_REASONS = ['lent', 'repair', 'cleaner', 'elsewhere'] as const;
+export type AwayReason = (typeof AWAY_REASONS)[number];
+
 export interface ItemFilter {
   type?: string;
   subtype?: string;
@@ -139,6 +144,7 @@ export interface ItemFilter {
   status?: string;
   favorite?: boolean;
   needs_wash?: boolean;
+  away?: boolean;
   is_archived?: boolean;
   search?: string;
   sort_by?: string;

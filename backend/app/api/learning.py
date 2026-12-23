@@ -22,6 +22,7 @@ from app.services.learning_service import (
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
 from app.utils.signed_urls import sign_optional
+from app.utils.timezone import get_user_today
 
 logger = logging.getLogger(__name__)
 
@@ -393,6 +394,7 @@ async def get_item_pair_suggestions(
     positively received when combined with the given item.
     """
     learning_service = LearningService(db)
+    today = get_user_today(current_user)
 
     pairs = await learning_service.get_item_pair_suggestions(current_user.id, item_id, limit=limit)
 
@@ -408,4 +410,5 @@ async def get_item_pair_suggestions(
             "compatibility_score": score,
         }
         for item, score in pairs
+        if not item.is_away(today)
     ]

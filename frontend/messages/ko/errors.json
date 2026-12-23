@@ -160,5 +160,6 @@
   "TRY_ON_NEEDS_PHOTO": "먼저 내 사진을 추가해 주세요.",
   "COMFYUI_FAILED": "이미지를 만들지 못했어요. 다시 시도해 주세요.",
   "COMFYUI_TIMED_OUT": "이미지를 만드는 데 너무 오래 걸렸어요. 나중에 다시 시도해 주세요.",
-  "COMFYUI_UNREACHABLE": "이미지 서버에 연결할 수 없어요. 꺼져 있을 수 있어요."
+  "COMFYUI_UNREACHABLE": "이미지 서버에 연결할 수 없어요. 꺼져 있을 수 있어요.",
+  "AWAY_UNTIL_PAST": "돌아오는 날은 오늘 이후여야 합니다."
 }

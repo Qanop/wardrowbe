@@ -44,6 +44,7 @@ class PlannerService:
             occasion=occasion,
             preferences=user.preferences,
             exclude_items=[],
+            day=day,
         )
         tops = {item.id for item in wardrobe if _is_top(item.type)}
         replaced = await self._tops_of(replaces) if replaces else set()

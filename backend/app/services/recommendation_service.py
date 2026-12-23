@@ -235,6 +235,7 @@ class RecommendationService:
         occasion: str,
         preferences: UserPreference | None,
         exclude_items: list[UUID],
+        day: date | None = None,
     ) -> list[ClothingItem]:
         query = select(ClothingItem).where(
             and_(
@@ -250,7 +251,8 @@ class RecommendationService:
         if not items:
             return []
 
-        items = [i for i in items if not i.needs_wash]
+        day = day or get_user_today(user)
+        items = [i for i in items if not i.needs_wash and not i.is_away(day)]
         items = [i for i in items if i.type and i.type != "unknown"]
 
         if exclude_items:
@@ -920,6 +922,7 @@ class RecommendationService:
             occasion=occasion,
             preferences=preferences,
             exclude_items=exclude_items,
+            day=scheduled_date,
         )
 
         # Force-include specific items

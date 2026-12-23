@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Archive, Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
+import { Archive, Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, MapPinOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -32,12 +32,13 @@ import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { useUserTimezone } from '@/lib/hooks/use-user';
+import { isAway } from '@/components/item-away';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
 import { Item } from '@/lib/types';
 import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { toast } from 'sonner';
-import { formatWornAgo, getWornAgoColorClass } from '@/lib/utils';
+import { formatWornAgo, getTodayDateStringInTimezone, getWornAgoColorClass } from '@/lib/utils';
 import { DEFAULT_PAGE_SIZE } from '@/lib/pagination';
 import { useTranslations } from 'next-intl';
 
@@ -142,13 +143,18 @@ function ItemCard({
             <Heart className="h-4 w-4 fill-red-500 text-red-500" />
           </div>
         )}
-        {neverSuggested && (
-          <div className="absolute bottom-2 left-2 z-10">
+        <div className="absolute bottom-2 left-2 z-10 flex gap-1">
+          {neverSuggested && (
             <div className="bg-background/80 text-muted-foreground backdrop-blur-sm rounded-full p-1" title={t('neverSuggested')}>
               <EyeOff className="h-3.5 w-3.5" />
             </div>
-          </div>
-        )}
+          )}
+          {isAway(item, getTodayDateStringInTimezone(userTimezone)) && (
+            <div className="bg-background/80 text-muted-foreground backdrop-blur-sm rounded-full p-1" title={t(`away.reasons.${item.away_reason!}`)}>
+              <MapPinOff className="h-3.5 w-3.5" />
+            </div>
+          )}
+        </div>
         {item.needs_wash && (
           <div className="absolute bottom-2 right-2 z-10">
             <div className="bg-amber-500/90 text-white rounded-full p-1" title={t('needsWash')}>
@@ -366,6 +372,7 @@ export default function WardrobePage() {
     searchParams.get('favorite') === 'true' ? true : undefined
   );
   const [putAway, setPutAway] = useState(() => searchParams.get('putAway') === 'true');
+  const [away, setAway] = useState(() => searchParams.get('away') === 'true');
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(() => {
     const raw = Number(searchParams.get('page'));
@@ -414,6 +421,7 @@ export default function WardrobePage() {
     if (needsWash) params.set('needsWash', 'true'); else params.delete('needsWash');
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
     if (putAway) params.set('putAway', 'true'); else params.delete('putAway');
+    if (away) params.set('away', 'true'); else params.delete('away');
     if (page !== 1) params.set('page', String(page)); else params.delete('page');
     if (pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(pageSize)); else params.delete('pageSize');
 
@@ -421,7 +429,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, putAway, page, pageSize, searchParams, router]);
+  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, putAway, away, page, pageSize, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -430,6 +438,7 @@ export default function WardrobePage() {
     type: typeFilter !== 'all' ? typeFilter : undefined,
     needs_wash: needsWash,
     favorite: favoriteFilter,
+    away: away || undefined,
     is_archived: putAway,
   };
   const filters = { ...listFilters, sort_by: sortOption.value, sort_order: sortOption.order };
@@ -439,6 +448,7 @@ export default function WardrobePage() {
     favoriteFilter !== undefined,
     typeFilter !== 'all',
     putAway,
+    away,
   ].filter(Boolean).length;
 
   // Fetch items with automatic polling (faster when items are processing)
@@ -484,7 +494,7 @@ export default function WardrobePage() {
   // Clear selection when filters change (but not page - allow cross-page selection)
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [search, typeFilter, needsWash, favoriteFilter, putAway, sortIndex]);
+  }, [search, typeFilter, needsWash, favoriteFilter, putAway, away, sortIndex]);
 
   const handleRetry = (itemId: string) => {
     reanalyze.mutate(itemId, {
@@ -880,6 +890,20 @@ export default function WardrobePage() {
             </Button>
 
             <Button
+              variant={away ? 'default' : 'outline'}
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              aria-pressed={away}
+              onClick={() => {
+                setAway(!away);
+                setPage(1);
+              }}
+            >
+              <MapPinOff className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('away.filter')}
+            </Button>
+
+            <Button
               variant={putAway ? 'default' : 'outline'}
               size="sm"
               className="h-8 text-xs gap-1.5"
@@ -903,6 +927,7 @@ export default function WardrobePage() {
                   setNeedsWash(undefined);
                   setFavoriteFilter(undefined);
                   setPutAway(false);
+                  setAway(false);
                   setPage(1);
                 }}
               >
@@ -934,10 +959,10 @@ export default function WardrobePage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        search || typeFilter !== 'all' || needsWash !== undefined || favoriteFilter !== undefined || putAway ? (
+        search || typeFilter !== 'all' || needsWash !== undefined || favoriteFilter !== undefined || putAway || away ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
-              {t(putAway ? 'putAway.none' : 'errors.noItemsFound')}
+              {t(putAway ? 'putAway.none' : away ? 'away.none' : 'errors.noItemsFound')}
             </p>
             <Button
               variant="outline"
@@ -948,6 +973,7 @@ export default function WardrobePage() {
                 setNeedsWash(undefined);
                 setFavoriteFilter(undefined);
                 setPutAway(false);
+                setAway(false);
                 setPage(1);
               }}
             >

@@ -418,5 +418,23 @@
     "daysAgo": "Worn {days}d ago",
     "today": "Worn today",
     "yesterday": "Worn yesterday"
+  },
+  "away": {
+    "filter": "Not available",
+    "none": "Every piece is available.",
+    "action": "Not available",
+    "why": "Why",
+    "until": "Back on (optional)",
+    "reasons": {
+      "lent": "Lent out",
+      "repair": "Being repaired",
+      "cleaner": "At the cleaner's",
+      "elsewhere": "Somewhere else"
+    },
+    "notice": "{reason}. Not suggested for now.",
+    "noticeUntil": "{reason}, back on {date}. Not suggested until then.",
+    "back": "It is back",
+    "done": "{name} stays in your wardrobe but is not suggested for now.",
+    "returned": "{name} can be suggested again."
   }
 }

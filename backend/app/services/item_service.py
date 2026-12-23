@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import ColumnElement, and_, case, func, literal, or_, select, text, update
+from sqlalchemy import ColumnElement, and_, case, func, literal, not_, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import attributes, selectinload
 
@@ -174,6 +174,15 @@ class ItemService:
             clauses.append(ClothingItem.colors.overlap(filters.colors))
         if filters.needs_wash is not None:
             clauses.append(ClothingItem.needs_wash == filters.needs_wash)
+        if filters.away is not None:
+            away = and_(
+                ClothingItem.away_reason.is_not(None),
+                or_(
+                    ClothingItem.away_until.is_(None),
+                    ClothingItem.away_until > func.current_date(),
+                ),
+            )
+            clauses.append(away if filters.away else not_(away))
         if filters.search:
             # Every word has to be found somewhere, so "black jeans" finds jeans that are black.
             for word in filters.search.split():
@@ -683,6 +692,15 @@ class ItemService:
         item.status = ItemStatus.ready
         await self.db.flush()
         # Re-fetch with eager loading to ensure relationships are properly loaded
+        result = await self.get_by_id(item.id, item.user_id)
+        return result  # type: ignore[return-value]
+
+    async def set_away(
+        self, item: ClothingItem, reason: str | None, until: date | None
+    ) -> ClothingItem:
+        item.away_reason = reason
+        item.away_until = until
+        await self.db.flush()
         result = await self.get_by_id(item.id, item.user_id)
         return result  # type: ignore[return-value]
 

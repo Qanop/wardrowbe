@@ -160,5 +160,6 @@
   "TRY_ON_NEEDS_PHOTO": "Add a photo of yourself first.",
   "COMFYUI_FAILED": "The picture could not be made. Please try again.",
   "COMFYUI_TIMED_OUT": "The picture took too long. Please try again later.",
-  "COMFYUI_UNREACHABLE": "The picture server can't be reached. It may be switched off."
+  "COMFYUI_UNREACHABLE": "The picture server can't be reached. It may be switched off.",
+  "AWAY_UNTIL_PAST": "The day it is back must be after today."
 }

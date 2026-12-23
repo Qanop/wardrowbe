@@ -16,6 +16,7 @@ import {
 import { networkErrorCode } from '@/lib/errors';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
 import {
+  AwayReason,
   Item,
   ItemListResponse,
   ItemFilter,
@@ -383,6 +384,23 @@ export function useArchiveItem() {
     mutationFn: async ({ id, reason }: { id: string; reason?: string }) => {
       applySessionToken(session);
       return api.post<Item>(`/items/${id}/archive`, { reason });
+    },
+    onSuccess: (_, { id }) => {
+      invalidateItemCaches(queryClient, id);
+    },
+  });
+}
+
+export function useSetItemAway() {
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: async ({ id, away }: { id: string; away: { reason: AwayReason; until: string | null } | null }) => {
+      applySessionToken(session);
+      return away
+        ? api.put<Item>(`/items/${id}/away`, away)
+        : api.delete<Item>(`/items/${id}/away`);
     },
     onSuccess: (_, { id }) => {
       invalidateItemCaches(queryClient, id);

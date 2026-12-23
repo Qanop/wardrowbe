@@ -160,5 +160,6 @@
   "TRY_ON_NEEDS_PHOTO": "请先添加一张你的照片。",
   "COMFYUI_FAILED": "无法生成图片，请重试。",
   "COMFYUI_TIMED_OUT": "生成图片耗时过长，请稍后重试。",
-  "COMFYUI_UNREACHABLE": "无法连接图片服务器，它可能已关闭。"
+  "COMFYUI_UNREACHABLE": "无法连接图片服务器，它可能已关闭。",
+  "AWAY_UNTIL_PAST": "归还日期必须在今天之后。"
 }

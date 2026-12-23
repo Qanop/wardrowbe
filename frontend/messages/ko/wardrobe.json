@@ -418,5 +418,23 @@
     "daysAgo": "{days}일 전 착용",
     "today": "오늘 착용",
     "yesterday": "어제 착용"
+  },
+  "away": {
+    "filter": "지금 없음",
+    "none": "모든 옷이 사용 가능합니다.",
+    "action": "지금 없음",
+    "why": "이유",
+    "until": "돌아오는 날(선택)",
+    "reasons": {
+      "lent": "빌려줌",
+      "repair": "수선 중",
+      "cleaner": "세탁소에 있음",
+      "elsewhere": "다른 곳에 있음"
+    },
+    "notice": "{reason}. 당분간 추천되지 않습니다.",
+    "noticeUntil": "{reason}, {date}에 돌아옵니다. 그때까지 추천되지 않습니다.",
+    "back": "돌아왔어요",
+    "done": "{name}은(는) 옷장에 남아 있지만 당분간 추천되지 않습니다.",
+    "returned": "{name}을(를) 다시 추천할 수 있습니다."
   }
 }

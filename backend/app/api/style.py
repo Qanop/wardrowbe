@@ -294,12 +294,13 @@ async def apply_colors(db: DbSession, current_user: CurrentUser) -> None:
 async def _wearable_items(
     db: DbSession, user: User, preferences: UserPreference | None
 ) -> list[ClothingItem]:
-    """What may be offered as a swap: ready, clean and not set to never be suggested."""
+    """What may be offered as a swap: ready, clean, at hand and not set to never be suggested."""
+    today = get_user_today(user)
     never_suggest = set(preferences.excluded_item_ids or []) if preferences else set()
     return [
         item
         for item in await _ready_items(db, user)
-        if not item.needs_wash and item.id not in never_suggest
+        if not item.needs_wash and not item.is_away(today) and item.id not in never_suggest
     ]
 
 
