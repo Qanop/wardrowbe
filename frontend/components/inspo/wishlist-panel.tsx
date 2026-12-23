@@ -40,6 +40,11 @@ function Wish({ wish, onOpen }: { wish: WishlistItem } & WishlistPanelProps) {
         <div className={cn(wish.done && 'line-through opacity-60')}>
           <GarmentLabel garment={wish} />
         </div>
+        {!!wish.outfit_total && (
+          <p className="text-xs text-muted-foreground">
+            {t('newOutfits', { count: wish.outfit_total })}
+          </p>
+        )}
         {!wish.done && wish.matches.length > 0 && (
           <>
             <p className="text-xs text-muted-foreground">{t('ownNow')}</p>

@@ -1,5 +1,32 @@
 {
   "addPhoto": "Ajouter une photo",
+  "buyCheck": {
+    "check": "Vérifier",
+    "choose": "Choisir",
+    "color": "Couleur",
+    "description": "Tu hésites à acheter une pièce ? Vois ce que tu as déjà de semblable et combien de nouvelles tenues elle permettrait.",
+    "formality": "Niveau d'élégance",
+    "noOutfits": "Ne permet aucune nouvelle tenue avec tes vêtements. Il manque une pièce à porter avec, ou rien ne va bien avec.",
+    "notCounted": "Ce genre de pièce va avec la plupart des tenues et n'est donc pas compté.",
+    "notSure": "Je ne sais pas",
+    "nothingSimilar": "Tu n'as encore rien de semblable",
+    "outfit": "Tenue {number}",
+    "outfits": "{count, plural, one {Permet # nouvelle tenue avec tes vêtements} other {Permet # nouvelles tenues avec tes vêtements}}",
+    "palette": {
+      "avoid": "Cette couleur est plutôt à éviter pour toi.",
+      "best": "La couleur fait partie de tes meilleures."
+    },
+    "pattern": "Motif",
+    "photo": "Remplir à partir d'une photo",
+    "photoPrivacy": "La photo est lue une fois par l'IA et n'est pas enregistrée.",
+    "reading": "Lecture de ta photo...",
+    "similar": "Tu as déjà quelque chose de semblable",
+    "title": "Je l'achète ?",
+    "type": "Type",
+    "which": "De quelle pièce s'agit-il ?",
+    "wish": "Ajouter à la liste d'envies",
+    "wished": "Dans ta liste d'envies"
+  },
   "deleteDescription": "La photo est supprimée définitivement. Les pièces de votre liste d'envies y restent.",
   "deleteLook": "Supprimer le look",
   "deleteTitle": "Supprimer ce look ?",
@@ -20,6 +47,7 @@
   "subtitle": "Enregistrez des photos de looks qui vous plaisent et voyez quelles pièces vous avez déjà",
   "tabs": {
     "board": "Looks",
+    "buy": "Je l'achète ?",
     "wishlist": "Liste d'envies"
   },
   "title": "Inspirations",
@@ -28,7 +56,8 @@
   "wishlist": {
     "description": "Les pièces de vos looks qui vous font envie. Cochez-les une fois que vous les avez.",
     "done": "Je l'ai : {piece}",
-    "empty": "Rien ici pour le moment. Ouvrez un look et ajoutez une pièce qui vous manque.",
+    "empty": "Rien ici pour l'instant. Ajoute une pièce qui te manque depuis un look ou depuis « Je l'achète ? ».",
+    "newOutfits": "{count, plural, one {Permet # nouvelle tenue avec tes vêtements} other {Permet # nouvelles tenues avec tes vêtements}}",
     "ownNow": "Vous avez maintenant une pièce de ce genre",
     "remove": "Retirer {piece}",
     "showLook": "Voir le look"

@@ -43,7 +43,7 @@ interface TagSelectProps {
   disabled?: boolean;
 }
 
-function TagSelect({ label, noneLabel, value, options, onChange, describe, disabled }: TagSelectProps) {
+export function TagSelect({ label, noneLabel, value, options, onChange, describe, disabled }: TagSelectProps) {
   const id = useId();
   // A value the list does not offer (an older row, or a colour name from an API client) stays visible.
   const shown =

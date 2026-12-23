@@ -32,6 +32,22 @@ export interface WishlistItem extends MirrorGarment {
   look_id: string | null;
   done: boolean;
   matches: StyleItem[];
+  /** Null once the piece is ticked off, and for a kind that outfits are not judged by. */
+  outfit_total: number | null;
+}
+
+export interface Piece {
+  type: string;
+  color: string;
+  pattern: string | null;
+  formality: string | null;
+}
+
+export interface BuyCheck {
+  matches: StyleItem[];
+  outfit_total: number | null;
+  outfits: StyleItem[][];
+  palette: 'best' | 'avoid' | null;
 }
 
 const READ_LOOK = ['read-inspo-look'];
@@ -117,6 +133,28 @@ export function useAddToWishlist() {
   return useInspoMutation((wish: { look_id: string; garment: number }) =>
     api.post<void>('/inspo/wishlist', wish)
   );
+}
+
+export function useAddPieceToWishlist() {
+  return useInspoMutation((piece: Piece) => api.post<void>('/inspo/wishlist/pieces', piece));
+}
+
+export function useBuyCheck() {
+  const { data: session } = useSession();
+  return useMutation({
+    mutationFn: (piece: Piece) => {
+      applySessionToken(session);
+      return api.post<BuyCheck>('/inspo/buy-check', piece);
+    },
+  });
+}
+
+export function useReadPiecePhoto() {
+  const { data: session } = useSession();
+  return useMutation({
+    mutationFn: (image: File) =>
+      postPhoto<{ garments: MirrorGarment[] }>('/inspo/buy-check/photo', image, session),
+  });
 }
 
 export function useSetWishDone() {

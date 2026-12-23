@@ -1,0 +1,204 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { Camera, Heart, Loader2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { useGarmentName } from '@/components/inspo/garment-label';
+import { TagSelect } from '@/components/item-tags-editor';
+import { StyleItems } from '@/components/style/style-items';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { FORMALITY_VALUES, PATTERN_VALUES } from '@/lib/generated/garment-vocabulary';
+import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import {
+  useAddPieceToWishlist,
+  useBuyCheck,
+  useReadPiecePhoto,
+  type BuyCheck,
+  type Piece,
+} from '@/lib/hooks/use-inspo';
+import type { MirrorGarment } from '@/lib/hooks/use-style';
+import {
+  useClothingColors,
+  useClothingTypes,
+  useFormalityLabel,
+  usePatternLabel,
+} from '@/lib/hooks/use-translated-constants';
+import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
+
+type Draft = { [K in keyof Piece]: string | null };
+
+const EMPTY: Draft = { type: null, color: null, pattern: null, formality: null };
+
+function Result({ result }: { result: BuyCheck }) {
+  const t = useTranslations('inspo.buyCheck');
+  const total = result.outfit_total;
+
+  return (
+    <div className="space-y-6" role="status">
+      <section className="space-y-3">
+        <h3 className="font-semibold">
+          {t(result.matches.length > 0 ? 'similar' : 'nothingSimilar')}
+        </h3>
+        {result.matches.length > 0 && <StyleItems items={result.matches} label={t('similar')} />}
+      </section>
+      {total === null ? (
+        <p className="text-sm text-muted-foreground">{t('notCounted')}</p>
+      ) : total === 0 ? (
+        <p className="text-sm">{t('noOutfits')}</p>
+      ) : (
+        <section className="space-y-3">
+          <h3 className="font-semibold">{t('outfits', { count: total })}</h3>
+          <ul className="flex flex-wrap gap-x-8 gap-y-4">
+            {result.outfits.map((outfit, index) => (
+              <li key={index}>
+                <StyleItems items={outfit} label={t('outfit', { number: index + 1 })} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {result.palette && <p className="text-sm">{t(`palette.${result.palette}`)}</p>}
+    </div>
+  );
+}
+
+export function BuyCheckPanel() {
+  const t = useTranslations('inspo.buyCheck');
+  const aiUiEnabled = useAiUiEnabled();
+  const garmentName = useGarmentName();
+  const types = useClothingTypes();
+  const colors = useClothingColors();
+  const patternLabel = usePatternLabel();
+  const formalityLabel = useFormalityLabel();
+  const input = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [seen, setSeen] = useState<MirrorGarment[]>([]);
+  const photo = useReadPiecePhoto();
+  const check = useBuyCheck();
+  const wish = useAddPieceToWishlist();
+
+  // An answer is only about the piece it was asked for.
+  const change = (next: Draft) => {
+    setDraft(next);
+    check.reset();
+    wish.reset();
+  };
+  const fill = ({ type, color, pattern, formality }: MirrorGarment) =>
+    change({ type, color, pattern, formality });
+  const read = (file: File) =>
+    photo.mutate(file, {
+      onSuccess: ({ garments }) => {
+        setSeen(garments);
+        fill(garments[0]);
+      },
+    });
+
+  const piece = draft.type && draft.color ? (draft as Piece) : null;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('description')}</CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-8 md:grid-cols-[minmax(0,18rem)_1fr]">
+        <div className="space-y-4">
+          {aiUiEnabled && (
+            <div className="space-y-2">
+              <Button
+                variant="outline"
+                disabled={photo.isPending}
+                onClick={() => input.current?.click()}
+              >
+                {photo.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
+                )}
+                {t(photo.isPending ? 'reading' : 'photo')}
+              </Button>
+              <input
+                ref={input}
+                type="file"
+                accept={ACCEPTED_IMAGE_INPUT}
+                aria-label={t('photo')}
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) read(file);
+                  // Lets the same file be picked again.
+                  event.target.value = '';
+                }}
+              />
+              <p className="text-xs text-muted-foreground">{t('photoPrivacy')}</p>
+            </div>
+          )}
+          {seen.length > 1 && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">{t('which')}</p>
+              <div className="flex flex-wrap gap-2">
+                {seen.map((garment, index) => (
+                  <Button key={index} variant="secondary" size="sm" onClick={() => fill(garment)}>
+                    {garmentName(garment)}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
+          <TagSelect
+            label={t('type')}
+            noneLabel={t('choose')}
+            value={draft.type}
+            options={types}
+            onChange={(type) => change({ ...draft, type })}
+          />
+          <TagSelect
+            label={t('color')}
+            noneLabel={t('choose')}
+            value={draft.color}
+            options={colors.map(({ value, name, hex }) => ({ value, label: name, hex }))}
+            onChange={(color) => change({ ...draft, color })}
+          />
+          <TagSelect
+            label={t('pattern')}
+            noneLabel={t('notSure')}
+            value={draft.pattern}
+            options={PATTERN_VALUES.map((value) => ({ value, label: patternLabel(value) }))}
+            onChange={(pattern) => change({ ...draft, pattern })}
+          />
+          <TagSelect
+            label={t('formality')}
+            noneLabel={t('notSure')}
+            value={draft.formality}
+            options={FORMALITY_VALUES.map((value) => ({ value, label: formalityLabel(value) }))}
+            onChange={(formality) => change({ ...draft, formality })}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Button
+              disabled={!piece || check.isPending}
+              onClick={() => piece && check.mutate(piece)}
+            >
+              {check.isPending && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+              )}
+              {t('check')}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={!piece || wish.isPending || wish.isSuccess}
+              onClick={() => piece && wish.mutate(piece)}
+            >
+              <Heart
+                className={wish.isSuccess ? 'mr-2 h-4 w-4 fill-current' : 'mr-2 h-4 w-4'}
+                aria-hidden="true"
+              />
+              {t(wish.isSuccess ? 'wished' : 'wish')}
+            </Button>
+          </div>
+        </div>
+        {check.data && <Result result={check.data} />}
+      </CardContent>
+    </Card>
+  );
+}

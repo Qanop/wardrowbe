@@ -1,5 +1,32 @@
 {
   "addPhoto": "Foto hinzufügen",
+  "buyCheck": {
+    "check": "Prüfen",
+    "choose": "Auswählen",
+    "color": "Farbe",
+    "description": "Du überlegst, etwas zu kaufen? Sieh, was du Ähnliches schon hast und wie viele neue Outfits daraus entstehen.",
+    "formality": "Wie schick",
+    "noOutfits": "Ergibt kein neues Outfit mit deiner Kleidung. Es fehlt etwas zum Kombinieren, oder nichts passt gut dazu.",
+    "notCounted": "Solche Teile passen zu den meisten Outfits und werden deshalb nicht gezählt.",
+    "notSure": "Nicht sicher",
+    "nothingSimilar": "So etwas hast du noch nicht",
+    "outfit": "Outfit {number}",
+    "outfits": "{count, plural, one {Ergibt # neues Outfit mit deiner Kleidung} other {Ergibt # neue Outfits mit deiner Kleidung}}",
+    "palette": {
+      "avoid": "Diese Farbe solltest du eher meiden.",
+      "best": "Die Farbe gehört zu deinen besten."
+    },
+    "pattern": "Muster",
+    "photo": "Aus einem Foto ausfüllen",
+    "photoPrivacy": "Das Foto wird einmal von der KI gelesen und nicht gespeichert.",
+    "reading": "Dein Foto wird gelesen...",
+    "similar": "Du hast schon etwas Ähnliches",
+    "title": "Kaufcheck",
+    "type": "Art",
+    "which": "Welches Teil meinst du?",
+    "wish": "Auf die Wunschliste",
+    "wished": "Auf deiner Wunschliste"
+  },
   "deleteDescription": "Das Foto wird endgültig gelöscht. Teile auf deiner Wunschliste bleiben dort.",
   "deleteLook": "Look löschen",
   "deleteTitle": "Diesen Look löschen?",
@@ -20,6 +47,7 @@
   "subtitle": "Speichere Fotos von Looks, die dir gefallen, und sieh, welche Teile du schon hast",
   "tabs": {
     "board": "Looks",
+    "buy": "Kaufcheck",
     "wishlist": "Wunschliste"
   },
   "title": "Inspirationen",
@@ -28,7 +56,8 @@
   "wishlist": {
     "description": "Teile aus deinen Looks, die du haben möchtest. Hake sie ab, sobald du sie hast.",
     "done": "Habe ich: {piece}",
-    "empty": "Noch nichts hier. Öffne einen Look und füge ein Teil hinzu, das dir fehlt.",
+    "empty": "Noch nichts hier. Füge ein fehlendes Teil aus einem Look oder aus dem Kaufcheck hinzu.",
+    "newOutfits": "{count, plural, one {Ergibt # neues Outfit mit deiner Kleidung} other {Ergibt # neue Outfits mit deiner Kleidung}}",
     "ownNow": "So etwas hast du jetzt",
     "remove": "{piece} entfernen",
     "showLook": "Look anzeigen"

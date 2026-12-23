@@ -1,5 +1,32 @@
 {
   "addPhoto": "Aggiungi una foto",
+  "buyCheck": {
+    "check": "Controlla",
+    "choose": "Scegli",
+    "color": "Colore",
+    "description": "Stai pensando di comprare qualcosa? Guarda che cosa hai già di simile e quanti nuovi outfit ne nascerebbero.",
+    "formality": "Quanto è elegante",
+    "noOutfits": "Non crea nessun nuovo outfit con i tuoi vestiti. Manca qualcosa da abbinare, oppure niente ci sta bene.",
+    "notCounted": "Capi come questo vanno con quasi tutti gli outfit, quindi non vengono contati.",
+    "notSure": "Non so",
+    "nothingSimilar": "Non hai ancora niente di simile",
+    "outfit": "Outfit {number}",
+    "outfits": "{count, plural, one {Crea # nuovo outfit con i tuoi vestiti} other {Crea # nuovi outfit con i tuoi vestiti}}",
+    "palette": {
+      "avoid": "È un colore che ti conviene evitare.",
+      "best": "Il colore è tra i tuoi migliori."
+    },
+    "pattern": "Fantasia",
+    "photo": "Compila da una foto",
+    "photoPrivacy": "La foto viene letta una volta dall'IA e non viene salvata.",
+    "reading": "Lettura della foto...",
+    "similar": "Hai già qualcosa di simile",
+    "title": "Lo compro?",
+    "type": "Tipo",
+    "which": "Quale capo intendi?",
+    "wish": "Aggiungi alla lista dei desideri",
+    "wished": "Nella tua lista dei desideri"
+  },
   "deleteDescription": "La foto viene eliminata definitivamente. I capi nella lista dei desideri restano lì.",
   "deleteLook": "Elimina look",
   "deleteTitle": "Eliminare questo look?",
@@ -20,6 +47,7 @@
   "subtitle": "Salva le foto dei look che ti piacciono e scopri quali capi hai già",
   "tabs": {
     "board": "Look",
+    "buy": "Lo compro?",
     "wishlist": "Lista dei desideri"
   },
   "title": "Ispirazioni",
@@ -28,7 +56,8 @@
   "wishlist": {
     "description": "I capi dei tuoi look che desideri. Spuntali quando li hai.",
     "done": "Ce l'ho: {piece}",
-    "empty": "Ancora niente qui. Apri un look e aggiungi un capo che ti manca.",
+    "empty": "Ancora niente qui. Aggiungi un capo che ti manca da un look o da \"Lo compro?\".",
+    "newOutfits": "{count, plural, one {Crea # nuovo outfit con i tuoi vestiti} other {Crea # nuovi outfit con i tuoi vestiti}}",
     "ownNow": "Ora hai qualcosa di simile",
     "remove": "Rimuovi {piece}",
     "showLook": "Mostra il look"

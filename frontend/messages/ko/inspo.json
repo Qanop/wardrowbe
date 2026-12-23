@@ -1,5 +1,32 @@
 {
   "addPhoto": "사진 추가",
+  "buyCheck": {
+    "check": "확인하기",
+    "choose": "선택",
+    "color": "색상",
+    "description": "구매를 고민 중인가요? 이미 가진 비슷한 옷과 새로 만들 수 있는 코디 수를 확인하세요.",
+    "formality": "격식 정도",
+    "noOutfits": "가진 옷으로는 새 코디를 만들 수 없습니다. 함께 입을 옷이 없거나 잘 어울리는 옷이 없습니다.",
+    "notCounted": "이런 아이템은 대부분의 코디에 어울려 세지 않습니다.",
+    "notSure": "잘 모름",
+    "nothingSimilar": "비슷한 옷이 아직 없습니다",
+    "outfit": "코디 {number}",
+    "outfits": "{count, plural, other {가진 옷으로 새 코디 #개를 만들 수 있습니다}}",
+    "palette": {
+      "avoid": "피하는 것이 좋은 색상입니다.",
+      "best": "잘 어울리는 색상입니다."
+    },
+    "pattern": "패턴",
+    "photo": "사진으로 채우기",
+    "photoPrivacy": "사진은 AI가 한 번만 읽고 저장하지 않습니다.",
+    "reading": "사진을 읽는 중...",
+    "similar": "비슷한 옷을 이미 가지고 있습니다",
+    "title": "살까 말까?",
+    "type": "종류",
+    "which": "어떤 옷인가요?",
+    "wish": "위시리스트에 추가",
+    "wished": "위시리스트에 있음"
+  },
   "deleteDescription": "사진이 완전히 삭제돼요. 위시리스트의 아이템은 그대로 남아요.",
   "deleteLook": "코디 삭제",
   "deleteTitle": "이 코디를 삭제할까요?",
@@ -20,6 +47,7 @@
   "subtitle": "마음에 드는 코디 사진을 저장하고 이미 가진 옷을 확인하세요",
   "tabs": {
     "board": "코디",
+    "buy": "살까 말까?",
     "wishlist": "위시리스트"
   },
   "title": "영감 보드",
@@ -28,7 +56,8 @@
   "wishlist": {
     "description": "코디에서 갖고 싶은 아이템이에요. 구하면 체크하세요.",
     "done": "구했어요: {piece}",
-    "empty": "아직 아무것도 없어요. 코디를 열고 없는 아이템을 추가해 보세요.",
+    "empty": "아직 아무것도 없습니다. 룩이나 '살까 말까?'에서 필요한 옷을 추가하세요.",
+    "newOutfits": "{count, plural, other {가진 옷으로 새 코디 #개를 만들 수 있습니다}}",
     "ownNow": "이제 비슷한 옷이 있어요",
     "remove": "{piece} 삭제",
     "showLook": "코디 보기"

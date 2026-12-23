@@ -107,6 +107,21 @@ class InspoService:
         )
         return set(result)
 
+    async def wish_for_piece(self, garment: WornGarment) -> None:
+        """Put a piece on the wishlist that is in none of the looks."""
+        self.db.add(
+            WishlistItem(
+                user_id=self.user_id,
+                garment=0,
+                type=garment.type,
+                color=garment.color,
+                pattern=garment.pattern,
+                formality=garment.formality,
+                fit=garment.fit,
+            )
+        )
+        await self.db.flush()
+
     async def wish_for(self, look_id: UUID, position: int, garment: WornGarment) -> None:
         """Put a look's garment on the wishlist. Doing it twice changes nothing."""
         await self.db.execute(

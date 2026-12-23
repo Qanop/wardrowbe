@@ -55,7 +55,7 @@ FORMALITY_CLASH_STEPS = 3
 LOOSE_FITS = frozenset({"oversized", "relaxed"})
 
 # Socks, belts and bags are too small or too hidden in a photo to judge an outfit by.
-_JUDGED_ROLES = frozenset(
+JUDGED_ROLES = frozenset(
     {"full_body", "base_top", "mid_layer", "suit", "outer_layer", "bottom", "footwear"}
 )
 _NEAR_FACE_ROLES = ("base_top", "full_body", "mid_layer", "suit", "outer_layer")
@@ -202,7 +202,7 @@ def review_outfit(
     user cannot wear now.
     """
     wardrobe = _Wardrobe(items)
-    judged = [(i, g) for i, g in enumerate(garments) if g.role in _JUDGED_ROLES]
+    judged = [(i, g) for i, g in enumerate(garments) if g.role in JUDGED_ROLES]
     works: list[Finding] = []
     improve: list[Finding] = []
 

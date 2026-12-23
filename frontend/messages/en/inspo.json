@@ -1,5 +1,32 @@
 {
   "addPhoto": "Add a photo",
+  "buyCheck": {
+    "check": "Check it",
+    "choose": "Choose",
+    "color": "Color",
+    "description": "Thinking of buying something? See what you already own like it and how many new outfits it would make.",
+    "formality": "How dressy",
+    "noOutfits": "It makes no new outfit with your clothes. Something to wear with it is missing, or nothing you own goes well with it.",
+    "notCounted": "Pieces like this go with most outfits, so they are not counted.",
+    "notSure": "Not sure",
+    "nothingSimilar": "You own nothing like it yet",
+    "outfit": "Outfit {number}",
+    "outfits": "{count, plural, one {It makes # new outfit with your clothes} other {It makes # new outfits with your clothes}}",
+    "palette": {
+      "avoid": "The color is one to avoid for you.",
+      "best": "The color is one of your best."
+    },
+    "pattern": "Pattern",
+    "photo": "Fill in from a photo",
+    "photoPrivacy": "The photo is read once by the AI and not saved.",
+    "reading": "Reading your photo...",
+    "similar": "You already own something similar",
+    "title": "Should I buy it?",
+    "type": "Type",
+    "which": "Which piece do you mean?",
+    "wish": "Add to wishlist",
+    "wished": "On your wishlist"
+  },
   "deleteDescription": "The photo is deleted for good. Pieces on your wishlist stay there.",
   "deleteLook": "Delete look",
   "deleteTitle": "Delete this look?",
@@ -20,6 +47,7 @@
   "subtitle": "Save photos of looks you like and see which of the pieces you already own",
   "tabs": {
     "board": "Looks",
+    "buy": "Should I buy it?",
     "wishlist": "Wishlist"
   },
   "title": "Inspo board",
@@ -28,7 +56,8 @@
   "wishlist": {
     "description": "Pieces from your looks that you want. Tick them off once you have them.",
     "done": "Got it: {piece}",
-    "empty": "Nothing here yet. Open a look and add a piece you are missing.",
+    "empty": "Nothing here yet. Add a piece you are missing from a look or from the buy check.",
+    "newOutfits": "{count, plural, one {Makes # new outfit with your clothes} other {Makes # new outfits with your clothes}}",
     "ownNow": "You now own something like this",
     "remove": "Remove {piece}",
     "showLook": "Show the look"

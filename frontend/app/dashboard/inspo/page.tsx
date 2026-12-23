@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { BoardPanel } from '@/components/inspo/board-panel';
+import { BuyCheckPanel } from '@/components/inspo/buy-check-panel';
 import { LookDialog } from '@/components/inspo/look-dialog';
 import { WishlistPanel } from '@/components/inspo/wishlist-panel';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -21,12 +22,16 @@ export default function InspoPage() {
         <TabsList>
           <TabsTrigger value="board">{t('tabs.board')}</TabsTrigger>
           <TabsTrigger value="wishlist">{t('tabs.wishlist')}</TabsTrigger>
+          <TabsTrigger value="buy">{t('tabs.buy')}</TabsTrigger>
         </TabsList>
         <TabsContent value="board" className="pt-4">
           <BoardPanel onOpen={setOpenLook} />
         </TabsContent>
         <TabsContent value="wishlist" className="pt-4">
           <WishlistPanel onOpen={setOpenLook} />
+        </TabsContent>
+        <TabsContent value="buy" className="pt-4">
+          <BuyCheckPanel />
         </TabsContent>
       </Tabs>
       {openLook && (

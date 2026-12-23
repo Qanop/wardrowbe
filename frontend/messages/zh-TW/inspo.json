@@ -1,5 +1,32 @@
 {
   "addPhoto": "新增照片",
+  "buyCheck": {
+    "check": "查看",
+    "choose": "選擇",
+    "color": "顏色",
+    "description": "想買新衣服？看看你已有的類似單品，以及它能帶來多少套新穿搭。",
+    "formality": "正式程度",
+    "noOutfits": "無法與你的衣服搭出新穿搭。缺少可搭配的單品，或沒有合適的單品。",
+    "notCounted": "這類單品幾乎適合所有穿搭，因此不計數。",
+    "notSure": "不確定",
+    "nothingSimilar": "你還沒有類似的單品",
+    "outfit": "穿搭 {number}",
+    "outfits": "{count, plural, other {可與你的衣服搭出 # 套新穿搭}}",
+    "palette": {
+      "avoid": "這是你應避免的顏色。",
+      "best": "這是最適合你的顏色之一。"
+    },
+    "pattern": "圖案",
+    "photo": "從照片填寫",
+    "photoPrivacy": "照片只由 AI 讀取一次，不會儲存。",
+    "reading": "正在讀取照片...",
+    "similar": "你已有類似的單品",
+    "title": "該買嗎？",
+    "type": "類型",
+    "which": "你指的是哪一件？",
+    "wish": "加入願望清單",
+    "wished": "已在願望清單中"
+  },
   "deleteDescription": "照片將被永久刪除。願望清單中的單品會保留。",
   "deleteLook": "刪除穿搭",
   "deleteTitle": "刪除這套穿搭？",
@@ -20,6 +47,7 @@
   "subtitle": "儲存你喜歡的穿搭照片，看看哪些單品你已經有了",
   "tabs": {
     "board": "穿搭",
+    "buy": "該買嗎？",
     "wishlist": "願望清單"
   },
   "title": "靈感板",
@@ -28,7 +56,8 @@
   "wishlist": {
     "description": "穿搭中你想要的單品。拿到後勾選即可。",
     "done": "已擁有：{piece}",
-    "empty": "這裡還沒有內容。打開一套穿搭，加入你缺少的單品。",
+    "empty": "這裡還沒有內容。從造型或「該買嗎？」中加入你缺少的單品。",
+    "newOutfits": "{count, plural, other {可與你的衣服搭出 # 套新穿搭}}",
     "ownNow": "你現在有類似的單品了",
     "remove": "移除{piece}",
     "showLook": "查看穿搭"
