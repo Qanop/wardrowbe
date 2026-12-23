@@ -126,6 +126,28 @@
     "season": "Jahreszeit",
     "worn": "Getragen"
   },
+  "improve": {
+    "addToWishlist": "{piece} auf die Wunschliste setzen",
+    "another": "Andere Idee",
+    "description": "Eine zufällige Idee zu diesem Outfit: Accessoires, eine andere Trageweise oder eine andere Pose.",
+    "ideas": "Ideen zum Kaufen",
+    "improve": "Mein Outfit verbessern",
+    "onWishlist": "Auf deiner Wunschliste",
+    "owned": "Aus deinem Kleiderschrank ergänzen",
+    "pictureAlt": "Du in diesem Outfit mit den Ideen, von KI erstellt",
+    "pose": "Pose:",
+    "title": "Mein Outfit verbessern",
+    "wear": "So trägst du es:",
+    "wears": {
+      "layerOpen": "Die äußere Schicht offen tragen",
+      "shirtOpen": "Das Hemd offen über dem Oberteil tragen",
+      "sleevesRolled": "Die Ärmel bis zu den Ellbogen hochkrempeln",
+      "sweaterShoulders": "Den Pullover über die Schultern legen",
+      "trousersCuffed": "Die Hose am Knöchel einmal umschlagen",
+      "tucked": "Das Oberteil in den Bund stecken"
+    },
+    "wishlist": "Auf die Wunschliste"
+  },
   "itemPicker": {
     "loadingMore": "Mehr wird geladen...",
     "noItems": "Keine Stücke gefunden",

@@ -126,6 +126,28 @@
     "season": "Season",
     "worn": "Worn"
   },
+  "improve": {
+    "addToWishlist": "Add {piece} to wishlist",
+    "another": "Another idea",
+    "description": "A random idea on top of this outfit: accessories, another way to wear it, or another pose.",
+    "ideas": "Ideas to buy",
+    "improve": "Improve my outfit",
+    "onWishlist": "On your wishlist",
+    "owned": "Add from your wardrobe",
+    "pictureAlt": "You in this outfit with the ideas, made by AI",
+    "pose": "Pose:",
+    "title": "Improve my outfit",
+    "wear": "How to wear it:",
+    "wears": {
+      "layerOpen": "Leave the outer layer open",
+      "shirtOpen": "Wear the shirt open over the top",
+      "sleevesRolled": "Roll the sleeves up to the elbows",
+      "sweaterShoulders": "Lay the sweater over your shoulders",
+      "trousersCuffed": "Cuff the trousers once at the ankle",
+      "tucked": "Tuck the top in"
+    },
+    "wishlist": "Add to wishlist"
+  },
   "itemPicker": {
     "loadingMore": "Loading more...",
     "noItems": "No items found",

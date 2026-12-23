@@ -291,7 +291,7 @@ async def apply_colors(db: DbSession, current_user: CurrentUser) -> None:
     await PreferenceService(db).add_season_colors(current_user.id, season.best, season.avoid)
 
 
-async def _wearable_items(
+async def wearable_items(
     db: DbSession, user: User, preferences: UserPreference | None
 ) -> list[ClothingItem]:
     """What may be offered as a swap: ready, clean, at hand and not set to never be suggested."""
@@ -335,7 +335,7 @@ async def check_outfit(
         [WornGarment.from_item(item) for _, item in judged],
         [
             item
-            for item in await _wearable_items(db, current_user, preferences)
+            for item in await wearable_items(db, current_user, preferences)
             if item.id not in owned
         ],
         occasion=body.occasion,
@@ -370,7 +370,7 @@ async def outfit_mirror(
 
     findings = review_outfit(
         reading.garments,
-        await _wearable_items(db, current_user, preferences),
+        await wearable_items(db, current_user, preferences),
         occasion=occasion,
         season=season_from_stored(preferences.color_profile) if preferences else None,
     )

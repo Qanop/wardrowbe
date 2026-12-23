@@ -126,6 +126,28 @@
     "season": "季节",
     "worn": "已穿着"
   },
+  "improve": {
+    "addToWishlist": "将{piece}加入心愿单",
+    "another": "换一个想法",
+    "description": "为这套搭配随机添加一个想法：配饰、另一种穿法或另一个姿势。",
+    "ideas": "购买建议",
+    "improve": "改进我的搭配",
+    "onWishlist": "已在心愿单中",
+    "owned": "从你的衣橱中添加",
+    "pictureAlt": "你穿着加入这些想法的搭配，由 AI 生成",
+    "pose": "姿势：",
+    "title": "改进我的搭配",
+    "wear": "穿法：",
+    "wears": {
+      "layerOpen": "敞开外层穿着",
+      "shirtOpen": "敞开衬衫，叠穿在上衣外",
+      "sleevesRolled": "将袖子卷到手肘",
+      "sweaterShoulders": "将毛衣披在肩上",
+      "trousersCuffed": "将裤脚在脚踝处卷一圈",
+      "tucked": "将上衣塞进腰间"
+    },
+    "wishlist": "加入心愿单"
+  },
   "itemPicker": {
     "loadingMore": "加载更多...",
     "noItems": "未找到单品",

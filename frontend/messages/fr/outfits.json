@@ -126,6 +126,28 @@
     "season": "Saison",
     "worn": "Portées"
   },
+  "improve": {
+    "addToWishlist": "Ajouter {piece} à la liste d'envies",
+    "another": "Une autre idée",
+    "description": "Une idée au hasard pour cette tenue : des accessoires, une autre façon de la porter ou une autre pose.",
+    "ideas": "Idées d'achat",
+    "improve": "Améliorer ma tenue",
+    "onWishlist": "Dans votre liste d'envies",
+    "owned": "À ajouter depuis votre garde-robe",
+    "pictureAlt": "Vous dans cette tenue avec les idées, image créée par l'IA",
+    "pose": "Pose :",
+    "title": "Améliorer ma tenue",
+    "wear": "Comment la porter :",
+    "wears": {
+      "layerOpen": "Laissez la couche extérieure ouverte",
+      "shirtOpen": "Portez la chemise ouverte sur le haut",
+      "sleevesRolled": "Retroussez les manches jusqu'aux coudes",
+      "sweaterShoulders": "Posez le pull sur vos épaules",
+      "trousersCuffed": "Faites un revers au pantalon à la cheville",
+      "tucked": "Rentrez le haut dans la taille"
+    },
+    "wishlist": "Ajouter à la liste d'envies"
+  },
   "itemPicker": {
     "loadingMore": "Chargement...",
     "noItems": "Aucun article trouvé",

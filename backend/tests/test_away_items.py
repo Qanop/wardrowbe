@@ -6,7 +6,7 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.api.style import _wearable_items
+from app.api.style import wearable_items
 from app.models.item import ClothingItem, ItemStatus
 from app.services.pairing_service import PairingService
 from app.services.recommendation_service import RecommendationService
@@ -101,7 +101,7 @@ async def test_pairings_and_swaps_skip_it(db_session, test_user):
 
     paired = await PairingService(db_session).get_available_items(test_user, source.id)
     assert {item.id for item in paired} == {here.id}
-    swaps = await _wearable_items(db_session, test_user, None)
+    swaps = await wearable_items(db_session, test_user, None)
     assert {item.id for item in swaps} == {here.id, source.id}
 
 

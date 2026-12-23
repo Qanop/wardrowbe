@@ -10,6 +10,7 @@ from app.config import get_settings
 from app.models.try_on import TryOnPicture
 from app.services.comfyui import ComfyUIError, make_picture
 from app.services.image_service import ImageService
+from app.services.improve import owned_ids
 from app.services.try_on_service import TryOnService, garment_board, try_on_prompt
 from app.utils.errors import CodedValueError
 from app.workers.db import get_db_session
@@ -28,8 +29,10 @@ def try_on_job_timeout() -> int:
     return settings.comfyui_timeout + settings.ai_timeout + JOB_MARGIN_SECONDS
 
 
-async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str, pose: str = "photo") -> dict:
-    """Make one try-on picture.
+async def make_try_on_picture(
+    ctx: dict, user_id: str, outfit_id: str, pose: str = "photo", changes: dict | None = None
+) -> dict:
+    """Make one try-on picture, of the outfit as it is or with `changes` (see services/improve.py).
 
     It runs on the tagging queue on purpose: with one job at a time there, tagging and pictures
     wait in line instead of for each other's turn on a shared graphics card (see gpu_turn).
@@ -44,7 +47,9 @@ async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str, pose: str
         server = await service.server()
         photo = await service.photo_path()
         items = await service.outfit_items(outfit)
-        prompt = try_on_prompt(items, pose)
+        if changes:
+            items += await service.own_items(owned_ids(changes))
+        prompt = try_on_prompt(items, pose, changes)
         paths = [images.get_image_path(item.image_path) for item in items]
         # Making the picture takes minutes, and the connection should not be held that long.
         await db.commit()
@@ -73,7 +78,7 @@ async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str, pose: str
             logger.exception("Try-on picture failed")
             await service.fail(outfit, job_id, ComfyUIError.code)
             return {"status": "error"}
-        unused = await service.finish(outfit, job_id, path)
+        unused = await service.finish(outfit, job_id, path, changes)
         images.delete_images({"image_path": unused})
         return {"status": "success"}
 

@@ -9,7 +9,7 @@ import { TryOnCard } from '@/components/try-on-card'
 vi.unmock('next-intl')
 
 const messages = Object.fromEntries(
-  ['outfits', 'errors'].map((ns) => [
+  ['outfits', 'errors', 'inspo', 'constants'].map((ns) => [
     ns,
     JSON.parse(readFileSync(resolve(__dirname, '..', 'messages', 'en', `${ns}.json`), 'utf8')),
   ]),
@@ -18,8 +18,8 @@ const NONE = { status: 'none', image_url: null, error_code: null }
 const READY = { status: 'ready', image_url: '/picture.jpg', error_code: null }
 
 /** A small stand-in for the server, so that each test sees what a refetch would bring. */
-function show({ enabled = true, photo = true, picture = NONE as object } = {}) {
-  const state = { photo, picture }
+function show({ enabled = true, photo = true, picture = NONE as object, improved = NONE as object } = {}) {
+  const state = { photo, picture, improved }
   const calls: string[] = []
   const forms: FormData[] = []
   const bodies: unknown[] = []
@@ -37,6 +37,13 @@ function show({ enabled = true, photo = true, picture = NONE as object } = {}) {
       case 'POST /try-on/outfits/o1':
         state.picture = { ...state.picture, status: 'working', error_code: null }
         return Response.json(state.picture, { status: 202 })
+      case 'GET /try-on/outfits/o1/improved':
+        return Response.json(state.improved)
+      case 'POST /try-on/outfits/o1/improved':
+        state.improved = { ...state.improved, status: 'working' }
+        return Response.json(state.improved, { status: 202 })
+      case 'POST /inspo/wishlist/pieces':
+        return new Response(null, { status: 204 })
       case 'GET /try-on/outfits/o1':
         return Response.json(state.picture)
       case 'DELETE /try-on/photo':
@@ -137,5 +144,31 @@ describe('the try-on card', () => {
     expect(calls).not.toContain('DELETE /try-on/photo')
     fireEvent.click(remove)
     await button('Add a photo of me')
+  })
+
+  it('improves an outfit, says what changed and offers to wish for what is new', async () => {
+    const improved = {
+      ...READY,
+      image_url: '/improved.jpg',
+      changes: {
+        owned: [{ id: 'w1', name: 'My watch', type: 'watch', thumbnail_url: null }],
+        ideas: [{ type: 'belt', color: 'brown' }],
+        wear: 'tucked',
+        pose: 'walking',
+      },
+    }
+    const { calls, bodies } = show({ picture: READY, improved })
+    expect(await screen.findByText('My watch')).toBeInTheDocument()
+    expect(screen.getByText('Tuck the top in')).toBeInTheDocument()
+    expect(screen.getByText('Walking')).toBeInTheDocument()
+
+    fireEvent.click(await button('Add Belt (Brown) to wishlist'))
+    expect(await button('On your wishlist')).toBeDisabled()
+    expect(bodies).toEqual([{ type: 'belt', color: 'brown', pattern: null, formality: null }])
+
+    fireEvent.click(await button('Another idea'))
+    expect(await screen.findByText(/being made/)).toBeInTheDocument()
+    expect(calls).toContain('POST /try-on/outfits/o1/improved')
+    await button('Make it again')
   })
 })

@@ -126,6 +126,28 @@
     "season": "季節",
     "worn": "着用済み"
   },
+  "improve": {
+    "addToWishlist": "{piece}をほしい物リストに追加",
+    "another": "別のアイデア",
+    "description": "このコーデにランダムなアイデアを加えます：アクセサリー、着こなしの変更、または別のポーズ。",
+    "ideas": "購入のアイデア",
+    "improve": "コーデをもっと良くする",
+    "onWishlist": "ほしい物リストに追加済み",
+    "owned": "ワードローブから追加",
+    "pictureAlt": "アイデアを加えたコーデを着たあなた（AIが作成）",
+    "pose": "ポーズ：",
+    "title": "コーデをもっと良くする",
+    "wear": "着こなし：",
+    "wears": {
+      "layerOpen": "アウターの前を開ける",
+      "shirtOpen": "シャツの前を開けてトップスに重ねる",
+      "sleevesRolled": "袖をひじまでまくる",
+      "sweaterShoulders": "セーターを肩にかける",
+      "trousersCuffed": "パンツの裾を足首で一度折り返す",
+      "tucked": "トップスをウエストに入れる"
+    },
+    "wishlist": "ほしい物リストに追加"
+  },
   "itemPicker": {
     "loadingMore": "読み込み中...",
     "noItems": "アイテムが見つかりません",

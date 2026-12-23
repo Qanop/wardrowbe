@@ -74,6 +74,7 @@ A proxy that wakes the computer can sit in between. Requests wait up to 150 seco
 ## Good to know
 
 - Each picture can keep the pose of the photo or use another one: hand in pocket, hands on hips, walking, sitting or from behind. The clothes are photographed from the front, so the model makes up their back.
+- "Improve my outfit" makes a second picture with a random idea: an accessory from the wardrobe, one or two to buy, another way to wear a piece, or another pose. The ideas follow simple rules in `backend/app/services/improve.py` (weather, occasion, shoe colour), not an AI. The outfit itself does not change, and ideas to buy can go on the wishlist.
 - Pictures are made one at a time by the worker that also tags photos, so a picture waits while an import is being tagged, and the other way round.
 - Users add one photo, confirm that it shows them and that they are 18 or older, and can delete it with every picture made from it. Family members cannot open the photo or the pictures.
 - Photos are uploaded to ComfyUI's temp folder, which ComfyUI empties when it starts. wardrowbe removes the finished job from ComfyUI's history.

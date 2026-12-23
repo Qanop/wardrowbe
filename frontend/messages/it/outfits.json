@@ -126,6 +126,28 @@
     "season": "Stagione",
     "worn": "Indossati"
   },
+  "improve": {
+    "addToWishlist": "Aggiungi {piece} ai desideri",
+    "another": "Un'altra idea",
+    "description": "Un'idea a caso per questo outfit: accessori, un altro modo di indossarlo o un'altra posa.",
+    "ideas": "Idee da comprare",
+    "improve": "Migliora il mio outfit",
+    "onWishlist": "Nella tua lista dei desideri",
+    "owned": "Da aggiungere dal tuo guardaroba",
+    "pictureAlt": "Tu in questo outfit con le idee, immagine creata dall'IA",
+    "pose": "Posa:",
+    "title": "Migliora il mio outfit",
+    "wear": "Come indossarlo:",
+    "wears": {
+      "layerOpen": "Lascia aperto lo strato esterno",
+      "shirtOpen": "Porta la camicia aperta sopra la maglia",
+      "sleevesRolled": "Arrotola le maniche fino ai gomiti",
+      "sweaterShoulders": "Appoggia il maglione sulle spalle",
+      "trousersCuffed": "Fai un risvolto ai pantaloni alla caviglia",
+      "tucked": "Infila la parte superiore nei pantaloni o nella gonna"
+    },
+    "wishlist": "Aggiungi ai desideri"
+  },
   "itemPicker": {
     "loadingMore": "Caricamento altro...",
     "noItems": "Nessun capo trovato",

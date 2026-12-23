@@ -126,6 +126,28 @@
     "season": "계절",
     "worn": "착용함"
   },
+  "improve": {
+    "addToWishlist": "{piece} 위시리스트에 추가",
+    "another": "다른 아이디어",
+    "description": "이 코디에 무작위 아이디어를 더해요: 액세서리, 다른 착용법 또는 다른 포즈.",
+    "ideas": "구매 아이디어",
+    "improve": "내 코디 업그레이드",
+    "onWishlist": "위시리스트에 있음",
+    "owned": "내 옷장에서 추가",
+    "pictureAlt": "아이디어를 더한 코디를 입은 내 모습, AI가 만듦",
+    "pose": "포즈:",
+    "title": "내 코디 업그레이드",
+    "wear": "착용법:",
+    "wears": {
+      "layerOpen": "겉옷을 열어 입기",
+      "shirtOpen": "셔츠를 열어 상의 위에 입기",
+      "sleevesRolled": "소매를 팔꿈치까지 걷기",
+      "sweaterShoulders": "스웨터를 어깨에 걸치기",
+      "trousersCuffed": "바지 밑단을 발목에서 한 번 접기",
+      "tucked": "상의를 허리 안으로 넣기"
+    },
+    "wishlist": "위시리스트에 추가"
+  },
   "itemPicker": {
     "loadingMore": "더 불러오는 중...",
     "noItems": "아이템이 없어요",

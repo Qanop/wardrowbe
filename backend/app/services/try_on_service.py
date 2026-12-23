@@ -16,6 +16,7 @@ from app.models.outfit import Outfit, OutfitItem
 from app.models.preference import UserPreference
 from app.models.try_on import TryOnPhoto, TryOnPicture
 from app.services.comfyui import PictureServer, picture_server
+from app.services.improve import WEARS, idea_words, improve
 from app.utils.garment_vocabulary import ITEM_ROLE
 
 logger = logging.getLogger(__name__)
@@ -71,7 +72,14 @@ def _sleeves(description: str | None) -> str | None:
     return found[0] if len(found) == 1 else None
 
 
-def try_on_prompt(items: list[ClothingItem], pose: str = "photo") -> str:
+def _has_long_sleeves(item: ClothingItem) -> bool:
+    return _sleeves(item.ai_description) == "long sleeves"
+
+
+def try_on_prompt(
+    items: list[ClothingItem], pose: str = "photo", changes: dict | None = None
+) -> str:
+    changes = changes or {}
     posed = POSES.get(pose)
     new_pose = f"New pose: {posed}. " if posed else ""
     # Without this, socks turned into shoes in four of ten new poses.
@@ -81,13 +89,22 @@ def try_on_prompt(items: list[ClothingItem], pose: str = "photo") -> str:
         if wears_shoes
         else "The feet stay as in the first picture, with the same socks or shoes. "
     )
+    wear = changes.get("wear")
+    sleeves = "" if wear == "sleevesRolled" else "Sleeves are not rolled up. "
+    worn = f"Styling: {WEARS[wear]}. " if wear else ""
+    ideas = idea_words(changes)
+    added = f"Also add {' and '.join(ideas)}. " if ideas else ""
+    has_belt = any(
+        kind == "belt"
+        for kind in [*(i.type for i in items), *(i["type"] for i in changes.get("ideas", []))]
+    )
+    unlisted = "anything" if has_belt else "a belt or anything"
     kept = "full body shape and size" if posed else "full body shape and size, pose"
     return (
         "Dress the person in the first picture in the clothes shown in the second picture: "
         f"{'; '.join(_described(item) for item in items)}. Match the exact colours, darkness, patterns, sleeve length and cut "
-        "of these clothes in the second picture. Sleeves are not rolled up. "
-        f"{feet}Do not add a belt or "
-        "anything else that is not listed. No price tag, no label, no hanger. "
+        f"of these clothes in the second picture. {sleeves}{worn}{added}"
+        f"{feet}Do not add {unlisted} else that is not listed. No price tag, no label, no hanger. "
         f"{new_pose}Keep the face, hair, skin, {kept} and background exactly as they are, and whatever "
         "the person wears that the listed clothes do not replace. Realistic photo."
     )
@@ -213,21 +230,52 @@ class TryOnService:
         )
         return list(result)
 
-    async def picture(self, outfit_id: UUID) -> TryOnPicture | None:
+    async def own_items(self, item_ids: list[UUID]) -> list[ClothingItem]:
+        """In the order asked for; pieces deleted since are left out."""
+        if not item_ids:
+            return []
+        found = await self.db.scalars(
+            select(ClothingItem).where(
+                ClothingItem.id.in_(item_ids), ClothingItem.user_id == self.user_id
+            )
+        )
+        by_id = {item.id: item for item in found}
+        return [by_id[item_id] for item_id in item_ids if item_id in by_id]
+
+    async def improvement(self, outfit_id: UUID, wardrobe: list[ClothingItem]) -> dict:
+        """Another idea for this outfit, in the form a picture keeps it."""
+        outfit = await self.db.get(Outfit, outfit_id)
+        last = await self.picture(outfit_id, "improved")
+        return improve(
+            await self.outfit_items(outfit_id),
+            wardrobe,
+            outfit.occasion,
+            (outfit.weather_data or {}).get("temperature"),
+            _has_long_sleeves,
+            previous=last.changes if last else None,
+        ).stored()
+
+    async def picture(self, outfit_id: UUID, kind: str = "plain") -> TryOnPicture | None:
         return await self.db.scalar(
             select(TryOnPicture)
-            .where(TryOnPicture.outfit_id == outfit_id, TryOnPicture.user_id == self.user_id)
+            .where(
+                TryOnPicture.outfit_id == outfit_id,
+                TryOnPicture.kind == kind,
+                TryOnPicture.user_id == self.user_id,
+            )
             .execution_options(populate_existing=True)
         )
 
-    async def request(self, outfit_id: UUID, job_id: str) -> bool:
+    async def request(self, outfit_id: UUID, job_id: str, kind: str = "plain") -> bool:
         """Mark the outfit's picture as being made. False when it already is."""
         values = {"job_id": job_id, "error_code": None, "requested_at": datetime.now(UTC)}
         started = await self.db.scalar(
             insert(TryOnPicture)
-            .values(outfit_id=outfit_id, user_id=self.user_id, **values)
+            .values(outfit_id=outfit_id, kind=kind, user_id=self.user_id, **values)
             .on_conflict_do_update(
-                index_elements=["outfit_id"], set_=values, where=TryOnPicture.job_id.is_(None)
+                index_elements=["outfit_id", "kind"],
+                set_=values,
+                where=TryOnPicture.job_id.is_(None),
             )
             .returning(TryOnPicture.outfit_id)
         )
@@ -235,10 +283,18 @@ class TryOnService:
         return started is not None
 
     async def is_wanted(self, outfit_id: UUID, job_id: str) -> bool:
-        picture = await self.picture(outfit_id)
-        return picture is not None and picture.job_id == job_id
+        found = await self.db.scalar(
+            select(TryOnPicture.outfit_id).where(
+                TryOnPicture.outfit_id == outfit_id,
+                TryOnPicture.user_id == self.user_id,
+                TryOnPicture.job_id == job_id,
+            )
+        )
+        return found is not None
 
-    async def finish(self, outfit_id: UUID, job_id: str, image_path: str) -> str | None:
+    async def finish(
+        self, outfit_id: UUID, job_id: str, image_path: str, changes: dict | None = None
+    ) -> str | None:
         """Store a finished picture; returns the path of the file nobody needs any more.
 
         That is the picture it replaces, or this one when the user deleted it meanwhile.
@@ -251,7 +307,7 @@ class TryOnService:
         written = await self.db.execute(
             update(TryOnPicture)
             .where(TryOnPicture.outfit_id == outfit_id, TryOnPicture.job_id == job_id)
-            .values(job_id=None, error_code=None, image_path=image_path)
+            .values(job_id=None, error_code=None, image_path=image_path, changes=changes)
         )
         await self.db.commit()
         return old if written.rowcount else image_path
@@ -264,10 +320,14 @@ class TryOnService:
         )
         await self.db.commit()
 
-    async def delete_picture(self, outfit_id: UUID) -> str | None:
+    async def delete_picture(self, outfit_id: UUID, kind: str = "plain") -> str | None:
         path = await self.db.scalar(
             delete(TryOnPicture)
-            .where(TryOnPicture.outfit_id == outfit_id, TryOnPicture.user_id == self.user_id)
+            .where(
+                TryOnPicture.outfit_id == outfit_id,
+                TryOnPicture.kind == kind,
+                TryOnPicture.user_id == self.user_id,
+            )
             .returning(TryOnPicture.image_path)
         )
         await self.db.commit()

@@ -9,11 +9,14 @@ from arq import create_pool
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
 from pydantic import BaseModel
 
+from app.api.style import StyleItem, wearable_items
 from app.config import get_settings
 from app.database import DbSession
 from app.models.try_on import TryOnPicture
 from app.models.user import User
 from app.services.image_service import ImageService
+from app.services.improve import owned_ids
+from app.services.preference_service import PreferenceService
 from app.services.try_on_service import TryOnService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, http_error
@@ -39,6 +42,25 @@ class PictureResponse(BaseModel):
     # Also set while a new picture is being made or after it failed: the last good one.
     image_url: str | None = None
     error_code: str | None = None
+
+
+class AccessoryIdea(BaseModel):
+    type: str
+    color: str
+
+
+class Changes(BaseModel):
+    """What the improved picture adds to the outfit."""
+
+    owned: list[StyleItem]
+    # Accessories the user could buy.
+    ideas: list[AccessoryIdea]
+    wear: str | None
+    pose: str
+
+
+class ImprovedResponse(PictureResponse):
+    changes: Changes | None = None
 
 
 class MakePictureRequest(BaseModel):
@@ -69,6 +91,63 @@ def _picture_response(picture: TryOnPicture | None) -> PictureResponse:
     return PictureResponse(
         status=state, image_url=_url(picture.image_path), error_code=picture.error_code
     )
+
+
+async def _queue(
+    service: TryOnService, outfit_id: UUID, kind: str, pose: str, changes: dict | None = None
+) -> None:
+    """Have the worker make the picture, unless it is already at it."""
+    job_id = f"try-on-{uuid4()}"
+    if not await service.request(outfit_id, job_id, kind):
+        return
+    try:
+        redis = await create_pool(get_redis_settings())
+        try:
+            await redis.enqueue_job(
+                "make_try_on_picture",
+                str(service.user_id),
+                str(outfit_id),
+                pose,
+                changes,
+                _job_id=job_id,
+                _queue_name=TAGGING_QUEUE,
+            )
+        finally:
+            await redis.aclose()
+    except Exception as e:
+        logger.error("Could not queue a try-on picture: %s", e)
+        await service.fail(outfit_id, job_id, "COMFYUI_FAILED")
+        raise CodedHTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "COMFYUI_FAILED",
+            "The picture could not be queued",
+        ) from e
+
+
+async def _improved_response(service: TryOnService, outfit_id: UUID) -> ImprovedResponse:
+    picture = await service.picture(outfit_id, "improved")
+    changes = picture.changes if picture else None
+    return ImprovedResponse(
+        **_picture_response(picture).model_dump(),
+        changes=Changes(
+            owned=[
+                StyleItem.model_validate(item)
+                for item in await service.own_items(owned_ids(changes))
+            ],
+            ideas=changes["ideas"],
+            wear=changes["wear"],
+            pose=changes["pose"],
+        )
+        if changes
+        else None,
+    )
+
+
+async def _require_photo(service: TryOnService) -> None:
+    if await service.photo_path() is None:
+        raise CodedHTTPException(
+            status.HTTP_409_CONFLICT, "TRY_ON_NEEDS_PHOTO", "Add a photo of yourself first"
+        )
 
 
 async def _require_outfit(service: TryOnService, outfit_id: UUID) -> None:
@@ -148,34 +227,9 @@ async def make_picture(
     """Queue a picture of the user in this outfit. Asking again while it is made changes nothing."""
     service = TryOnService(db, current_user.id)
     await _require_outfit(service, outfit_id)
-    if await service.photo_path() is None:
-        raise CodedHTTPException(
-            status.HTTP_409_CONFLICT, "TRY_ON_NEEDS_PHOTO", "Add a photo of yourself first"
-        )
+    await _require_photo(service)
     await rate_limit_by_user(current_user.id, "try-on", max_requests=10, window_seconds=60)
-    job_id = f"try-on-{uuid4()}"
-    if await service.request(outfit_id, job_id):
-        try:
-            redis = await create_pool(get_redis_settings())
-            try:
-                await redis.enqueue_job(
-                    "make_try_on_picture",
-                    str(current_user.id),
-                    str(outfit_id),
-                    body.pose if body else "photo",
-                    _job_id=job_id,
-                    _queue_name=TAGGING_QUEUE,
-                )
-            finally:
-                await redis.aclose()
-        except Exception as e:
-            logger.error("Could not queue a try-on picture: %s", e)
-            await service.fail(outfit_id, job_id, "COMFYUI_FAILED")
-            raise CodedHTTPException(
-                status.HTTP_503_SERVICE_UNAVAILABLE,
-                "COMFYUI_FAILED",
-                "The picture could not be queued",
-            ) from e
+    await _queue(service, outfit_id, "plain", body.pose if body else "photo")
     return _picture_response(await service.picture(outfit_id))
 
 
@@ -183,4 +237,41 @@ async def make_picture(
 async def delete_picture(outfit_id: UUID, db: DbSession, current_user: CurrentUser) -> None:
     """Delete an outfit's picture, or drop the one being made."""
     path = await TryOnService(db, current_user.id).delete_picture(outfit_id)
+    ImageService().delete_images({"image_path": path})
+
+
+@router.get("/outfits/{outfit_id}/improved", response_model=ImprovedResponse)
+async def get_improved(
+    outfit_id: UUID, db: DbSession, current_user: CurrentUser
+) -> ImprovedResponse:
+    service = TryOnService(db, current_user.id)
+    await _require_outfit(service, outfit_id)
+    return await _improved_response(service, outfit_id)
+
+
+@router.post(
+    "/outfits/{outfit_id}/improved",
+    response_model=ImprovedResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(_require_try_on)],
+)
+async def improve_outfit(
+    outfit_id: UUID, db: DbSession, current_user: CurrentUser
+) -> ImprovedResponse:
+    """Queue a picture of this outfit with a random idea: accessories, another way to wear it or
+    another pose. Asking again gives another idea. The outfit itself does not change."""
+    service = TryOnService(db, current_user.id)
+    await _require_outfit(service, outfit_id)
+    await _require_photo(service)
+    await rate_limit_by_user(current_user.id, "try-on", max_requests=10, window_seconds=60)
+    preferences = await PreferenceService(db).get_preferences(current_user.id)
+    wardrobe = await wearable_items(db, current_user, preferences)
+    changes = await service.improvement(outfit_id, wardrobe)
+    await _queue(service, outfit_id, "improved", changes["pose"], changes)
+    return await _improved_response(service, outfit_id)
+
+
+@router.delete("/outfits/{outfit_id}/improved", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_improved(outfit_id: UUID, db: DbSession, current_user: CurrentUser) -> None:
+    path = await TryOnService(db, current_user.id).delete_picture(outfit_id, "improved")
     ImageService().delete_images({"image_path": path})

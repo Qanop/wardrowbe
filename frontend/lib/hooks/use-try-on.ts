@@ -5,13 +5,26 @@ import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
-import { postPhoto } from '@/lib/hooks/use-style';
+import { postPhoto, type StyleItem } from '@/lib/hooks/use-style';
 
 export interface TryOnPicture {
   status: 'none' | 'working' | 'ready' | 'failed';
   /** Also set while a new picture is made or after it failed: the last good one. */
   image_url: string | null;
   error_code: string | null;
+}
+
+/** What the improved picture adds to the outfit. */
+export interface OutfitChanges {
+  owned: StyleItem[];
+  /** Accessories the user could buy. */
+  ideas: { type: string; color: string }[];
+  wear: string | null;
+  pose: TryOnPose;
+}
+
+export interface ImprovedPicture extends TryOnPicture {
+  changes: OutfitChanges | null;
 }
 
 /** The same names as in the backend. "photo" keeps the pose of the user's photo. */
@@ -37,16 +50,30 @@ export function useTryOnPhoto() {
   });
 }
 
-export function useTryOnPicture(outfitId: string) {
+function usePolledPicture<T extends TryOnPicture>(queryKey: readonly string[], path: string) {
   const { status } = useSession();
   useSetTokenIfAvailable();
 
   return useQuery({
-    queryKey: queryKeys.tryOn.picture(outfitId),
-    queryFn: () => api.get<TryOnPicture>(`/try-on/outfits/${outfitId}`),
+    queryKey,
+    queryFn: () => api.get<T>(path),
     enabled: status !== 'loading',
     refetchInterval: (query) => (query.state.data?.status === 'working' ? POLL_MS : false),
   });
+}
+
+export function useTryOnPicture(outfitId: string) {
+  return usePolledPicture<TryOnPicture>(
+    queryKeys.tryOn.picture(outfitId),
+    `/try-on/outfits/${outfitId}`
+  );
+}
+
+export function useImprovedPicture(outfitId: string) {
+  return usePolledPicture<ImprovedPicture>(
+    queryKeys.tryOn.improved(outfitId),
+    `/try-on/outfits/${outfitId}/improved`
+  );
 }
 
 function useTryOnMutation<V, T>(mutationFn: (variables: V) => Promise<T>) {
@@ -83,4 +110,15 @@ export function useMakeTryOnPicture(outfitId: string) {
 
 export function useDeleteTryOnPicture(outfitId: string) {
   return useTryOnMutation((_: void) => api.delete<void>(`/try-on/outfits/${outfitId}`));
+}
+
+/** Each call gives another random idea. */
+export function useImproveOutfit(outfitId: string) {
+  return useTryOnMutation((_: void) =>
+    api.post<ImprovedPicture>(`/try-on/outfits/${outfitId}/improved`)
+  );
+}
+
+export function useDeleteImprovedPicture(outfitId: string) {
+  return useTryOnMutation((_: void) => api.delete<void>(`/try-on/outfits/${outfitId}/improved`));
 }
