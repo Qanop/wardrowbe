@@ -158,6 +158,8 @@
   "TRY_ON_DISABLED": "此服务器未设置试穿图片。",
   "TRY_ON_NOT_CONFIRMED": "请确认照片是你本人，且你已年满 18 岁。",
   "TRY_ON_NEEDS_PHOTO": "请先添加一张你的照片。",
+  "COMFYUI_WAKING": "电脑在线，但尚未响应。如果它处于睡眠状态，可能正在唤醒：请一分钟后再测试。",
+  "COMFYUI_NOT_FOUND": "此地址有响应，但不是 ComfyUI。",
   "COMFYUI_FAILED": "无法生成图片，请重试。",
   "COMFYUI_TIMED_OUT": "生成图片耗时过长，请稍后重试。",
   "COMFYUI_UNREACHABLE": "无法连接图片服务器，它可能已关闭。",

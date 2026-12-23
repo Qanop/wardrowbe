@@ -168,6 +168,12 @@ export interface AIEndpoint {
   enabled: boolean;
 }
 
+/** The user's own ComfyUI, which makes the try-on pictures. */
+export interface PictureServer {
+  url: string;
+  shares_gpu: boolean;
+}
+
 export interface Preferences {
   color_favorites: string[];
   color_avoid: string[];
@@ -184,6 +190,8 @@ export interface Preferences {
   prefer_underused_items: boolean;
   variety_level: 'low' | 'moderate' | 'high';
   ai_endpoints: AIEndpoint[];
+  /** null uses the one the server is set up with. */
+  picture_server: PictureServer | null;
   excluded_item_ids: string[];
 }
 

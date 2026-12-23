@@ -23,6 +23,7 @@ DEFAULT_PREFERENCES_RESPONSE = {
     "prefer_underused_items": True,
     "variety_level": "moderate",
     "ai_endpoints": [],
+    "picture_server": None,
     "excluded_item_ids": [],
 }
 

@@ -11,6 +11,7 @@
     "active": "활성",
     "addEndpoint": "엔드포인트 추가",
     "connected": "연결됨",
+    "default": "서버 기본값(마지막에 사용): {host} (사진: {vision}, 텍스트: {text})",
     "description": "이미지 분석에 사용할 AI 엔드포인트를 설정하세요. 위에서 아래 순서로 시도해요.",
     "disabled": "비활성",
     "error": "오류",
@@ -104,6 +105,18 @@
     "timezone": "시간대",
     "title": "위치",
     "useMyLocation": "내 위치 사용"
+  },
+  "pictureServer": {
+    "address": "주소",
+    "addressInvalid": "http:// 또는 https://로 시작해 주세요. 예: http://192.0.2.10:8188",
+    "connected": "ComfyUI {version}에 연결됨",
+    "description": "코디를 입은 내 모습을 이미지로 만들어요. ComfyUI는 그래픽 카드가 있는 컴퓨터에서 실행돼요.",
+    "missing": "이 컴퓨터에 없는 항목: {names}",
+    "notSetUp": "이미지 서버가 설정되어 있지 않아 입어보기 이미지가 표시되지 않아요.",
+    "sharesGpu": "Ollama가 같은 그래픽 카드를 사용",
+    "sharesGpuHint": "그래픽 카드에 둘 다 들어가는 경우가 드물어서 번갈아 작업해요.",
+    "title": "이미지 서버(ComfyUI)",
+    "useDefault": "비워 두면 서버 설정을 사용해요: {host}"
   },
   "recommendations": {
     "avoidRepeatDays": "반복 착용 제한 기간 (일)",

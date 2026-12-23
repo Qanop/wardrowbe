@@ -11,6 +11,7 @@
     "active": "Actif",
     "addEndpoint": "Ajouter un point de terminaison",
     "connected": "Connecté",
+    "default": "Réglage par défaut du serveur, utilisé en dernier : {host} (photos : {vision}, texte : {text})",
     "description": "Configurez les points de terminaison IA pour l'analyse d'images. Les points de terminaison sont essayés dans l'ordre, de haut en bas.",
     "disabled": "Désactivé",
     "error": "Erreur",
@@ -104,6 +105,18 @@
     "timezone": "Fuseau horaire",
     "title": "Localisation",
     "useMyLocation": "Utiliser ma localisation"
+  },
+  "pictureServer": {
+    "address": "Adresse",
+    "addressInvalid": "Commencez par http:// ou https://, par exemple http://192.0.2.10:8188",
+    "connected": "Connecté à ComfyUI {version}",
+    "description": "Crée les images qui vous montrent dans vos tenues. ComfyUI fonctionne sur un ordinateur équipé d'une carte graphique.",
+    "missing": "Manquant sur cet ordinateur : {names}",
+    "notSetUp": "Aucun serveur d'images n'est configuré, les images d'essayage restent donc masquées.",
+    "sharesGpu": "Ollama utilise la même carte graphique",
+    "sharesGpuHint": "Ils travaillent alors à tour de rôle, car la carte a rarement assez de place pour les deux.",
+    "title": "Serveur d'images (ComfyUI)",
+    "useDefault": "Laissez vide pour utiliser le réglage du serveur : {host}"
   },
   "recommendations": {
     "avoidRepeatDays": "Éviter les répétitions d'articles dans (jours)",

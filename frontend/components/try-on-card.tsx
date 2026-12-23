@@ -23,7 +23,6 @@ import {
   useDeleteTryOnPicture,
   useMakeTryOnPicture,
   useSetTryOnPhoto,
-  useTryOnEnabled,
   useTryOnPhoto,
   useTryOnPicture,
 } from '@/lib/hooks/use-try-on';
@@ -160,10 +159,11 @@ function Picture({ outfitId }: { outfitId: string }) {
   );
 }
 
-function TryOn({ outfitId }: { outfitId: string }) {
+/** Shows nothing until a ComfyUI server is connected. */
+export function TryOnCard({ outfitId }: { outfitId: string }) {
   const t = useTranslations('outfits.tryOn');
   const { data: photo } = useTryOnPhoto();
-  if (!photo) return null;
+  if (!photo?.enabled) return null;
 
   return (
     <Card>
@@ -175,9 +175,4 @@ function TryOn({ outfitId }: { outfitId: string }) {
       </CardContent>
     </Card>
   );
-}
-
-/** Shows nothing until the operator has connected a ComfyUI server. */
-export function TryOnCard({ outfitId }: { outfitId: string }) {
-  return useTryOnEnabled() ? <TryOn outfitId={outfitId} /> : null;
 }

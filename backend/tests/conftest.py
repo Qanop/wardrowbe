@@ -132,6 +132,12 @@ def _restore_app_logger():
     logger.handlers = saved_handlers
 
 
+@pytest.fixture(autouse=True)
+def fresh_redis_pool(monkeypatch):
+    """The app's shared pool belongs to the event loop of the test that first used it."""
+    monkeypatch.setattr("app.utils.redis_lock._redis_pool", None)
+
+
 @pytest_asyncio.fixture(autouse=True)
 async def _clear_rate_limits():
     settings = get_settings()

@@ -179,10 +179,11 @@ class Settings(BaseSettings):
     bg_removal_url: str | None = Field(default=None)  # URL for http provider (e.g. withoutbg)
     bg_removal_api_key: str | None = Field(default=None)  # API key for http provider
 
-    # Try-on pictures, made by a ComfyUI server. Off until both the address and the workflow
-    # file are set. ComfyUI has no login of its own, so keep it on a network you trust.
+    # Try-on pictures, made by a ComfyUI server. Users can also set an address of their own in the
+    # settings. ComfyUI has no login of its own, so keep it on a network you trust.
     comfyui_url: str | None = Field(default=None)
-    comfyui_workflow: str | None = Field(default=None)  # path of an "Export (API)" JSON file
+    # Path of an "Export (API)" JSON file, to use instead of the one that comes with the app.
+    comfyui_workflow: str | None = Field(default=None)
     comfyui_timeout: int = Field(default=300, ge=10)
     # True when ComfyUI and Ollama run on the same graphics card and do not both fit in it.
     comfyui_shares_gpu: bool = False

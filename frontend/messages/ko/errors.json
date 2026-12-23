@@ -158,6 +158,8 @@
   "TRY_ON_DISABLED": "이 서버에는 입어보기 이미지가 설정되어 있지 않아요.",
   "TRY_ON_NOT_CONFIRMED": "본인 사진이며 만 18세 이상임을 확인해 주세요.",
   "TRY_ON_NEEDS_PHOTO": "먼저 내 사진을 추가해 주세요.",
+  "COMFYUI_WAKING": "컴퓨터는 있지만 아직 응답이 없어요. 절전 상태였다면 깨어나는 중일 수 있어요. 1분 후에 다시 테스트해 주세요.",
+  "COMFYUI_NOT_FOUND": "이 주소에서 응답이 있지만 ComfyUI가 아니에요.",
   "COMFYUI_FAILED": "이미지를 만들지 못했어요. 다시 시도해 주세요.",
   "COMFYUI_TIMED_OUT": "이미지를 만드는 데 너무 오래 걸렸어요. 나중에 다시 시도해 주세요.",
   "COMFYUI_UNREACHABLE": "이미지 서버에 연결할 수 없어요. 꺼져 있을 수 있어요.",

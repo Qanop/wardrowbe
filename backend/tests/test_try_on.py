@@ -22,7 +22,15 @@ from app.models import ClothingItem, Outfit, OutfitItem, User
 from app.models.item import ItemStatus
 from app.models.outfit import OutfitSource, OutfitStatus
 from app.services import comfyui
-from app.services.comfyui import ComfyUIError, check_workflow, fill_workflow, make_picture
+from app.services.comfyui import (
+    BUILT_IN_WORKFLOW,
+    ComfyUIError,
+    check_server,
+    check_workflow,
+    fill_workflow,
+    make_picture,
+    picture_server,
+)
 from app.services.try_on_service import POSES, TryOnService, garment_board, try_on_prompt
 from app.workers import try_on as worker
 from tests.migration_helpers import migration_downgrade
@@ -30,6 +38,7 @@ from tests.test_inspo import family_member  # noqa: F401
 
 PHOTO = "/api/v1/try-on/photo"
 OUTFITS = "/api/v1/try-on/outfits"
+PREFERENCES = "/api/v1/users/me/preferences"
 
 
 def _image(color: str = "navy", size: tuple[int, int] = (300, 500), kind: str = "JPEG") -> bytes:
@@ -94,7 +103,12 @@ class FakeComfyUI:
 
     async def run(self) -> bytes:
         return await make_picture(
-            "o1", b"person", b"garments", "Dress them", transport=httpx.MockTransport(self)
+            picture_server(),
+            "o1",
+            b"person",
+            b"garments",
+            "Dress them",
+            transport=httpx.MockTransport(self),
         )
 
 
@@ -143,6 +157,161 @@ class TestWorkflow:
     def test_an_unusable_workflow_says_what_is_wrong(self, change, message):
         with pytest.raises(ValueError, match=message):
             check_workflow(change(_workflow()))
+
+
+LAPTOP = "http://laptop.test:11434/v1"
+CLOUD = "https://cloud.test/v1"
+
+
+def _endpoint(url: str, enabled: bool = True) -> dict:
+    return {"url": url, "vision_model": "eyes, eyes2", "text_model": "words", "enabled": enabled}
+
+
+class TestPictureServer:
+    def test_without_an_address_there_is_none(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "comfyui_url", None)
+        assert picture_server() is None
+
+    def test_an_address_is_enough(self, enabled, monkeypatch):
+        monkeypatch.setattr(enabled, "comfyui_workflow", None)
+        assert picture_server().workflow == json.loads(BUILT_IN_WORKFLOW.read_text())
+
+    def test_the_users_own_comes_first(self, enabled, monkeypatch):
+        monkeypatch.setattr(enabled, "comfyui_shares_gpu", True)
+        server = picture_server({"url": "http://mine.test", "shares_gpu": False})
+        assert (server.url, server.shares_gpu, server.ollamas) == ("http://mine.test", False, ())
+
+    @pytest.mark.parametrize(
+        ("own", "endpoints", "expected"),
+        [
+            (None, [], [CLOUD]),
+            (None, [_endpoint(LAPTOP)], [CLOUD]),
+            ("http://laptop.test:8188", [_endpoint(CLOUD), _endpoint(LAPTOP)], [LAPTOP]),
+            ("http://192.0.2.7:8188", [_endpoint(LAPTOP)], [LAPTOP]),
+            ("http://192.0.2.7:8188", [_endpoint(LAPTOP, enabled=False)], [CLOUD]),
+            ("http://192.0.2.7:8188", None, [CLOUD]),
+        ],
+    )
+    def test_which_ai_server_shares_the_card(self, enabled, monkeypatch, own, endpoints, expected):
+        monkeypatch.setattr(enabled, "comfyui_shares_gpu", True)
+        monkeypatch.setattr(enabled, "ai_base_url", CLOUD)
+        server = picture_server({"url": own, "shares_gpu": True} if own else None, endpoints)
+        assert [ollama.url for ollama in server.ollamas] == expected
+        if expected == [LAPTOP]:
+            assert server.ollamas[0].models == {"eyes", "eyes2", "words"}
+
+
+class TestCheckServer:
+    async def _check(self, answer) -> dict:
+        return await check_server("http://comfyui.test", httpx.MockTransport(answer))
+
+    @pytest.mark.asyncio
+    async def test_it_names_what_the_workflow_needs_and_the_server_lacks(self, monkeypatch):
+        monkeypatch.setattr(get_settings(), "comfyui_workflow", None)
+        kinds = {n["class_type"]: n for n in json.loads(BUILT_IN_WORKFLOW.read_text()).values()}
+
+        def answer(request: httpx.Request) -> httpx.Response:
+            kind = request.url.path.rpartition("/")[2]
+            if kind == "system_stats":
+                stats = {"system": {"comfyui_version": "0.49.3"}, "devices": [{"name": "GPU"}]}
+                return httpx.Response(200, json=stats)
+            if kind == "VAEDecode":
+                return httpx.Response(200, json={})
+            names = {
+                name: ["COMBO", {"options": [value]}]
+                for name, value in kinds[kind]["inputs"].items()
+                if isinstance(value, str) and name != "text"
+            }
+            if kind == "UNETLoader":
+                names["unet_name"] = [["other.safetensors"], {}]
+            return httpx.Response(200, json={kind: {"input": {"required": names}}})
+
+        result = await self._check(answer)
+        assert result == {
+            "status": "connected",
+            "version": "0.49.3",
+            "devices": ["GPU"],
+            "missing": ["VAEDecode", kinds["UNETLoader"]["inputs"]["unet_name"]],
+        }
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        ("answer", "code"),
+        [
+            (httpx.ConnectError("refused"), "COMFYUI_UNREACHABLE"),
+            (httpx.ConnectTimeout("off"), "COMFYUI_UNREACHABLE"),
+            (httpx.ReadTimeout("asleep"), "COMFYUI_WAKING"),
+            (httpx.Response(504), "COMFYUI_UNREACHABLE"),
+            (httpx.Response(404), "COMFYUI_NOT_FOUND"),
+            (httpx.Response(200, text="<html>"), "COMFYUI_NOT_FOUND"),
+            (httpx.Response(200, json=["a"]), "COMFYUI_NOT_FOUND"),
+        ],
+    )
+    async def test_why_it_cannot_be_used(self, answer, code):
+        def reply(request):
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        assert await self._check(reply) == {"status": "error", "error_code": code}
+
+
+class TestPreferences:
+    @pytest.mark.asyncio
+    async def test_the_address_is_kept_until_it_is_cleared(self, client, auth_headers):
+        async def save(value) -> httpx.Response:
+            return await client.patch(
+                PREFERENCES, json={"picture_server": value}, headers=auth_headers
+            )
+
+        saved = await save({"url": " http://192.0.2.7:8188/ "})
+        assert saved.json()["picture_server"] == {
+            "url": "http://192.0.2.7:8188",
+            "shares_gpu": False,
+        }
+        await client.patch(PREFERENCES, json={"variety_level": "high"}, headers=auth_headers)
+        kept = await client.get(PREFERENCES, headers=auth_headers)
+        assert kept.json()["picture_server"]["url"] == "http://192.0.2.7:8188"
+        assert (await save(None)).json()["picture_server"] is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(
+        "url", ["", "laptop:8188", "ftp://a", "http://", "http://a:b", "x" * 600]
+    )
+    async def test_an_address_that_cannot_be_one(self, client, auth_headers, url):
+        for response in (
+            await client.patch(
+                PREFERENCES, json={"picture_server": {"url": url}}, headers=auth_headers
+            ),
+            await client.post(
+                f"{PREFERENCES}/test-picture-server", json={"url": url}, headers=auth_headers
+            ),
+        ):
+            assert response.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_without_an_address_the_servers_own_setting_is_tested(
+        self, client, auth_headers, monkeypatch
+    ):
+        url = f"{PREFERENCES}/test-picture-server"
+        monkeypatch.setattr(get_settings(), "comfyui_url", None)
+        assert (await client.post(url, headers=auth_headers)).status_code == 400
+        monkeypatch.setattr(get_settings(), "comfyui_url", "http://comfyui.test")
+        check = AsyncMock(return_value={"status": "connected"})
+        with patch("app.api.preferences.check_server", check):
+            assert (await client.post(url, headers=auth_headers)).status_code == 200
+        check.assert_awaited_once_with("http://comfyui.test")
+
+    @pytest.mark.asyncio
+    async def test_the_defaults_show_no_password(self, client, auth_headers, enabled, monkeypatch):
+        monkeypatch.setattr(enabled, "ai_base_url", "http://me:secret@laptop.test:11434/v1")
+        monkeypatch.setattr(enabled, "ai_vision_model", "eyes")
+        monkeypatch.setattr(enabled, "ai_text_model", "words")
+        response = await client.get(f"{PREFERENCES}/server-defaults", headers=auth_headers)
+        assert response.json() == {
+            "ai": {"host": "laptop.test:11434", "vision_model": "eyes", "text_model": "words"},
+            "picture_server": "comfyui.test",
+        }
 
 
 class TestMakePicture:
@@ -205,12 +374,15 @@ class TestMakePicture:
             raise httpx.ConnectError("refused")
 
         with pytest.raises(ComfyUIError) as error:
-            await make_picture("o1", b"", b"", "", transport=httpx.MockTransport(refuse))
+            await make_picture(
+                picture_server(), "o1", b"", b"", "", transport=httpx.MockTransport(refuse)
+            )
         assert error.value.code == "COMFYUI_UNREACHABLE"
 
     @pytest.mark.asyncio
     async def test_a_shared_graphics_card_is_freed_before_and_after(self, enabled, monkeypatch):
         monkeypatch.setattr(enabled, "comfyui_shares_gpu", True)
+        monkeypatch.setattr(enabled, "ai_base_url", LAPTOP)
         server = FakeComfyUI(_finished(SAVED))
         # The shared Redis pool belongs to the event loop of the test that used it first.
         redis = Redis.from_url(enabled.redis_url)
@@ -407,8 +579,8 @@ def _returns(picture: bytes):
 class TestApi:
     @pytest.mark.asyncio
     async def test_everything_is_off_without_a_server(self, client, auth_headers, outfit):
-        features = (await client.get("/api/v1/health/features")).json()
-        assert features["try_on"] is False
+        photo = (await client.get(PHOTO, headers=auth_headers)).json()
+        assert photo == {"enabled": False, "image_url": None}
         for response in (
             await _add_photo(client, auth_headers),
             await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers),
@@ -417,8 +589,42 @@ class TestApi:
             assert response.json()["error_code"] == "TRY_ON_DISABLED"
 
     @pytest.mark.asyncio
-    async def test_the_feature_is_reported(self, client, enabled):
-        assert (await client.get("/api/v1/health/features")).json()["try_on"] is True
+    async def test_the_users_own_server_switches_it_on_for_them_alone(
+        self,
+        client,
+        auth_headers,
+        family_member,  # noqa: F811
+        outfit,
+        redis,
+        session_maker,
+        test_user,
+    ):
+        own = {"url": "http://mine.test:8188", "shares_gpu": True}
+        await client.patch(PREFERENCES, json={"picture_server": own}, headers=auth_headers)
+
+        assert (await client.get(PHOTO, headers=auth_headers)).json()["enabled"] is True
+        assert (await client.get(PHOTO, headers=family_member)).json()["enabled"] is False
+        await _add_photo(client, auth_headers)
+        await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers)
+        used = []
+
+        async def make(server, *args):
+            used.append(server)
+            return _image()
+
+        await _run_job(session_maker, test_user, outfit, redis, make)
+        assert (used[0].url, used[0].shares_gpu) == ("http://mine.test:8188", True)
+
+    @pytest.mark.asyncio
+    async def test_a_server_removed_while_the_picture_waits(
+        self, client, auth_headers, enabled, outfit, redis, session_maker, test_user, monkeypatch
+    ):
+        await _add_photo(client, auth_headers)
+        await client.post(f"{OUTFITS}/{outfit.id}", headers=auth_headers)
+        monkeypatch.setattr(enabled, "comfyui_url", None)
+        await _run_job(session_maker, test_user, outfit, redis, _returns(_image()))
+        picture = (await client.get(f"{OUTFITS}/{outfit.id}", headers=auth_headers)).json()
+        assert (picture["status"], picture["error_code"]) == ("failed", "TRY_ON_DISABLED")
 
     @pytest.mark.asyncio
     async def test_a_photo_needs_the_confirmation(self, client, auth_headers, enabled):
@@ -426,7 +632,7 @@ class TestApi:
         assert response.status_code == 400
         assert response.json()["error_code"] == "TRY_ON_NOT_CONFIRMED"
         photo = await client.get(PHOTO, headers=auth_headers)
-        assert photo.json() == {"image_url": None}
+        assert photo.json() == {"enabled": True, "image_url": None}
 
     @pytest.mark.asyncio
     async def test_a_new_photo_replaces_the_old_file(self, client, auth_headers, enabled):
@@ -574,7 +780,7 @@ class TestApi:
         make = AsyncMock(return_value=_image(kind="PNG"))
         with patch.object(worker, "make_picture", make):
             assert await getattr(worker, name)(ctx, *args) == {"status": "success"}
-        assert "New pose: walking" in make.await_args.args[3]
+        assert "New pose: walking" in make.await_args.args[4]
 
     @pytest.mark.asyncio
     async def test_a_job_that_cannot_be_queued(self, client, auth_headers, enabled, outfit, redis):
@@ -617,3 +823,14 @@ async def test_the_migration_can_be_undone(db_session: AsyncSession):
     assert (
         await db_session.scalar(text("SELECT to_regclass('try_on_pictures')")) == "try_on_pictures"
     )
+
+
+@pytest.mark.asyncio
+async def test_the_migration_of_the_own_server_can_be_undone(db_session: AsyncSession):
+    column = text(
+        "SELECT count(*) FROM information_schema.columns"
+        " WHERE table_name = 'user_preferences' AND column_name = 'picture_server'"
+    )
+    async with migration_downgrade(db_session, "c4e8a2b6d9f1"):
+        assert await db_session.scalar(column) == 0
+    assert await db_session.scalar(column) == 1

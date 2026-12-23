@@ -24,8 +24,8 @@ LOST_AFTER_SECONDS = 60
 
 def try_on_job_timeout() -> int:
     settings = get_settings()
-    wait = settings.ai_timeout if settings.comfyui_shares_gpu else 0
-    return settings.comfyui_timeout + wait + JOB_MARGIN_SECONDS
+    # Any user's own server may have to wait for one answer of an AI model on the same card.
+    return settings.comfyui_timeout + settings.ai_timeout + JOB_MARGIN_SECONDS
 
 
 async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str, pose: str = "photo") -> dict:
@@ -41,6 +41,7 @@ async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str, pose: str
         service = TryOnService(db, UUID(user_id))
         if not await service.is_wanted(outfit, job_id):
             return {"status": "cancelled"}
+        server = await service.server()
         photo = await service.photo_path()
         items = await service.outfit_items(outfit)
         prompt = try_on_prompt(items, pose)
@@ -48,13 +49,15 @@ async def make_try_on_picture(ctx: dict, user_id: str, outfit_id: str, pose: str
         # Making the picture takes minutes, and the connection should not be held that long.
         await db.commit()
         try:
+            if server is None:
+                raise ComfyUIError("Pictures are not set up", code="TRY_ON_DISABLED")
             if photo is None or not paths:
                 raise ComfyUIError("Nothing to make a picture of", code="IMAGE_FILE_MISSING")
             person = await asyncio.to_thread(images.get_image_path(photo).read_bytes)
             board = await asyncio.to_thread(
                 lambda: garment_board([path.read_bytes() for path in paths])
             )
-            picture = await make_picture(outfit_id, person, board, prompt)
+            picture = await make_picture(server, outfit_id, person, board, prompt)
             path = await asyncio.to_thread(
                 images.store_owner_only, UUID(user_id), picture, "image/png"
             )

@@ -86,6 +86,9 @@ class UserPreference(Base):
     # Each endpoint: {url, vision_model, text_model, name, enabled}
     ai_endpoints: Mapped[list] = mapped_column(JSONB, default=list)
 
+    # The user's own ComfyUI: {url, shares_gpu}, or NULL to use the one from the environment
+    picture_server: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
+
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()

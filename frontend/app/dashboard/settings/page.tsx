@@ -18,7 +18,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { usePreferences, useUpdatePreferences, useResetPreferences, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
+import { PictureServerCard } from '@/components/picture-server-card';
+import { usePreferences, useUpdatePreferences, useResetPreferences, useServerDefaults, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import {
@@ -188,6 +189,7 @@ export default function SettingsPage() {
   const updatePreferences = useUpdatePreferences();
   const resetPreferences = useResetPreferences();
   const testEndpoint = useTestAIEndpoint();
+  const { data: serverDefaults } = useServerDefaults();
   const updateUserProfile = useUpdateUserProfile({ toastsOwnErrors: true });
 
   const [formData, setFormData] = useState<Partial<Preferences>>({});
@@ -532,6 +534,17 @@ export default function SettingsPage() {
       </div>
     );
   }
+
+  const saveButton = hasChanges && (
+    <Button onClick={handleSave} disabled={updatePreferences.isPending}>
+      {updatePreferences.isPending ? (
+        <Loader2 className="h-4 w-4 animate-spin mr-2" />
+      ) : (
+        <Save className="h-4 w-4 mr-2" />
+      )}
+      {tc('save')}
+    </Button>
+  );
 
   return (
     <div className="space-y-6">
@@ -1262,20 +1275,27 @@ export default function SettingsPage() {
                   <Plus className="h-4 w-4 mr-2" />
                   {t('aiEndpoints.addEndpoint')}
                 </Button>
-                {hasChanges && (
-                  <Button onClick={handleSave} disabled={updatePreferences.isPending}>
-                    {updatePreferences.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                    ) : (
-                      <Save className="h-4 w-4 mr-2" />
-                    )}
-                    {tc('save')}
-                  </Button>
-                )}
+                {saveButton}
               </div>
+              {serverDefaults?.ai && (
+                <p className="text-xs text-muted-foreground break-words">
+                  {t('aiEndpoints.default', {
+                    host: serverDefaults.ai.host,
+                    vision: serverDefaults.ai.vision_model,
+                    text: serverDefaults.ai.text_model,
+                  })}
+                </p>
+              )}
             </CardContent>
           </Card>
         )}
+
+        <PictureServerCard
+          value={formData.picture_server ?? null}
+          onChange={(value) => updateField('picture_server', value)}
+        >
+          {saveButton}
+        </PictureServerCard>
       </div>
     </div>
   );

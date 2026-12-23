@@ -1,11 +1,11 @@
 """One graphics card for two servers: Ollama and ComfyUI take turns on it.
 
-Only when COMFYUI_SHARES_GPU is set. Requests come from the web app and from the workers, so the
-turn is a lock in Redis.
+Only when COMFYUI_SHARES_GPU or a user's own picture server says so. Requests come from the web
+app and from the workers, so the turn is a lock in Redis.
 """
 
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterable
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
@@ -18,6 +18,10 @@ from app.utils.redis_lock import get_redis
 logger = logging.getLogger(__name__)
 
 LOCK = "gpu-turn"
+SHARED_HOST = "gpu-shared-host:"
+# A picture says which computers it shares the card with. Later AI requests go by that, whichever
+# user they are for, and a setting that was changed since is forgotten after this time.
+SHARED_HOST_SECONDS = 24 * 60 * 60
 # How long somebody who asked for a suggestion waits for a picture that is being made.
 AI_WAIT_SECONDS = 60
 # Room around the server's own timeout, after which the turn of a crashed process ends.
@@ -53,19 +57,34 @@ async def gpu_turn(*, wait: float, hold: float) -> AsyncIterator[None]:
                 logger.warning("Could not release the graphics card: %s", e)
 
 
+async def remember_shared_hosts(urls: Iterable[str]) -> None:
+    try:
+        redis = await get_redis()
+        for host in {urlsplit(url).hostname for url in urls}:
+            await redis.set(f"{SHARED_HOST}{host}", "1", ex=SHARED_HOST_SECONDS)
+    except RedisError as e:
+        logger.warning("Could not note that the graphics card is shared: %s", e)
+
+
+async def _shares_gpu(url: str) -> bool:
+    settings = get_settings()
+    host = urlsplit(url).hostname
+    if settings.comfyui_shares_gpu and settings.comfyui_url:
+        servers = (settings.ai_base_url, settings.comfyui_url)
+        if host in {urlsplit(server).hostname for server in servers}:
+            return True
+    try:
+        return bool(await (await get_redis()).exists(f"{SHARED_HOST}{host}"))
+    except RedisError as e:
+        logger.warning("Could not look up whether the graphics card is shared: %s", e)
+        return False
+
+
 @asynccontextmanager
 async def ai_turn(url: str) -> AsyncIterator[None]:
     """A turn for one request to the AI server at `url`, if that server shares the card."""
-    settings = get_settings()
-    shares = (
-        settings.comfyui_shares_gpu
-        and settings.comfyui_url
-        and settings.comfyui_workflow
-        and urlsplit(url).hostname
-        in {urlsplit(settings.ai_base_url).hostname, urlsplit(settings.comfyui_url).hostname}
-    )
-    if not shares:
+    if not await _shares_gpu(url):
         yield
         return
-    async with gpu_turn(wait=AI_WAIT_SECONDS, hold=settings.ai_timeout + MARGIN_SECONDS):
+    async with gpu_turn(wait=AI_WAIT_SECONDS, hold=get_settings().ai_timeout + MARGIN_SECONDS):
         yield

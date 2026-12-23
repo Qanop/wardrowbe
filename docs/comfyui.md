@@ -1,6 +1,6 @@
 # Try-on pictures with ComfyUI
 
-wardrowbe can show an outfit on a photo of you. It sends your photo and one picture with all pieces of the outfit to your own [ComfyUI](https://github.com/comfyanonymous/ComfyUI) server and stores the result. The feature is off, and its card hidden, until you set it up here.
+wardrowbe can show an outfit on a photo of you. It sends your photo and one picture with all pieces of the outfit to your own [ComfyUI](https://github.com/comfyanonymous/ComfyUI) server and stores the result. The feature is off, and its card on the outfit page hidden, until you set it up here.
 
 ## 1. Make the workflow
 
@@ -8,7 +8,7 @@ Any image editing model that takes two reference pictures and a text works. Whic
 
 ### Ready-made: FLUX.2 klein 4B
 
-[comfyui-flux2-klein.json](comfyui-flux2-klein.json) needs only nodes that come with ComfyUI. Update ComfyUI, download these files into its `models` folder, and use the file as it is in step 2:
+wardrowbe comes with [flux2-klein.json](../backend/app/workflows/flux2-klein.json) and uses it unless you set up another one. It needs only nodes that come with ComfyUI. Update ComfyUI, download these files into its `models` folder and go to step 2:
 
 | File | Folder | Size |
 |------|--------|------|
@@ -39,14 +39,19 @@ The prompt wardrowbe writes was tested with this model. Other models may need ot
 
 ComfyUI has to accept connections from other machines, which it does when started with `--listen`. It has no login, so anyone who can reach the port can use it: keep it on a network you trust and never put it on the internet.
 
+There are two places for its address:
+
+- **In the app**, for your own account: Settings, Picture Server (ComfyUI). "Test Connection" also names the model files that are missing on that computer.
+- **In the environment**, as the default for everybody without a server of their own:
+
 ```env
 COMFYUI_URL=http://192.0.2.10:8188
-COMFYUI_WORKFLOW=/config/comfyui/try-on.json
+# COMFYUI_WORKFLOW=/config/comfyui/try-on.json
 # COMFYUI_TIMEOUT=300
 # COMFYUI_SHARES_GPU=true
 ```
 
-The backend and the worker both read the file. With Docker Compose, mount it in a `docker-compose.override.yml`:
+The address is enough for the ready-made workflow. `COMFYUI_WORKFLOW` replaces it with your own for all servers, and the backend and the worker both read that file. With Docker Compose, mount it in a `docker-compose.override.yml`:
 
 ```yaml
 services:
@@ -60,9 +65,11 @@ services:
 
 On Kubernetes, put the file in a ConfigMap and mount it into the backend and the worker. Restart both after changing the file.
 
-Set `COMFYUI_SHARES_GPU=true` when ComfyUI and Ollama use the same graphics card and do not both fit in its memory. wardrowbe then unloads the models of `AI_VISION_MODEL` and `AI_TEXT_MODEL` before each picture and ComfyUI's models after it. The two also take turns: a picture waits for the answer Ollama is working on, and suggestions, tagging and style checks wait up to a minute for a picture and then ask the user to try again in a few minutes. This covers what wardrowbe starts itself, not pictures you make in ComfyUI or chats with Ollama.
+Set `COMFYUI_SHARES_GPU=true`, or the switch in the settings, when ComfyUI and Ollama use the same graphics card and do not both fit in its memory. wardrowbe then unloads the models it uses in Ollama before each picture and ComfyUI's models after it. The two also take turns: a picture waits for the answer Ollama is working on, and suggestions, tagging and style checks wait up to a minute for a picture and then ask the user to try again in a few minutes. This covers what wardrowbe starts itself, not pictures you make in ComfyUI or chats with Ollama. For an address set in the app, the AI server on the same host counts as sharing the card, or else the first one in your list. Turning the switch off takes up to a day to end the waiting on the AI side.
 
 If the computer sleeps when idle, make sure it stays awake while ComfyUI works. A picture sends no requests to Ollama, so a script that only watches Ollama sees an idle computer.
+
+A proxy that wakes the computer can sit in between. Requests wait up to 150 seconds for their answer, so it has two minutes to wake it. It has to pass on normal HTTP requests and uploads of a few megabytes; wardrowbe does not use ComfyUI's WebSocket.
 
 ## Good to know
 
@@ -75,7 +82,7 @@ If the computer sleeps when idle, make sure it stays awake while ComfyUI works. 
 
 | What you see | Look at |
 |--------------|---------|
-| No "See it on you" card on an outfit | `COMFYUI_URL` or `COMFYUI_WORKFLOW` is not set, or the backend log says `The ComfyUI workflow cannot be used` and why |
+| No "See it on you" card on an outfit | No address is set, neither in Settings nor as `COMFYUI_URL`, or the backend log says `The ComfyUI workflow cannot be used` and why |
 | "The picture server can't be reached" | Is ComfyUI running, started with `--listen`, and is its port open in the firewall? |
 | "The picture took too long" | Raise `COMFYUI_TIMEOUT`, or use a smaller model |
-| "The picture could not be made" | The worker log has ComfyUI's own message, for example a missing model |
+| "The picture could not be made" | The worker log has ComfyUI's own message, for example a missing model. "Test Connection" in Settings names missing models too |

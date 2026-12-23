@@ -11,6 +11,7 @@
     "active": "活跃",
     "addEndpoint": "添加端点",
     "connected": "已连接",
+    "default": "服务器默认设置（最后使用）：{host}（照片：{vision}，文本：{text}）",
     "description": "配置用于图像分析的 AI 端点。端点按从上到下的顺序依次尝试。",
     "disabled": "已禁用",
     "error": "错误",
@@ -104,6 +105,18 @@
     "timezone": "时区",
     "title": "位置",
     "useMyLocation": "使用我的位置"
+  },
+  "pictureServer": {
+    "address": "地址",
+    "addressInvalid": "以 http:// 或 https:// 开头，例如 http://192.0.2.10:8188",
+    "connected": "已连接到 ComfyUI {version}",
+    "description": "生成你穿上搭配的图片。ComfyUI 在配有显卡的电脑上运行。",
+    "missing": "该电脑上缺少：{names}",
+    "notSetUp": "未设置图片服务器，因此不显示试穿图片。",
+    "sharesGpu": "Ollama 使用同一块显卡",
+    "sharesGpuHint": "两者会轮流工作，因为显卡通常容纳不下两者。",
+    "title": "图片服务器（ComfyUI）",
+    "useDefault": "留空则使用服务器的设置：{host}"
   },
   "recommendations": {
     "avoidRepeatDays": "避免重复单品的间隔天数",

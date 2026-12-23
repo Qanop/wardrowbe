@@ -11,6 +11,7 @@
     "active": "Active",
     "addEndpoint": "Add Endpoint",
     "connected": "Connected",
+    "default": "Server default, used last: {host} (photos: {vision}, text: {text})",
     "description": "Configure AI endpoints for image analysis. Endpoints are tried in order from top to bottom.",
     "disabled": "Disabled",
     "error": "Error",
@@ -104,6 +105,18 @@
     "timezone": "Timezone",
     "title": "Location",
     "useMyLocation": "Use My Location"
+  },
+  "pictureServer": {
+    "address": "Address",
+    "addressInvalid": "Start with http:// or https://, for example http://192.0.2.10:8188",
+    "connected": "Connected to ComfyUI {version}",
+    "description": "Makes the \"See it on you\" pictures of your outfits. ComfyUI runs on a computer with a graphics card.",
+    "missing": "Missing on that computer: {names}",
+    "notSetUp": "No picture server is set up, so \"See it on you\" stays hidden.",
+    "sharesGpu": "Ollama uses the same graphics card",
+    "sharesGpuHint": "They then take turns, because the card rarely has room for both.",
+    "title": "Picture Server (ComfyUI)",
+    "useDefault": "Leave empty to use the server's own setting: {host}"
   },
   "recommendations": {
     "avoidRepeatDays": "Avoid Repeat Items Within (days)",

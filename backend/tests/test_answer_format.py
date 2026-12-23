@@ -6,7 +6,7 @@ import httpx
 import pytest
 
 from app.services.ai_service import AIService
-from app.services.comfyui import check_workflow
+from app.services.comfyui import BUILT_IN_WORKFLOW, check_workflow
 from app.services.outfit_mirror import MIRROR_EXAMPLE
 from app.services.pairing_service import PairingService
 from app.utils import answer_format
@@ -183,10 +183,7 @@ def test_pairings_are_read_with_and_without_the_format(reply):
 
 
 def test_the_ready_made_workflow_can_be_used():
-    path = Path(__file__).resolve().parents[2] / "docs/comfyui-flux2-klein.json"
-    if not path.exists():
-        pytest.skip("docs are not available in this environment")
-    workflow = check_workflow(json.loads(path.read_text()))
+    workflow = check_workflow(json.loads(BUILT_IN_WORKFLOW.read_text()))
     links = [v for n in workflow.values() for v in n["inputs"].values() if isinstance(v, list)]
     assert all(node in workflow for node, _ in links)
 

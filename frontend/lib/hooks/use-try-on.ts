@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/hooks/query-keys';
-import { useFeatures } from '@/lib/hooks/use-features';
 import { applySessionToken, useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { postPhoto } from '@/lib/hooks/use-style';
 
@@ -21,9 +20,10 @@ export type TryOnPose = (typeof TRY_ON_POSES)[number];
 
 const POLL_MS = 4000;
 
-/** Unlike the AI pages this is off by default, so an unknown answer counts as off. */
-export function useTryOnEnabled(): boolean {
-  return useFeatures().data?.try_on === true;
+interface TryOnPhoto {
+  /** Whether a ComfyUI is connected, by the user or by whoever runs the server. */
+  enabled: boolean;
+  image_url: string | null;
 }
 
 export function useTryOnPhoto() {
@@ -32,7 +32,7 @@ export function useTryOnPhoto() {
 
   return useQuery({
     queryKey: queryKeys.tryOn.photo,
-    queryFn: () => api.get<{ image_url: string | null }>('/try-on/photo'),
+    queryFn: () => api.get<TryOnPhoto>('/try-on/photo'),
     enabled: status !== 'loading',
   });
 }
@@ -67,7 +67,7 @@ function useTryOnMutation<V, T>(mutationFn: (variables: V) => Promise<T>) {
 export function useSetTryOnPhoto() {
   const { data: session } = useSession();
   return useTryOnMutation((image: File) =>
-    postPhoto<{ image_url: string }>('/try-on/photo', image, session, { own_adult_photo: 'true' })
+    postPhoto<TryOnPhoto>('/try-on/photo', image, session, { own_adult_photo: 'true' })
   );
 }
 

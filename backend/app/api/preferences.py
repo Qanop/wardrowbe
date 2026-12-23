@@ -1,15 +1,22 @@
 import asyncio
 from typing import Annotated
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, status
 
+from app.config import get_settings
 from app.database import DbSession
 from app.models.user import User
 from app.schemas.outfit import stored_occasion_or_default
-from app.schemas.preference import PreferenceResponse, PreferenceUpdate, StyleProfile
+from app.schemas.preference import (
+    PictureServer,
+    PreferenceResponse,
+    PreferenceUpdate,
+    StyleProfile,
+)
+from app.services.comfyui import check_server
 from app.services.preference_service import PreferenceService
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException
@@ -21,6 +28,7 @@ from app.utils.preference_defaults import (
     DEFAULT_TEMPERATURE_UNIT,
     DEFAULT_VARIETY_LEVEL,
 )
+from app.utils.rate_limit import rate_limit_by_user
 from app.utils.scales import (
     DEFAULT_AVOID_REPEAT_DAYS,
     DEFAULT_COLD_THRESHOLD,
@@ -67,6 +75,7 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         if preferences.variety_level is not None
         else DEFAULT_VARIETY_LEVEL,
         ai_endpoints=preferences.ai_endpoints if preferences.ai_endpoints is not None else [],
+        picture_server=preferences.picture_server,
         excluded_item_ids=preferences.excluded_item_ids
         if preferences.excluded_item_ids is not None
         else [],
@@ -213,3 +222,37 @@ async def test_ai_endpoint(
             "error": str(e),
             "error_code": "AI_ENDPOINT_FAILED",
         }
+
+
+def _host(url: str | None) -> str | None:
+    """The host and port alone, because an address may hold a password."""
+    return urlsplit(url).netloc.rpartition("@")[2] or None if url else None
+
+
+@router.get("/server-defaults", response_model=dict)
+async def get_server_defaults(current_user: Annotated[User, Depends(get_current_user)]) -> dict:
+    """What is used where the user has set up no server of their own."""
+    settings = get_settings()
+    ai_host = _host(settings.ai_base_url)
+    return {
+        "ai": {
+            "host": ai_host,
+            "vision_model": settings.ai_vision_model,
+            "text_model": settings.ai_text_model,
+        }
+        if ai_host
+        else None,
+        "picture_server": _host(settings.comfyui_url),
+    }
+
+
+@router.post("/test-picture-server", response_model=dict)
+async def test_picture_server(
+    current_user: Annotated[User, Depends(get_current_user)], data: PictureServer | None = None
+) -> dict:
+    """Test the address in the body, or without one the server's own setting."""
+    url = data.url if data else get_settings().comfyui_url
+    if not url:
+        raise CodedHTTPException(status.HTTP_400_BAD_REQUEST, "URL_REQUIRED", "URL is required")
+    await rate_limit_by_user(current_user.id, "test-picture-server", 20, 60)
+    return await check_server(url)

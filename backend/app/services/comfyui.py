@@ -9,14 +9,17 @@ import copy
 import json
 import logging
 import random
+from collections.abc import Collection
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 
 from app.config import get_settings
 from app.utils.errors import Coded
-from app.utils.gpu_turn import MARGIN_SECONDS, GPUBusyError, gpu_turn
+from app.utils.gpu_turn import MARGIN_SECONDS, GPUBusyError, gpu_turn, remember_shared_hosts
 
 logger = logging.getLogger(__name__)
 
@@ -29,10 +32,13 @@ SEED_INPUTS = ("seed", "noise_seed")
 MAX_SEED = 2**32 - 1
 
 POLL_SECONDS = 2.0
-REQUEST_TIMEOUT = httpx.Timeout(60, connect=10)
 # A proxy may have to wake the computer first.
-UNLOAD_TIMEOUT = httpx.Timeout(150, connect=10)
+REQUEST_TIMEOUT = httpx.Timeout(150, connect=10)
 UNLOAD_CHECKS = 20
+# Shorter than the time a reverse proxy in front of wardrowbe waits for an answer.
+TEST_TIMEOUT = httpx.Timeout(20, connect=5)
+
+BUILT_IN_WORKFLOW = Path(__file__).resolve().parents[1] / "workflows/flux2-klein.json"
 
 Workflow = dict[str, dict]
 
@@ -73,8 +79,8 @@ def check_workflow(workflow: object) -> Workflow:
     return workflow
 
 
-@lru_cache(maxsize=1)
-def _load_workflow(path: str) -> Workflow | None:
+@lru_cache(maxsize=4)
+def _load_workflow(path: str | Path) -> Workflow | None:
     try:
         return check_workflow(json.loads(Path(path).read_text(encoding="utf-8")))
     except (OSError, ValueError) as e:
@@ -82,12 +88,60 @@ def _load_workflow(path: str) -> Workflow | None:
         return None
 
 
-def configured_workflow() -> Workflow | None:
-    """The workflow to run, or None when pictures are switched off or set up wrongly."""
+@dataclass(frozen=True)
+class Ollama:
+    url: str
+    models: frozenset[str]
+
+
+@dataclass(frozen=True)
+class PictureServer:
+    """One ComfyUI and, when they share a graphics card, the Ollama servers next to it."""
+
+    url: str
+    workflow: Workflow
+    shares_gpu: bool = False
+    ollamas: tuple[Ollama, ...] = ()
+
+
+def _workflow() -> Workflow | None:
+    return _load_workflow(get_settings().comfyui_workflow or BUILT_IN_WORKFLOW)
+
+
+def _models(*names: str | None) -> frozenset[str]:
+    """Each name may be a list with commas, which rotates between models."""
+    return frozenset(m.strip() for name in names if name for m in name.split(",") if m.strip())
+
+
+def picture_server(
+    own: dict | None = None, ai_endpoints: list[dict] | None = None
+) -> PictureServer | None:
+    """The user's `own` server, else the operator's; None when there is none that can be used."""
     settings = get_settings()
-    if not settings.comfyui_url or not settings.comfyui_workflow:
+    url = own["url"] if own else settings.comfyui_url
+    workflow = _workflow() if url else None
+    if workflow is None:
         return None
-    return _load_workflow(settings.comfyui_workflow)
+    if not (own.get("shares_gpu") if own else settings.comfyui_shares_gpu):
+        return PictureServer(url, workflow)
+
+    mine = [
+        Ollama(e["url"], _models(e.get("vision_model"), e.get("text_model")))
+        for e in ai_endpoints or []
+        if e.get("enabled", True) and e.get("url")
+    ]
+    default = [
+        Ollama(settings.ai_base_url, _models(settings.ai_vision_model, settings.ai_text_model))
+    ]
+    if not settings.ai_base_url:
+        default = []
+    host = urlsplit(url).hostname
+    here = [ollama for ollama in mine + default if urlsplit(ollama.url).hostname == host]
+    # The two can be known by different names. Then it is the AI server used first: the
+    # operator's setting speaks of the operator's AI server, a user's of their own.
+    return PictureServer(
+        url, workflow, True, tuple(here or (mine + default if own else default)[:1])
+    )
 
 
 def fill_workflow(workflow: Workflow, person: str, garments: str, prompt: str) -> Workflow:
@@ -205,23 +259,14 @@ class ComfyUI:
             logger.warning("ComfyUI kept its models loaded: %s", e)
 
 
-async def _unload_ollama(transport: httpx.AsyncBaseTransport | None = None) -> None:
+async def _unload_ollama(ollama: Ollama, transport: httpx.AsyncBaseTransport | None = None) -> None:
     """Free the graphics memory Ollama holds. Harmless when the AI server is not an Ollama."""
-    settings = get_settings()
-    if not settings.ai_base_url:
-        return
-    base_url = settings.ai_base_url.rstrip("/").removesuffix("/v1")
-    models = {
-        model.strip()
-        for names in (settings.ai_vision_model, settings.ai_text_model)
-        for model in names.split(",")
-        if model.strip()
-    }
+    base_url = ollama.url.rstrip("/").removesuffix("/v1")
     try:
         async with httpx.AsyncClient(
-            base_url=base_url, timeout=UNLOAD_TIMEOUT, transport=transport
+            base_url=base_url, timeout=REQUEST_TIMEOUT, transport=transport
         ) as client:
-            for model in sorted(models):
+            for model in sorted(ollama.models):
                 await client.post("/api/generate", json={"model": model, "keep_alive": 0})
             # Ollama answers before the memory is free.
             for _ in range(UNLOAD_CHECKS):
@@ -230,11 +275,12 @@ async def _unload_ollama(transport: httpx.AsyncBaseTransport | None = None) -> N
                     return
                 await asyncio.sleep(POLL_SECONDS / 4)
             logger.warning("Ollama still has a model loaded")
-    except (httpx.HTTPError, ValueError, AttributeError) as e:
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, AttributeError) as e:
         logger.warning("Could not ask the AI server to free its memory: %s", e)
 
 
 async def make_picture(
+    server: PictureServer,
     name: str,
     person: bytes,
     garments: bytes,
@@ -243,38 +289,35 @@ async def make_picture(
 ) -> bytes:
     """A picture of the person in the garments. Raises ComfyUIError when there is none."""
     settings = get_settings()
-    workflow = configured_workflow()
-    if workflow is None:
-        raise ComfyUIError("Pictures are not set up", code="TRY_ON_DISABLED")
-    if not settings.comfyui_shares_gpu:
-        return await _run(workflow, name, person, garments, prompt, transport)
+    if not server.shares_gpu:
+        return await _run(server, name, person, garments, prompt, transport)
+    await remember_shared_hosts([server.url, *(ollama.url for ollama in server.ollamas)])
     try:
         # A turn may have to wait for one answer of the AI model.
         async with gpu_turn(
             wait=settings.ai_timeout, hold=settings.comfyui_timeout + MARGIN_SECONDS
         ):
-            await _unload_ollama()
-            return await _run(workflow, name, person, garments, prompt, transport)
+            await asyncio.gather(*(_unload_ollama(ollama) for ollama in server.ollamas))
+            return await _run(server, name, person, garments, prompt, transport)
     except GPUBusyError as e:
         raise ComfyUIError("The AI model kept the card busy", code="COMFYUI_TIMED_OUT") from e
 
 
 async def _run(
-    workflow: Workflow,
+    server: PictureServer,
     name: str,
     person: bytes,
     garments: bytes,
     prompt: str,
     transport: httpx.AsyncBaseTransport | None,
 ) -> bytes:
-    settings = get_settings()
     async with httpx.AsyncClient(
-        base_url=settings.comfyui_url, timeout=REQUEST_TIMEOUT, transport=transport
+        base_url=server.url, timeout=REQUEST_TIMEOUT, transport=transport
     ) as client:
         comfyui = ComfyUI(client)
         try:
-            async with asyncio.timeout(settings.comfyui_timeout):
-                return await comfyui.dress(workflow, name, person, garments, prompt)
+            async with asyncio.timeout(get_settings().comfyui_timeout):
+                return await comfyui.dress(server.workflow, name, person, garments, prompt)
         except TimeoutError as e:
             raise ComfyUIError("The picture took too long", code="COMFYUI_TIMED_OUT") from e
         except httpx.HTTPStatusError as e:
@@ -287,5 +330,67 @@ async def _run(
             logger.error("ComfyUI sent an answer that cannot be read: %r", e)
             raise ComfyUIError("ComfyUI sent an answer that cannot be read") from e
         finally:
-            if settings.comfyui_shares_gpu:
+            if server.shares_gpu:
                 await comfyui.free_memory()
+
+
+def _choices(definition: object) -> list | None:
+    """What ComfyUI offers for one input, in its older or its newer notation."""
+    if not isinstance(definition, list) or not definition:
+        return None
+    if isinstance(definition[0], list):
+        return definition[0]
+    details = definition[1] if len(definition) > 1 else None
+    options = details.get("options") if isinstance(details, dict) else None
+    return options if isinstance(options, list) else None
+
+
+async def _missing(client: httpx.AsyncClient, workflow: Workflow) -> list[str]:
+    """The nodes and model files the workflow needs and this ComfyUI does not have."""
+    filled = [node for title in (PERSON, GARMENTS) for node in _nodes_titled(workflow, title)]
+    nodes = [node for node in workflow.values() if node not in filled]
+    kinds: Collection[str] = sorted({node["class_type"] for node in nodes})
+    answers = await asyncio.gather(*(client.get(f"/object_info/{kind}") for kind in kinds))
+    known = {
+        kind: answer.json().get(kind) if answer.is_success else None
+        for kind, answer in zip(kinds, answers, strict=True)
+    }
+    missing = {kind for kind in kinds if not known[kind]}
+    for node in nodes:
+        inputs = (known[node["class_type"]] or {}).get("input") or {}
+        offered = {**(inputs.get("required") or {}), **(inputs.get("optional") or {})}
+        for name, value in node["inputs"].items():
+            choices = _choices(offered.get(name))
+            if isinstance(value, str) and choices is not None and value not in choices:
+                missing.add(value)
+    return sorted(missing)
+
+
+async def check_server(url: str, transport: httpx.AsyncBaseTransport | None = None) -> dict:
+    """Whether a ComfyUI answers at this address and has what the workflow needs."""
+    code = "COMFYUI_UNREACHABLE"
+    try:
+        async with httpx.AsyncClient(
+            base_url=url, timeout=TEST_TIMEOUT, transport=transport
+        ) as client:
+            response = await client.get("/system_stats")
+            if response.status_code not in (502, 503, 504):
+                code = "COMFYUI_NOT_FOUND"
+                response.raise_for_status()
+                stats = response.json()
+                version = stats["system"].get("comfyui_version")
+                devices = [str(d.get("name")) for d in stats.get("devices") or []]
+                workflow = _workflow()
+                return {
+                    "status": "connected",
+                    "version": version,
+                    "devices": devices,
+                    "missing": await _missing(client, workflow) if workflow else [],
+                }
+    except httpx.ReadTimeout:
+        code = "COMFYUI_WAKING"
+    except httpx.TransportError:
+        code = "COMFYUI_UNREACHABLE"
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    return {"status": "error", "error_code": code}

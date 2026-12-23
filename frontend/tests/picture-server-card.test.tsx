@@ -1,0 +1,106 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { useState } from 'react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, it, vi } from 'vitest'
+import { PictureServerCard } from '@/components/picture-server-card'
+import type { PictureServer } from '@/lib/types'
+
+vi.unmock('next-intl')
+
+const messages = Object.fromEntries(
+  ['settings', 'errors'].map((ns) => [
+    ns,
+    JSON.parse(readFileSync(resolve(__dirname, '..', 'messages', 'en', `${ns}.json`), 'utf8')),
+  ]),
+)
+const OWN = { url: 'http://192.0.2.7:8188', shares_gpu: true }
+
+function show({
+  own = null as PictureServer | null,
+  fallback = null as string | null,
+  answer = { status: 'connected', version: '0.49.3', devices: ['GPU'], missing: [] } as object,
+} = {}) {
+  const tested: unknown[] = []
+  const saved: (PictureServer | null)[] = []
+  global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    if (String(url).endsWith('/server-defaults')) {
+      return Response.json({ ai: null, picture_server: fallback })
+    }
+    tested.push(init?.body ? JSON.parse(String(init.body)) : null)
+    return Response.json(answer)
+  }) as unknown as typeof fetch
+  function Page() {
+    const [value, setValue] = useState(own)
+    return (
+      <PictureServerCard
+        value={value}
+        onChange={(next) => {
+          saved.push(next)
+          setValue(next)
+        }}
+      />
+    )
+  }
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Page />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+  return { tested, saved }
+}
+
+const address = () => screen.getByLabelText('Address')
+const testButton = () => screen.getByRole('button', { name: 'Test Connection' })
+const type = (value: string) => fireEvent.change(address(), { target: { value } })
+
+describe('the picture server card', () => {
+  it('says that try-on is hidden while there is no server', async () => {
+    show()
+    expect(await screen.findByText(/stays hidden/)).toBeInTheDocument()
+    expect(testButton()).toBeDisabled()
+    expect(screen.queryByRole('switch')).toBeNull()
+  })
+
+  it('names and tests the default of the server', async () => {
+    const { tested } = show({ fallback: 'laptop:8188' })
+    expect(await screen.findByText(/own setting: laptop:8188/)).toBeInTheDocument()
+    fireEvent.click(testButton())
+    expect(await screen.findByText('Connected to ComfyUI 0.49.3')).toBeInTheDocument()
+    expect(tested).toEqual([null])
+  })
+
+  it('takes an address and gives it up when the field is emptied', () => {
+    const { saved } = show()
+    type('laptop:8188')
+    expect(screen.getByText(/Start with http/)).toBeInTheDocument()
+    expect(testButton()).toBeDisabled()
+    type(OWN.url)
+    expect(testButton()).toBeEnabled()
+    fireEvent.click(screen.getByRole('switch'))
+    type('')
+    expect(saved.slice(1)).toEqual([{ ...OWN, shares_gpu: false }, OWN, null])
+  })
+
+  it('names the model files that are missing', async () => {
+    const { tested } = show({
+      own: OWN,
+      answer: { status: 'connected', version: '1', devices: [], missing: ['a.safetensors', 'b'] },
+    })
+    fireEvent.click(testButton())
+    expect(await screen.findByText(/Missing.*: a\.safetensors, b/)).toBeInTheDocument()
+    expect(tested).toEqual([OWN])
+  })
+
+  it('explains a computer that is still waking up, until the address changes', async () => {
+    show({ own: OWN, answer: { status: 'error', error_code: 'COMFYUI_WAKING' } })
+    fireEvent.click(testButton())
+    expect(await screen.findByText(/test again in a minute/)).toBeInTheDocument()
+    type('http://192.0.2.8:8188')
+    await waitFor(() => expect(screen.queryByText(/test again in a minute/)).toBeNull())
+  })
+})

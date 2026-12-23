@@ -158,6 +158,8 @@
   "TRY_ON_DISABLED": "Anprobebilder sind auf diesem Server nicht eingerichtet.",
   "TRY_ON_NOT_CONFIRMED": "Bestätige, dass das Foto dich zeigt und du mindestens 18 Jahre alt bist.",
   "TRY_ON_NEEDS_PHOTO": "Füge zuerst ein Foto von dir hinzu.",
+  "COMFYUI_WAKING": "Der Computer ist da, hat aber noch nicht geantwortet. Falls er im Ruhezustand war, wacht er vielleicht gerade auf: Teste in einer Minute erneut.",
+  "COMFYUI_NOT_FOUND": "Unter dieser Adresse antwortet etwas, aber es ist nicht ComfyUI.",
   "COMFYUI_FAILED": "Das Bild konnte nicht erstellt werden. Bitte versuche es erneut.",
   "COMFYUI_TIMED_OUT": "Das Bild hat zu lange gedauert. Bitte versuche es später erneut.",
   "COMFYUI_UNREACHABLE": "Der Bildserver ist nicht erreichbar. Vielleicht ist er ausgeschaltet.",

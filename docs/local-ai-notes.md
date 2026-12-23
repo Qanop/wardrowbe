@@ -40,7 +40,7 @@ flowchart LR
 ### ComfyUI
 
 1. Install the Desktop app and download the files listed in [comfyui.md](comfyui.md) (about 8.3 GB).
-2. Run the workflow [comfyui-flux2-klein.json](comfyui-flux2-klein.json) once on the computer itself. It needs only built-in nodes and no start flags.
+2. Run the workflow [flux2-klein.json](../backend/app/workflows/flux2-klein.json) once on the computer itself. It needs only built-in nodes and no start flags.
 3. Then set the listen address to `0.0.0.0` in Settings -> Server Configuration and restart. Install extra nodes before that, because the app may block it afterwards (unverified).
 
 ### Network and sleep

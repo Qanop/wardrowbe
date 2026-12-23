@@ -349,8 +349,8 @@ Upgrading from a release before sign-in identities (the `user_identities` table)
 | `BG_REMOVAL_MODEL` | rembg model name (default: `u2net`) | No |
 | `BG_REMOVAL_URL` | URL for HTTP bg removal provider | If http |
 | `BG_REMOVAL_API_KEY` | API key for HTTP bg removal provider | No |
-| `COMFYUI_URL` | Address of a ComfyUI server for [try-on pictures](docs/comfyui.md) | No |
-| `COMFYUI_WORKFLOW` | Path of the workflow file, exported with "Export (API)" | With `COMFYUI_URL` |
+| `COMFYUI_URL` | Address of a ComfyUI server for [try-on pictures](docs/comfyui.md); users can also set their own in Settings | No |
+| `COMFYUI_WORKFLOW` | Path of your own workflow file, exported with "Export (API)", instead of the built-in one | No |
 | `COMFYUI_TIMEOUT` | Seconds one picture may take (default: 300) | No |
 | `COMFYUI_SHARES_GPU` | Set to `true` when ComfyUI and Ollama share a graphics card that cannot hold both (default: false) | No |
 | `NEXT_PUBLIC_ENABLE_IP_LOCATION_FALLBACK` | Enable IP-based approximate location when browser geolocation is denied/unavailable. Off by default (sends the user's IP to a third party). Set to `true` to enable | No |

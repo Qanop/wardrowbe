@@ -11,6 +11,7 @@
     "active": "Aktiv",
     "addEndpoint": "Endpunkt hinzufügen",
     "connected": "Verbunden",
+    "default": "Standard des Servers, zuletzt verwendet: {host} (Fotos: {vision}, Text: {text})",
     "description": "Konfiguriere KI-Endpunkte für die Bildanalyse. Die Endpunkte werden der Reihe nach von oben nach unten ausprobiert.",
     "disabled": "Deaktiviert",
     "error": "Fehler",
@@ -104,6 +105,18 @@
     "timezone": "Zeitzone",
     "title": "Standort",
     "useMyLocation": "Meinen Standort verwenden"
+  },
+  "pictureServer": {
+    "address": "Adresse",
+    "addressInvalid": "Beginne mit http:// oder https://, zum Beispiel http://192.0.2.10:8188",
+    "connected": "Verbunden mit ComfyUI {version}",
+    "description": "Erstellt die Bilder, die dich in deinen Outfits zeigen. ComfyUI läuft auf einem Computer mit Grafikkarte.",
+    "missing": "Fehlt auf diesem Computer: {names}",
+    "notSetUp": "Es ist kein Bildserver eingerichtet, daher bleiben die Anprobebilder ausgeblendet.",
+    "sharesGpu": "Ollama nutzt dieselbe Grafikkarte",
+    "sharesGpuHint": "Die beiden wechseln sich dann ab, weil die Karte selten Platz für beide hat.",
+    "title": "Bildserver (ComfyUI)",
+    "useDefault": "Leer lassen, um die Einstellung des Servers zu verwenden: {host}"
   },
   "recommendations": {
     "avoidRepeatDays": "Wiederholungen vermeiden für (Tage)",

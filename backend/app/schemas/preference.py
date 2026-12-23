@@ -1,4 +1,5 @@
 from typing import Annotated
+from urllib.parse import urlsplit
 from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, Field
@@ -46,6 +47,24 @@ class AIEndpoint(BaseModel):
     vision_model: str = Field(default="moondream", description="Model for image analysis")
     text_model: str = Field(default="phi3:mini", description="Model for text generation")
     enabled: bool = Field(default=True, description="Whether this endpoint is active")
+
+
+def _web_address(url: str) -> str:
+    url = url.strip().rstrip("/")
+    parts = urlsplit(url)
+    # Reading a port that is not a number raises a ValueError too.
+    if parts.scheme not in ("http", "https") or not parts.hostname or parts.port == 0:
+        raise ValueError("must be an http:// or https:// address")
+    return url
+
+
+class PictureServer(BaseModel):
+    url: Annotated[str, Field(max_length=500), AfterValidator(_web_address)] = Field(
+        description="Address of a ComfyUI server (e.g., http://192.0.2.10:8188)"
+    )
+    shares_gpu: bool = Field(
+        default=False, description="Whether Ollama runs on the same graphics card"
+    )
 
 
 class StyleProfile(BaseModel):
@@ -149,6 +168,9 @@ class PreferenceBase(BaseModel):
         default_factory=list,
         description="AI endpoints in priority order (first available is used)",
     )
+    picture_server: PictureServer | None = Field(
+        default=None, description="ComfyUI for try-on pictures; null uses the server's own setting"
+    )
 
 
 class PreferenceCreate(PreferenceBase):
@@ -174,6 +196,7 @@ class PreferenceUpdate(BaseModel):
     prefer_underused_items: bool | None = None
     variety_level: str | None = Field(default=None, pattern="^(low|moderate|high)$")
     ai_endpoints: list[AIEndpoint] | None = None
+    picture_server: PictureServer | None = None
 
 
 class PreferenceResponse(PreferenceBase):

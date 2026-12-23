@@ -29,13 +29,11 @@ function show({ enabled = true, photo = true, picture = NONE as object } = {}) {
     if (init?.body instanceof FormData) forms.push(init.body)
     else if (init?.body) bodies.push(JSON.parse(String(init.body)))
     switch (call) {
-      case 'GET /health/features':
-        return Response.json({ try_on: enabled })
       case 'POST /try-on/photo':
         state.photo = true
-        return Response.json({ image_url: '/me.jpg' })
+        return Response.json({ enabled, image_url: '/me.jpg' })
       case 'GET /try-on/photo':
-        return Response.json({ image_url: state.photo ? '/me.jpg' : null })
+        return Response.json({ enabled, image_url: state.photo ? '/me.jpg' : null })
       case 'POST /try-on/outfits/o1':
         state.picture = { ...state.picture, status: 'working', error_code: null }
         return Response.json(state.picture, { status: 202 })
@@ -70,7 +68,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('the try-on card', () => {
   it('stays hidden while no server is connected', async () => {
     const { calls, view } = show({ enabled: false })
-    await waitFor(() => expect(calls).toContain('GET /health/features'))
+    await waitFor(() => expect(calls).toContain('GET /try-on/photo'))
     expect(view.container).toBeEmptyDOMElement()
     expect(calls).toHaveLength(1)
   })

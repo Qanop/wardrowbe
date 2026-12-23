@@ -30,6 +30,7 @@ export const queryKeys = {
   weather: ['weather'] as const,
   forecast: (days: number) => ['forecast', days] as const,
   preferences: ['preferences'] as const,
+  serverDefaults: ['server-defaults'] as const,
   family: ['family'] as const,
 
   items: {

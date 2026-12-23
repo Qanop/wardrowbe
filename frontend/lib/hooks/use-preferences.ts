@@ -4,8 +4,9 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
-import { Preferences } from '@/lib/types';
+import { PictureServer, Preferences } from '@/lib/types';
 import { queryKeys } from '@/lib/hooks/query-keys';
+import { SLOW_STALE_TIME } from '@/lib/hooks/query-timing';
 
 export function usePreferences() {
   const { status } = useSession();
@@ -29,6 +30,8 @@ export function useUpdatePreferences() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.preferences });
+      // The picture server decides whether try-on is there at all.
+      queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.all });
     },
   });
 }
@@ -44,6 +47,8 @@ export function useResetPreferences() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.preferences });
+      // The picture server decides whether try-on is there at all.
+      queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.all });
     },
   });
 }
@@ -86,5 +91,49 @@ export function useTestAIEndpoint() {
       applySessionToken(session);
       return api.post<AITestResult>('/users/me/preferences/test-ai-endpoint', { url });
     },
+  });
+}
+
+export interface ServerDefaults {
+  ai: { host: string; vision_model: string; text_model: string } | null;
+  picture_server: string | null;
+}
+
+/** What the server uses for users who have set up nothing of their own. */
+export function useServerDefaults() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.serverDefaults,
+    queryFn: () => api.get<ServerDefaults>('/users/me/preferences/server-defaults'),
+    enabled: status !== 'loading',
+    staleTime: SLOW_STALE_TIME,
+  });
+}
+
+export interface PictureServerTest {
+  status: 'connected' | 'error';
+  version?: string | null;
+  devices?: string[];
+  /** Nodes and model files the workflow needs and that computer does not have. */
+  missing?: string[];
+  error_code?: string;
+}
+
+/** Without a server of the user's own, the server's default is tested. */
+export function useTestPictureServer() {
+  const { data: session } = useSession();
+
+  return useMutation({
+    mutationFn: (server: PictureServer | null) => {
+      applySessionToken(session);
+      return api.post<PictureServerTest>(
+        '/users/me/preferences/test-picture-server',
+        server ?? undefined
+      );
+    },
+    // The card shows the reason next to the button.
+    meta: { toastsOwnErrors: true },
   });
 }

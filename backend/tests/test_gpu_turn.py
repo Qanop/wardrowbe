@@ -13,7 +13,7 @@ from app.config import get_settings
 from app.services import comfyui
 from app.services.ai_service import AIService
 from app.utils import gpu_turn as turns
-from app.utils.gpu_turn import GPUBusyError, ai_turn, gpu_turn
+from app.utils.gpu_turn import GPUBusyError, ai_turn, gpu_turn, remember_shared_hosts
 
 LAPTOP = "http://laptop.test:11434/v1"
 
@@ -26,7 +26,6 @@ def shared(monkeypatch):
         "ai_vision_model": "eyes",
         "ai_text_model": "words",
         "comfyui_url": "http://laptop.test:8188",
-        "comfyui_workflow": "/workflow.json",
         "comfyui_shares_gpu": True,
     }.items():
         monkeypatch.setattr(settings, name, value)
@@ -38,10 +37,10 @@ def shared(monkeypatch):
 @pytest_asyncio.fixture(autouse=True)
 async def redis(monkeypatch):
     redis = Redis.from_url(get_settings().redis_url, decode_responses=True)
-    await redis.delete(turns.LOCK)
+    await redis.delete(turns.LOCK, f"{turns.SHARED_HOST}laptop.test")
     monkeypatch.setattr(turns, "get_redis", AsyncMock(return_value=redis))
     yield redis
-    await redis.delete(turns.LOCK)
+    await redis.delete(turns.LOCK, f"{turns.SHARED_HOST}laptop.test")
     await redis.aclose()
 
 
@@ -91,6 +90,18 @@ async def test_an_ai_server_elsewhere_does_not_wait(shared, monkeypatch, url, se
 
 
 @pytest.mark.asyncio
+async def test_a_card_shared_by_a_users_own_server_counts_for_everybody(shared, monkeypatch):
+    monkeypatch.setattr(shared, "comfyui_url", None)
+    await remember_shared_hosts(["http://laptop.test:8188", LAPTOP])
+    async with _picture_turn():
+        with pytest.raises(GPUBusyError):
+            async with ai_turn(LAPTOP):
+                pass
+        async with ai_turn("https://cloud.test/v1"):
+            pass
+
+
+@pytest.mark.asyncio
 async def test_without_redis_the_ai_still_answers(shared, monkeypatch):
     monkeypatch.setattr(turns, "get_redis", AsyncMock(side_effect=RedisConnectionError("down")))
     async with ai_turn(LAPTOP):
@@ -122,7 +133,8 @@ async def test_ollama_is_unloaded_and_checked(shared):
             return httpx.Response(200, json={"models": loaded.pop(0)})
         return httpx.Response(200, json={})
 
-    await comfyui._unload_ollama(httpx.MockTransport(answer))
+    laptop = comfyui.Ollama(LAPTOP, frozenset({"eyes", "words"}))
+    await comfyui._unload_ollama(laptop, httpx.MockTransport(answer))
     assert calls == ["/api/generate"] * 2 + ["/api/ps"] * 3
 
 

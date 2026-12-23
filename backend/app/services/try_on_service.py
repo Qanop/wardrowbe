@@ -13,7 +13,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.item import ClothingItem
 from app.models.outfit import Outfit, OutfitItem
+from app.models.preference import UserPreference
 from app.models.try_on import TryOnPhoto, TryOnPicture
+from app.services.comfyui import PictureServer, picture_server
 from app.utils.garment_vocabulary import ITEM_ROLE
 
 logger = logging.getLogger(__name__)
@@ -150,6 +152,16 @@ class TryOnService:
     def __init__(self, db: AsyncSession, user_id: UUID):
         self.db = db
         self.user_id = user_id
+
+    async def server(self) -> PictureServer | None:
+        """The ComfyUI that makes this user's pictures, or None while try-on is switched off."""
+        row = await self.db.execute(
+            select(UserPreference.picture_server, UserPreference.ai_endpoints).where(
+                UserPreference.user_id == self.user_id
+            )
+        )
+        own, ai_endpoints = row.one_or_none() or (None, None)
+        return picture_server(own, ai_endpoints)
 
     async def photo_path(self) -> str | None:
         return await self.db.scalar(

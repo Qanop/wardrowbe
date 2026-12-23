@@ -11,6 +11,7 @@
     "active": "有効",
     "addEndpoint": "エンドポイントを追加",
     "connected": "接続済み",
+    "default": "サーバーの既定（最後に使用）：{host}（写真：{vision}、テキスト：{text}）",
     "description": "画像解析用のAIエンドポイントを設定します。エンドポイントは上から順に試行されます。",
     "disabled": "無効",
     "error": "エラー",
@@ -104,6 +105,18 @@
     "timezone": "タイムゾーン",
     "title": "位置情報",
     "useMyLocation": "現在地を使用"
+  },
+  "pictureServer": {
+    "address": "アドレス",
+    "addressInvalid": "http:// または https:// で始めてください。例：http://192.0.2.10:8188",
+    "connected": "ComfyUI {version} に接続しました",
+    "description": "コーデを着たあなたの画像を作ります。ComfyUIはグラフィックカードを搭載したコンピューターで動作します。",
+    "missing": "このコンピューターにないもの：{names}",
+    "notSetUp": "画像サーバーが設定されていないため、試着画像は表示されません。",
+    "sharesGpu": "Ollamaが同じグラフィックカードを使用",
+    "sharesGpuHint": "カードに両方が収まることは少ないため、交互に動作します。",
+    "title": "画像サーバー（ComfyUI）",
+    "useDefault": "空欄にするとサーバーの設定を使用します：{host}"
   },
   "recommendations": {
     "avoidRepeatDays": "同じアイテムを避ける期間（日）",

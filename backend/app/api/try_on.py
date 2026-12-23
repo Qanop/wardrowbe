@@ -1,4 +1,4 @@
-"""Pictures of the user in one of their outfits, made by the operator's own ComfyUI."""
+"""Pictures of the user in one of their outfits, made by a ComfyUI of the user or operator."""
 
 import asyncio
 import logging
@@ -13,7 +13,6 @@ from app.config import get_settings
 from app.database import DbSession
 from app.models.try_on import TryOnPicture
 from app.models.user import User
-from app.services.comfyui import configured_workflow
 from app.services.image_service import ImageService
 from app.services.try_on_service import TryOnService
 from app.utils.auth import get_current_user
@@ -31,6 +30,7 @@ CurrentUser = Annotated[User, Depends(get_current_user)]
 
 
 class PhotoResponse(BaseModel):
+    enabled: bool
     image_url: str | None
 
 
@@ -45,8 +45,8 @@ class MakePictureRequest(BaseModel):
     pose: Literal["photo", "pocket", "hips", "walking", "sitting", "back"] = "photo"
 
 
-def _require_try_on() -> None:
-    if configured_workflow() is None:
+async def _require_try_on(db: DbSession, current_user: CurrentUser) -> None:
+    if await TryOnService(db, current_user.id).server() is None:
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "TRY_ON_DISABLED", "Try-on is not set up"
         )
@@ -78,7 +78,10 @@ async def _require_outfit(service: TryOnService, outfit_id: UUID) -> None:
 
 @router.get("/photo", response_model=PhotoResponse)
 async def get_photo(db: DbSession, current_user: CurrentUser) -> PhotoResponse:
-    return PhotoResponse(image_url=_url(await TryOnService(db, current_user.id).photo_path()))
+    service = TryOnService(db, current_user.id)
+    return PhotoResponse(
+        enabled=await service.server() is not None, image_url=_url(await service.photo_path())
+    )
 
 
 @router.post("/photo", response_model=PhotoResponse, dependencies=[Depends(_require_try_on)])
@@ -113,7 +116,7 @@ async def set_photo(
         images.delete_images({"image_path": path})
         raise
     images.delete_images({"image_path": old})
-    return PhotoResponse(image_url=_url(path))
+    return PhotoResponse(enabled=True, image_url=_url(path))
 
 
 @router.delete("/photo", status_code=status.HTTP_204_NO_CONTENT)
