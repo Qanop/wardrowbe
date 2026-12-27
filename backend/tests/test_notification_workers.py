@@ -1228,6 +1228,7 @@ class TestWorkerFunctionRegistry:
             "update_learning_profiles",
             "make_try_on_picture",
             "make_new_look_picture",
+            "make_shop_picture",
             "iron_item_photo",
         }
         assert func_names == expected

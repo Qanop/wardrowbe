@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import get_settings
 from app.models.ironing import IronedPhoto
 from app.models.preference import UserPreference
-from app.models.try_on import NewLook, TryOnPhoto, TryOnPicture
+from app.models.try_on import NewLook, ShopTryOn, TryOnPhoto, TryOnPicture
 from app.models.user import User
 from app.services.comfyui import (
     ComfyUIError,
@@ -27,12 +27,24 @@ from app.services.improve import owned_ids
 from app.services.ironing_service import (
     VERSIONS,
     IroningService,
+    cut_out_prompt,
     delete_old_versions,
     ironing_prompts,
 )
 from app.services.new_look_service import NewLookService, delete_old_looks
 from app.services.new_looks import new_look_prompt
-from app.services.try_on_service import POSES, TryOnService, garment_board, try_on_prompt
+from app.services.shop_try_on_service import (
+    ShopTryOnService,
+    delete_old_shop_pictures,
+    shop_item,
+)
+from app.services.try_on_service import (
+    POSES,
+    TryOnService,
+    garment_board,
+    shop_prompt,
+    try_on_prompt,
+)
 from app.utils.errors import CodedValueError
 from app.utils.timezone import get_user_now, get_user_today
 from app.workers.db import get_db_session
@@ -50,6 +62,11 @@ def try_on_job_timeout() -> int:
     settings = get_settings()
     # Any user's own server may have to wait for one answer of an AI model on the same card.
     return settings.comfyui_timeout + settings.ai_timeout + JOB_MARGIN_SECONDS
+
+
+def shop_job_timeout() -> int:
+    """Two pictures: the piece alone, then the user in it."""
+    return try_on_job_timeout() + get_settings().comfyui_timeout
 
 
 def ironing_job_timeout() -> int:
@@ -115,6 +132,57 @@ async def make_new_look_picture(ctx: dict, user_id: str, look_id: str) -> dict:
         return {"status": "success"}
 
 
+async def make_shop_picture(ctx: dict, user_id: str, picture_id: str) -> dict:
+    """Show the user in a piece from a shop, in the same queue.
+
+    A garment is cut out of the shop's photo first, because the clothes of a model came along.
+    """
+    job_id = ctx["job_id"]
+    images = ImageService()
+    async with get_db_session(ctx) as db:
+        service = ShopTryOnService(db, UUID(user_id))
+        wanted = await service.get(UUID(picture_id))
+        if wanted is None or wanted.job_id != job_id:
+            return {"status": "cancelled"}
+        try_on = TryOnService(db, UUID(user_id))
+        server = await try_on.server()
+        person = await try_on.photo_path()
+        piece = shop_item(wanted.piece)
+        shop_path = wanted.shop_path
+        own = await try_on.own_items([UUID(item_id) for item_id in wanted.item_ids])
+        prompt = shop_prompt(piece, own)
+        cut_out = cut_out_prompt(piece)
+        own_paths = [item.image_path for item in own]
+        await db.commit()
+
+        def read(path: str) -> bytes:
+            return images.get_image_path(path).read_bytes()
+
+        try:
+            with _picture_errors():
+                if server is None:
+                    raise _NoPictureError("TRY_ON_DISABLED")
+                if person is None:
+                    raise _NoPictureError("IMAGE_FILE_MISSING")
+                photo, shop, *others = await asyncio.gather(
+                    *(asyncio.to_thread(read, path) for path in (person, shop_path, *own_paths))
+                )
+                async with picture_session(server, 2) as make:
+                    if cut_out:
+                        shop = await make(f"{picture_id}-piece", shop, None, cut_out)
+                    board = await asyncio.to_thread(garment_board, [shop, *others])
+                    picture = await make(picture_id, photo, board, prompt)
+                path = await asyncio.to_thread(
+                    images.store_owner_only, UUID(user_id), picture, "image/png"
+                )
+        except _NoPictureError as e:
+            await service.fail(UUID(picture_id), job_id, e.code)
+            return {"status": "error"}
+        unused = await service.finish(UUID(picture_id), job_id, path)
+        images.delete_images({"image_path": unused})
+        return {"status": "success"}
+
+
 async def iron_item_photo(ctx: dict, user_id: str, item_id: str) -> dict:
     """Make the smooth versions of one item's photo, one after another, in the same queue.
 
@@ -161,7 +229,11 @@ async def make_daily_looks(ctx: dict) -> None:
     Old ones go first, for users who no longer ask for new ones too.
     """
     async with get_db_session(ctx) as db:
-        unused = await delete_old_looks(db) + await delete_old_versions(db)
+        unused = [
+            *await delete_old_looks(db),
+            *await delete_old_versions(db),
+            *await delete_old_shop_pictures(db),
+        ]
         ImageService().delete_images(dict(enumerate(unused)))
         users = await db.scalars(
             select(User)
@@ -261,6 +333,13 @@ async def recover_lost_try_ons(ctx: dict) -> None:
             status = await Job(job_id, redis, _queue_name=TAGGING_QUEUE).status()
             if status in (JobStatus.not_found, JobStatus.complete):
                 await NewLookService(db, user_id).fail(look_id, job_id, ComfyUIError.code)
+        pieces = await db.scalars(
+            select(ShopTryOn).where(ShopTryOn.job_id.is_not(None), ShopTryOn.requested_at < cutoff)
+        )
+        for user_id, picture_id, job_id in [(p.user_id, p.id, p.job_id) for p in pieces]:
+            status = await Job(job_id, redis, _queue_name=TAGGING_QUEUE).status()
+            if status in (JobStatus.not_found, JobStatus.complete):
+                await ShopTryOnService(db, user_id).fail(picture_id, job_id, ComfyUIError.code)
         jobs = await db.execute(
             select(IronedPhoto.user_id, IronedPhoto.job_id)
             .where(IronedPhoto.job_id.is_not(None), IronedPhoto.requested_at < cutoff)

@@ -165,5 +165,6 @@
   "COMFYUI_FAILED": "Non è stato possibile creare l'immagine. Riprova.",
   "COMFYUI_TIMED_OUT": "L'immagine ha richiesto troppo tempo. Riprova più tardi.",
   "COMFYUI_UNREACHABLE": "Il server delle immagini non è raggiungibile. Potrebbe essere spento.",
-  "AWAY_UNTIL_PAST": "Il giorno del ritorno deve essere dopo oggi."
+  "AWAY_UNTIL_PAST": "Il giorno del ritorno deve essere dopo oggi.",
+  "SHOP_PICTURE_NOT_FOUND": "Questa immagine non esiste più."
 }

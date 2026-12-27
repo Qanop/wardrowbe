@@ -59,6 +59,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 - **Try-on pictures (optional)** - See an outfit on a photo of yourself, made by [your own ComfyUI server](docs/comfyui.md). Off until you connect one
 - **Outfit shuffle** - Random outfits from your own clothes that fit the season and occasion; lock the pieces you like and shuffle the rest. Works without AI
 - **Iron an item (optional)** - Turn a creased photo into three smooth, neatly laid out versions, compare them with the original up close and use the best one
+- **See it on me (optional)** - Photograph a piece in the shop or save its picture from a website, and see yourself in it, alone or with your own clothes, before you buy it
 - **New looks on you (optional)** - Three styles a day in clothes you don't own yet, shown on your photo, with a wishlist button for each piece
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members

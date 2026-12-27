@@ -106,6 +106,12 @@
     "title": "位置",
     "useMyLocation": "使用我的位置"
   },
+  "myPhoto": {
+    "alt": "你的照片",
+    "description": "穿搭上身图、每日新造型和“看我穿上的效果”都使用这张照片。",
+    "replace": "换一张照片",
+    "title": "我的照片"
+  },
   "pictureServer": {
     "address": "地址",
     "addressInvalid": "以 http:// 或 https:// 开头，例如 http://192.0.2.10:8188",

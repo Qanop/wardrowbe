@@ -127,6 +127,15 @@ klein 4B, 1 megapixel, one input photo, about 17 s per picture on the laptop. Tr
 - **Labels and small text are never right.** The model writes something that looks like a label.
 - **The seed changes a lot.** The same text gave a good and a bad picture of the same garment, so offer several and a retry.
 
+## Prompts for trying on a piece from a shop photo
+
+klein 4B, about 27 s for both pictures on the laptop. About twenty pictures of one person, judged by eye. The two photos with a model were made by AI, the garments on hangers are real.
+
+- **Cut the garment out first.** Given a photo of a model in a jacket, the person also got the model's T-shirt and trousers. Asking to take only the listed clothes did not stop it. A first picture of the garment alone did, and the clothes it was photographed with no longer matter.
+- **Not for shoes.** Cut out of a photo with legs, short boots became tall ones with the trousers as their shaft, whatever the wording. Straight from the photo they were exact, but trousers in that photo came along and the colour of the shirt could change.
+- **Say what stays.** "The person keeps wearing the other clothes from the first picture, in the same colours" kept the trousers in six of six pictures of garments. Without it they turned black once.
+- **It says nothing about the size.** The model draws every piece as if it fits.
+
 ## Getting usable answers from a small language model
 
 1. **Send a JSON schema** as `response_format` (`{"type": "json_schema", "json_schema": {"name": "...", "schema": {...}}}`) to `/v1/chat/completions`. It also works together with a photo.

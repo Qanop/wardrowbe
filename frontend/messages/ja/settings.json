@@ -106,6 +106,12 @@
     "title": "位置情報",
     "useMyLocation": "現在地を使用"
   },
+  "myPhoto": {
+    "alt": "あなたの写真",
+    "description": "コーデの着用画像、今日の新しいルック、「自分で着てみる」はすべてこの写真を使います。",
+    "replace": "別の写真を使う",
+    "title": "自分の写真"
+  },
   "pictureServer": {
     "address": "アドレス",
     "addressInvalid": "http:// または https:// で始めてください。例：http://192.0.2.10:8188",

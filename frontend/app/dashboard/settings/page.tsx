@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { MyPhotoCard } from '@/components/my-photo-card';
 import { PictureServerCard } from '@/components/picture-server-card';
 import { usePreferences, useUpdatePreferences, useResetPreferences, useServerDefaults, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user';
@@ -1296,6 +1297,7 @@ export default function SettingsPage() {
         >
           {saveButton}
         </PictureServerCard>
+        <MyPhotoCard />
       </div>
     </div>
   );

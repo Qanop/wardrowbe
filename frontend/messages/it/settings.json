@@ -106,6 +106,12 @@
     "title": "Posizione",
     "useMyLocation": "Usa la mia posizione"
   },
+  "myPhoto": {
+    "alt": "La tua foto",
+    "description": "Gli outfit su di te, i nuovi look del giorno e \"Vedilo su di me\" usano tutti questa foto.",
+    "replace": "Usa un'altra foto",
+    "title": "La mia foto"
+  },
   "pictureServer": {
     "address": "Indirizzo",
     "addressInvalid": "Inizia con http:// o https://, per esempio http://192.0.2.10:8188",

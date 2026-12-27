@@ -95,11 +95,13 @@ export async function postPhoto<T>(
   path: string,
   image: File,
   session: Session | null,
-  fields: Record<string, string> = {}
+  fields: Record<string, string | string[]> = {}
 ): Promise<T> {
   const body = new FormData();
   body.append('image', image);
-  for (const [name, value] of Object.entries(fields)) body.append(name, value);
+  for (const [name, value] of Object.entries(fields)) {
+    for (const one of [value].flat()) body.append(name, one);
+  }
 
   const token = session?.accessToken || getAccessToken();
   const response = await fetch(`${API_BASE_PATH}${path}`, {

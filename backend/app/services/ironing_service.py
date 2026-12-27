@@ -59,10 +59,21 @@ def ironing_prompts(item: ClothingItem) -> list[str]:
     named = described(item) if known else _by_type(item)
     shape = _shape(item)
     return [
-        _prompt(named, FLAT, shape),
-        _prompt(_by_type(item), FLAT, shape),
-        _prompt(named, FLOATING, shape),
+        _prompt(f"Iron the {named}", FLAT, shape),
+        _prompt(f"Iron the {_by_type(item)}", FLAT, shape),
+        _prompt(f"Iron the {named}", FLOATING, shape),
     ]
+
+
+def cut_out_prompt(item: ClothingItem) -> str | None:
+    """Only this garment out of a photo from a shop, where somebody may be wearing it.
+
+    Without this step, the shirt and trousers of the model came along with a jacket. None for shoes
+    and accessories: short boots became tall ones with the model's trousers as their shaft.
+    """
+    if not can_be_ironed(item.type):
+        return None
+    return _prompt(f"Take only the {_by_type(item)}", FLAT, _shape(item))
 
 
 def _shape(item: ClothingItem) -> str:
@@ -72,10 +83,10 @@ def _shape(item: ClothingItem) -> str:
     return UNEVEN if item.type == "poncho" or UNEVEN_WORDS.search(words) else EVEN
 
 
-def _prompt(name: str, layout: str, shape: str) -> str:
+def _prompt(task: str, layout: str, shape: str) -> str:
     """Details such as pockets or logos are not listed: the model adds each one it reads about."""
     return (
-        f"Iron the {name} in the picture and show it {layout}, {shape}. "
+        f"{task} in the picture and show it {layout}, {shape}. "
         "The cloth is smooth, without wrinkles, folds or pressed creases. "
         "It stays the same garment with the same colours, brightness and shades, the same fabric, "
         "the same pattern in the same size and direction, the same cut, length and width. A plain "

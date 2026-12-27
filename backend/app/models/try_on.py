@@ -48,6 +48,30 @@ class TryOnPicture(Base):
     )
 
 
+class ShopTryOn(Base):
+    """A picture of the user in a piece they think of buying, made from a photo of the piece."""
+
+    __tablename__ = "shop_try_ons"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # Type, colour and pattern of the piece, in the words of the garment vocabulary.
+    piece: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    # The user's own items worn with it.
+    item_ids: Mapped[list[str]] = mapped_column(JSONB, nullable=False)
+    shop_path: Mapped[str] = mapped_column(String(500), nullable=False)
+    # Set while the picture is being made. A job only writes to the row that carries its id.
+    job_id: Mapped[str | None] = mapped_column(String(100))
+    image_path: Mapped[str | None] = mapped_column(String(500))
+    error_code: Mapped[str | None] = mapped_column(String(50))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    requested_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
 class NewLook(Base):
     """A picture of the user in a new style, in clothes they do not own (services/new_looks.py)."""
 

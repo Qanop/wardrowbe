@@ -165,5 +165,6 @@
   "COMFYUI_FAILED": "画像を作れませんでした。もう一度お試しください。",
   "COMFYUI_TIMED_OUT": "画像の作成に時間がかかりすぎました。後でもう一度お試しください。",
   "COMFYUI_UNREACHABLE": "画像サーバーに接続できません。電源が入っていない可能性があります。",
-  "AWAY_UNTIL_PAST": "戻る日は明日以降にしてください。"
+  "AWAY_UNTIL_PAST": "戻る日は明日以降にしてください。",
+  "SHOP_PICTURE_NOT_FOUND": "この画像はもうありません。"
 }

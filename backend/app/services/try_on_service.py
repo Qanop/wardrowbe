@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.item import ClothingItem
 from app.models.outfit import Outfit, OutfitItem
 from app.models.preference import UserPreference
-from app.models.try_on import NewLook, TryOnPhoto, TryOnPicture
+from app.models.try_on import NewLook, ShopTryOn, TryOnPhoto, TryOnPicture
 from app.services.comfyui import PictureServer, picture_server
 from app.services.improve import WEARS, idea_words, improve
 from app.utils.garment_vocabulary import ITEM_ROLE
@@ -108,6 +108,18 @@ def try_on_prompt(
         f"{new_pose}Keep the face, hair, skin, {kept} and background exactly as they are, and whatever "
         "the person wears that the listed clothes do not replace. Realistic photo."
     )
+
+
+def shop_prompt(piece: ClothingItem, own: list[ClothingItem]) -> str:
+    """The user in a piece from a shop, with these items of their own."""
+    prompt = try_on_prompt([piece, *own])
+    if own:
+        return prompt
+    # Blue trousers turned black under an olive jacket, and a grey T-shirt blue above boots.
+    kept = (
+        "The person keeps wearing the other clothes from the first picture, in the same colours. "
+    )
+    return prompt.replace("Do not add ", kept + "Do not add ", 1)
 
 
 def garment_board(photos: list[bytes]) -> bytes:
@@ -212,7 +224,13 @@ class TryOnService:
         looks = await self.db.scalars(
             delete(NewLook).where(NewLook.user_id == self.user_id).returning(NewLook.image_path)
         )
-        paths = [path for path in [*photos, *pictures, *looks] if path]
+        shop = await self.db.execute(
+            delete(ShopTryOn)
+            .where(ShopTryOn.user_id == self.user_id)
+            .returning(ShopTryOn.shop_path, ShopTryOn.image_path)
+        )
+        shop_files = [path for row in shop for path in row]
+        paths = [path for path in [*photos, *pictures, *looks, *shop_files] if path]
         await self.db.commit()
         return paths
 

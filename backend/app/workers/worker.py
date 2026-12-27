@@ -31,8 +31,10 @@ from app.workers.try_on import (
     ironing_job_timeout,
     make_daily_looks,
     make_new_look_picture,
+    make_shop_picture,
     make_try_on_picture,
     recover_lost_try_ons,
+    shop_job_timeout,
     try_on_job_timeout,
 )
 
@@ -159,6 +161,7 @@ class WorkerSettings:
         update_learning_profiles,
         func(make_try_on_picture, timeout=try_on_job_timeout(), max_tries=2),
         func(make_new_look_picture, timeout=try_on_job_timeout(), max_tries=2),
+        func(make_shop_picture, timeout=shop_job_timeout(), max_tries=2),
         func(iron_item_photo, timeout=ironing_job_timeout(), max_tries=2),
     ]
 

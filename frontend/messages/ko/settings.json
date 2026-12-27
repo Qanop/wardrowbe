@@ -106,6 +106,12 @@
     "title": "위치",
     "useMyLocation": "내 위치 사용"
   },
+  "myPhoto": {
+    "alt": "내 사진",
+    "description": "코디 착용 사진, 오늘의 새로운 룩, '내가 입은 모습 보기'가 모두 이 사진을 사용해요.",
+    "replace": "다른 사진 사용",
+    "title": "내 사진"
+  },
   "pictureServer": {
     "address": "주소",
     "addressInvalid": "http:// 또는 https://로 시작해 주세요. 예: http://192.0.2.10:8188",

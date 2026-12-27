@@ -106,6 +106,12 @@
     "title": "Location",
     "useMyLocation": "Use My Location"
   },
+  "myPhoto": {
+    "alt": "Your photo",
+    "description": "Outfits on you, new looks of the day and \"See it on me\" all use this one photo.",
+    "replace": "Use another photo",
+    "title": "My photo"
+  },
   "pictureServer": {
     "address": "Address",
     "addressInvalid": "Start with http:// or https://, for example http://192.0.2.10:8188",

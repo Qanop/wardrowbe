@@ -1,11 +1,13 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { Camera, Heart, Loader2 } from 'lucide-react';
+import { Camera, Heart, Loader2, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useGarmentName } from '@/components/inspo/garment-label';
+import { ShopPictures } from '@/components/inspo/shop-pictures';
 import { TagSelect } from '@/components/item-tags-editor';
 import { StyleItems } from '@/components/style/style-items';
+import { AddTryOnPhoto } from '@/components/try-on-card';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { FORMALITY_VALUES, PATTERN_VALUES } from '@/lib/generated/garment-vocabulary';
@@ -17,21 +19,28 @@ import {
   type BuyCheck,
   type Piece,
 } from '@/lib/hooks/use-inspo';
-import type { MirrorGarment } from '@/lib/hooks/use-style';
+import { useTryOnShopPiece } from '@/lib/hooks/use-shop-try-on';
+import type { MirrorGarment, StyleItem } from '@/lib/hooks/use-style';
 import {
   useClothingColors,
   useClothingTypes,
   useFormalityLabel,
   usePatternLabel,
 } from '@/lib/hooks/use-translated-constants';
+import { useTryOnPhoto } from '@/lib/hooks/use-try-on';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
 
 type Draft = { [K in keyof Piece]: string | null };
 
 const EMPTY: Draft = { type: null, color: null, pattern: null, formality: null };
 
-function Result({ result }: { result: BuyCheck }) {
+/** `onTryOn` shows the user in the piece together with one of the outfits. */
+function Result({ result, onTryOn }: {
+  result: BuyCheck;
+  onTryOn?: (outfit: StyleItem[]) => void;
+}) {
   const t = useTranslations('inspo.buyCheck');
+  const ts = useTranslations('inspo.shopTryOn');
   const total = result.outfit_total;
 
   return (
@@ -51,8 +60,19 @@ function Result({ result }: { result: BuyCheck }) {
           <h3 className="font-semibold">{t('outfits', { count: total })}</h3>
           <ul className="flex flex-wrap gap-x-8 gap-y-4">
             {result.outfits.map((outfit, index) => (
-              <li key={index}>
+              <li key={index} className="space-y-2">
                 <StyleItems items={outfit} label={t('outfit', { number: index + 1 })} />
+                {onTryOn && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    aria-label={ts('outfitLabel', { number: index + 1 })}
+                    onClick={() => onTryOn(outfit)}
+                  >
+                    <User className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {ts('action')}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
@@ -65,6 +85,7 @@ function Result({ result }: { result: BuyCheck }) {
 
 export function BuyCheckPanel() {
   const t = useTranslations('inspo.buyCheck');
+  const ts = useTranslations('inspo.shopTryOn');
   const aiUiEnabled = useAiUiEnabled();
   const garmentName = useGarmentName();
   const types = useClothingTypes();
@@ -77,6 +98,9 @@ export function BuyCheckPanel() {
   const photo = useReadPiecePhoto();
   const check = useBuyCheck();
   const wish = useAddPieceToWishlist();
+  const [shopPhoto, setShopPhoto] = useState<File | null>(null);
+  const { data: me } = useTryOnPhoto();
+  const tryOn = useTryOnShopPiece();
 
   // An answer is only about the piece it was asked for.
   const change = (next: Draft) => {
@@ -86,6 +110,10 @@ export function BuyCheckPanel() {
   };
   const fill = ({ type, color, pattern, formality }: MirrorGarment) =>
     change({ type, color, pattern, formality });
+  const pick = (file: File) => {
+    setShopPhoto(file);
+    if (aiUiEnabled) read(file);
+  };
   const read = (file: File) =>
     photo.mutate(file, {
       onSuccess: ({ garments }) => {
@@ -95,6 +123,11 @@ export function BuyCheckPanel() {
     });
 
   const piece = draft.type && draft.color ? (draft as Piece) : null;
+  const seeOnMe =
+    piece && shopPhoto && me?.enabled && me.image_url && !tryOn.isPending
+      ? (outfit: StyleItem[]) =>
+          tryOn.mutate({ photo: shopPhoto, piece, itemIds: outfit.map((item) => item.id) })
+      : undefined;
 
   return (
     <Card>
@@ -104,7 +137,7 @@ export function BuyCheckPanel() {
       </CardHeader>
       <CardContent className="grid gap-8 md:grid-cols-[minmax(0,18rem)_1fr]">
         <div className="space-y-4">
-          {aiUiEnabled && (
+          {(aiUiEnabled || me?.enabled) && (
             <div className="space-y-2">
               <Button
                 variant="outline"
@@ -116,22 +149,25 @@ export function BuyCheckPanel() {
                 ) : (
                   <Camera className="mr-2 h-4 w-4" aria-hidden="true" />
                 )}
-                {t(photo.isPending ? 'reading' : 'photo')}
+                {photo.isPending ? t('reading') : aiUiEnabled ? t('photo') : ts('addPhoto')}
               </Button>
               <input
                 ref={input}
                 type="file"
                 accept={ACCEPTED_IMAGE_INPUT}
-                aria-label={t('photo')}
+                aria-label={aiUiEnabled ? t('photo') : ts('addPhoto')}
                 className="hidden"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
-                  if (file) read(file);
+                  if (file) pick(file);
                   // Lets the same file be picked again.
                   event.target.value = '';
                 }}
               />
-              <p className="text-xs text-muted-foreground">{t('photoPrivacy')}</p>
+              {shopPhoto && <p className="text-sm break-all">{shopPhoto.name}</p>}
+              <p className="text-xs text-muted-foreground">
+                {me?.enabled ? ts('photoPrivacy') : t('photoPrivacy')}
+              </p>
             </div>
           )}
           {seen.length > 1 && (
@@ -195,10 +231,34 @@ export function BuyCheckPanel() {
               />
               {t(wish.isSuccess ? 'wished' : 'wish')}
             </Button>
+            {me?.enabled && me.image_url && (
+              <Button variant="outline" disabled={!seeOnMe} onClick={() => seeOnMe?.([])}>
+                {tryOn.isPending ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <User className="mr-2 h-4 w-4" aria-hidden="true" />
+                )}
+                {ts('action')}
+              </Button>
+            )}
           </div>
+          {me?.enabled && me.image_url && piece && !shopPhoto && (
+            <p className="text-xs text-muted-foreground">{ts('needsShopPhoto')}</p>
+          )}
+          {me?.enabled && !me.image_url && (
+            <div className="space-y-2 border-t pt-4">
+              <p className="text-sm font-medium">{ts('action')}</p>
+              <AddTryOnPhoto />
+            </div>
+          )}
         </div>
-        {check.data && <Result result={check.data} />}
+        {check.data && <Result result={check.data} onTryOn={seeOnMe} />}
       </CardContent>
+      {me?.enabled && (
+        <CardContent className="empty:hidden">
+          <ShopPictures />
+        </CardContent>
+      )}
     </Card>
   );
 }
