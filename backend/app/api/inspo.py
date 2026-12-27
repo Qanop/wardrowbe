@@ -66,6 +66,8 @@ class LookSummary(BaseModel):
     id: UUID
     image_url: str
     created_at: datetime
+    # Set for a picture of the user in a new look, see services/new_looks.py.
+    style: str | None
     # None until the photo has been read.
     garment_count: int | None
     owned_count: int
@@ -84,6 +86,8 @@ class LookResponse(BaseModel):
     id: UUID
     image_url: str
     created_at: datetime
+    # Set for a picture of the user in a new look, see services/new_looks.py.
+    style: str | None
     # None until the photo has been read.
     garments: list[LookGarment] | None
 
@@ -175,6 +179,7 @@ async def _look_response(service: InspoService, look: InspoLook) -> LookResponse
         id=look.id,
         image_url=sign_image_url(look.image_path),
         created_at=look.created_at,
+        style=look.style,
         garments=garments,
     )
 
@@ -190,6 +195,7 @@ async def list_looks(db: DbSession, current_user: CurrentUser) -> LooksResponse:
                 id=look.id,
                 image_url=sign_image_url(look.image_path),
                 created_at=look.created_at,
+                style=look.style,
                 garment_count=None if look.garments is None else len(look.garments),
                 owned_count=sum(bool(own_matches(g, items)) for g in garments_of(look)),
             )

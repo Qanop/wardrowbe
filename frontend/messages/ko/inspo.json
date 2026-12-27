@@ -37,7 +37,7 @@
   "newLooks": {
     "daily": "매일 아침 새 코디 세 가지 만들기",
     "description": "아직 없는 옷으로 만든 세 가지 스타일이에요. 오늘 날씨와 어울리는 색에 맞춰 골라요.",
-    "hint": "좋아요를 누르지 않은 코디는 일주일 뒤에 삭제돼요.",
+    "hint": "아침 코디는 영감 보드에도 추가돼요. 여기서는 좋아요를 누르지 않은 코디가 일주일 뒤에 삭제돼요.",
     "like": "좋아요",
     "likeLabel": "{style} 코디 좋아요",
     "liked": "좋아요한 코디",
@@ -51,6 +51,8 @@
     "styles": {
       "cityMinimal": "시티 미니멀",
       "cityShorts": "시티 쇼츠",
+      "colorPop": "컬러 포인트",
+      "darkAcademia": "다크 아카데미아",
       "outdoor": "아웃도어",
       "preppy": "프레피",
       "quietLuxury": "콰이어트 럭셔리",
@@ -60,10 +62,14 @@
       "rock": "록",
       "sailor": "마린 스트라이프",
       "scandinavian": "스칸디나비안",
+      "seventies": "70년대",
       "skirtAndKnit": "스커트와 니트",
       "softTailoring": "소프트 테일러링",
       "streetwear": "스트리트웨어",
       "summerDress": "여름 원피스",
+      "surprise": "깜짝 믹스",
+      "techwear": "테크웨어",
+      "western": "웨스턴",
       "workwear": "워크웨어"
     },
     "title": "새로운 코디를 입은 나"

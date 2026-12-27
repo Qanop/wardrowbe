@@ -17,6 +17,9 @@ from app.services.outfit_mirror import WornGarment, review_outfit
 from app.utils.garment_vocabulary import ITEM_ROLE, normalize_color
 
 LOOKS_A_DAY = 3
+# One look a day is no style of the list but a mix of pieces from several.
+SURPRISE = "surprise"
+SURPRISE_TRIES = 40
 COLD_BELOW = 12
 WARM_FROM = 22
 # From behind or sitting, too little of the clothes can be seen.
@@ -145,6 +148,41 @@ STYLES: dict[str, Style] = {
         Piece("pants", "technical {color} hiking trousers", ("black", "gray", "olive")),
         Piece("boots", "{color} hiking boots", ("brown", "black"), "ankle"),
     ),
+    "western": _style(
+        "cold mild",
+        Piece("jacket", "{color} suede trucker jacket", ("tan", "brown"), "trucker"),
+        Piece("shirt", "{color} denim western shirt with pearl snap buttons", ("light-blue", "navy"), "button-down"),
+        Piece("jeans", "bootcut {color} jeans", ("navy", "black", "gray")),
+        Piece("boots", "{color} leather cowboy boots", ("brown", "black"), "ankle"),
+    ),
+    "darkAcademia": _style(
+        "cold mild",
+        Piece("blazer", "{color} tweed blazer", ("brown", "gray", "olive")),
+        Piece("sweater", "fine {color} turtleneck sweater", ("burgundy", "cream", "black", "green"), "turtleneck"),
+        Piece("pants", "high-waisted {color} wool trousers", ("brown", "gray", "beige"), "trousers"),
+        Piece("shoes", "{color} leather brogues", ("brown", "burgundy"), "oxfords"),
+    ),
+    "seventies": _style(
+        "cold mild",
+        Piece("jacket", "{color} corduroy jacket with a wide collar", ("tan", "brown", "orange", "burgundy")),
+        Piece("polo", "fitted {color} knitted polo shirt with a long collar", ("cream", "orange", "yellow", "brown")),
+        Piece("pants", "flared {color} trousers", ("brown", "beige", "navy"), "trousers"),
+        Piece("boots", "{color} suede chelsea boots", ("tan", "brown"), "chelsea"),
+    ),
+    "techwear": _style(
+        "cold mild",
+        Piece("jacket", "{color} waterproof hooded shell jacket with taped zips", ("black", "gray", "olive")),
+        Piece("sweatshirt", "plain {color} technical sweatshirt", ("black", "gray", "white")),
+        Piece("pants", "tapered {color} technical cargo trousers", ("black", "gray"), "cargo"),
+        Piece("sneakers", "{color} trail running sneakers", ("black", "orange", "white")),
+    ),
+    "colorPop": _style(
+        "mild warm",
+        Piece("shirt", "loose bright {color} shirt, worn open", ("yellow", "orange", "pink", "green", "blue", "red")),
+        Piece("t-shirt", "plain {color} t-shirt", ("white",)),
+        Piece("pants", "wide {color} trousers", ("white", "beige", "navy"), "trousers"),
+        Piece("sneakers", "{color} leather sneakers", ("white",), "low-top"),
+    ),
     "riviera": _style(
         "mild warm",
         Piece("polo", "knitted {color} polo shirt with an open collar", ("cream", "navy", "green", "light-blue")),
@@ -237,31 +275,25 @@ class Taste:
         return color in self.favorites or (best and ITEM_ROLE[piece.type] in NEAR_FACE_ROLES)
 
 
+def _goes_together(pieces: Collection[Piece], colors: Collection[str]) -> bool:
+    """Whether the outfit mirror finds nothing wrong with it."""
+    garments = [
+        WornGarment(piece.type, color, piece.pattern)
+        for piece, color in zip(pieces, colors, strict=True)
+    ]
+    return not any(finding.tone == "improve" for finding in review_outfit(garments, []))
+
+
 def _colorings(style: Style, taste: Taste) -> list[tuple[str, ...]]:
-    """Colours for all the pieces that the outfit mirror finds nothing wrong with."""
+    """Colours for all the pieces in which they go together."""
     return [
         colors
         for colors in product(*(taste.colors(piece) for piece in style.pieces))
-        if not any(
-            finding.tone == "improve"
-            for finding in review_outfit(
-                [
-                    WornGarment(piece.type, color, piece.pattern)
-                    for piece, color in zip(style.pieces, colors, strict=True)
-                ],
-                [],
-            )
-        )
+        if _goes_together(style.pieces, colors)
     ]
 
 
-def _design(name: str, colorings: list[tuple[str, ...]], taste: Taste, rng: random.Random):
-    pieces = STYLES[name].pieces
-    weights = [
-        1 + 2 * sum(taste.likes(p, c) for p, c in zip(pieces, colors, strict=True))
-        for colors in colorings
-    ]
-    colors = rng.choices(colorings, weights)[0]
+def _look(name: str, pieces: Collection[Piece], colors: Collection[str], rng: random.Random):
     return NewLook(
         name,
         [
@@ -278,6 +310,38 @@ def _design(name: str, colorings: list[tuple[str, ...]], taste: Taste, rng: rand
     )
 
 
+def _surprise(names: list[str], taste: Taste, rng: random.Random) -> NewLook | None:
+    """One style with its pieces swapped for the same kind from other styles, in random colours."""
+    by_role: dict[str, list[Piece]] = {}
+    for name in names:
+        for piece in STYLES[name].pieces:
+            by_role.setdefault(ITEM_ROLE[piece.type], []).append(piece)
+    for _ in range(SURPRISE_TRIES):
+        outline = STYLES[rng.choice(names)].pieces
+        pieces = [rng.choice(by_role[ITEM_ROLE[piece.type]]) for piece in outline]
+        choices = [taste.colors(piece) for piece in pieces]
+        # Mostly one style again is no surprise.
+        worn = {piece.words for piece in pieces}
+        if any(len(worn & {p.words for p in STYLES[name].pieces}) > 2 for name in names):
+            continue
+        if not all(choices) or len({piece.type for piece in pieces}) < len(pieces):
+            continue
+        colors = [rng.choice(choice) for choice in choices]
+        if _goes_together(pieces, colors):
+            return _look(SURPRISE, pieces, colors, rng)
+    return None
+
+
+def _design(name: str, colorings: list[tuple[str, ...]], taste: Taste, rng: random.Random):
+    pieces = STYLES[name].pieces
+    weights = [
+        1 + 2 * sum(taste.likes(p, c) for p, c in zip(pieces, colors, strict=True))
+        for colors in colorings
+    ]
+    colors = rng.choices(colorings, weights)[0]
+    return _look(name, pieces, colors, rng)
+
+
 def design_looks(
     weather: Weather,
     taste: Taste,
@@ -285,7 +349,7 @@ def design_looks(
     rng: random.Random | None = None,
     count: int = LOOKS_A_DAY,
 ) -> list[NewLook]:
-    """`count` looks, each in another style. `recent` are styles shown before, newest first."""
+    """`count` looks: a surprise, and the rest each in another style. `recent` are styles shown before, newest first."""
     rng = rng or random.Random()
     possible = {
         name: colorings
@@ -299,7 +363,10 @@ def design_looks(
     # What was not shown lately comes first, then what was shown longest ago.
     order = {name: -position for position, name in reversed(list(enumerate(recent)))}
     names.sort(key=lambda name: order.get(name, -len(recent) - 1))
-    return [_design(name, possible[name], taste, rng) for name in names[:count]]
+    surprise = _surprise(names, taste, rng) if names else None
+    looks = [surprise] if surprise else []
+    styles = names[: count - len(looks)]
+    return [_design(name, possible[name], taste, rng) for name in styles] + looks
 
 
 def _bought(piece: dict) -> str:

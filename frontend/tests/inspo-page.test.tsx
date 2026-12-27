@@ -30,10 +30,10 @@ const photo = new File(['x'], 'look.jpg', { type: 'image/jpeg' })
 interface Wish { id: string; garment: number; done: boolean }
 
 /** A small stand-in for the server, so that each test sees what a refetch would bring. */
-function serve({ aiUi = true, saved = false, read = false, readFails = false, wishes = [] as Wish[] } = {}) {
+function serve({ aiUi = true, saved = false, read = false, style = null as string | null, readFails = false, wishes = [] as Wish[] } = {}) {
   const state = { saved, read, wishes: [...wishes] }
   const calls: string[] = []
-  const base = { id: 'l1', image_url: '/photo.jpg', created_at: '2026-12-01T10:00:00Z' }
+  const base = { id: 'l1', image_url: '/photo.jpg', created_at: '2026-12-01T10:00:00Z', style }
   const look = () => ({
     ...base,
     garments: state.read
@@ -200,4 +200,12 @@ describe.each([
     await waitFor(() => expect(calls).toContain('GET /health/features'))
     expect(screen.getByRole('link', { name: 'Inspo' })).toHaveAttribute('href', '/dashboard/inspo')
   })
+})
+
+it('names the style of a look that was made in the morning', async () => {
+  serve({ saved: true, read: true, style: 'surprise' })
+  show()
+  const name = messages.inspo.newLooks.styles.surprise
+  fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
+  expect(await screen.findByRole('dialog', { name })).toBeInTheDocument()
 })

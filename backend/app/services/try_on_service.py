@@ -11,6 +11,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.inspo import InspoLook
 from app.models.item import ClothingItem
 from app.models.outfit import Outfit, OutfitItem
 from app.models.preference import UserPreference
@@ -230,7 +231,12 @@ class TryOnService:
             .returning(ShopTryOn.shop_path, ShopTryOn.image_path)
         )
         shop_files = [path for row in shop for path in row]
-        paths = [path for path in [*photos, *pictures, *looks, *shop_files] if path]
+        board = await self.db.scalars(
+            delete(InspoLook)
+            .where(InspoLook.user_id == self.user_id, InspoLook.style.is_not(None))
+            .returning(InspoLook.image_path)
+        )
+        paths = [p for p in [*photos, *pictures, *looks, *shop_files, *board] if p]
         await self.db.commit()
         return paths
 

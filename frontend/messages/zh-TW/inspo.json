@@ -37,7 +37,7 @@
   "newLooks": {
     "daily": "每天早上產生三套新造型",
     "description": "用你還沒有的衣服搭出三種風格，依今天的天氣和適合你的顏色挑選。",
-    "hint": "沒有按讚的造型會在一週後刪除。",
+    "hint": "早上的造型也會加入你的靈感。在這裡，沒有按讚的造型會在一週後刪除。",
     "like": "喜歡",
     "likeLabel": "喜歡{style}造型",
     "liked": "你喜歡的造型",
@@ -51,6 +51,8 @@
     "styles": {
       "cityMinimal": "都會極簡",
       "cityShorts": "都會短褲",
+      "colorPop": "亮色點綴",
+      "darkAcademia": "暗黑學院風",
       "outdoor": "戶外",
       "preppy": "學院風",
       "quietLuxury": "靜奢風",
@@ -60,10 +62,14 @@
       "rock": "搖滾",
       "sailor": "海軍條紋",
       "scandinavian": "北歐風",
+      "seventies": "七零年代",
       "skirtAndKnit": "半裙與針織",
       "softTailoring": "休閒西裝",
       "streetwear": "街頭風",
       "summerDress": "夏日洋裝",
+      "surprise": "驚喜混搭",
+      "techwear": "機能風",
+      "western": "西部風",
       "workwear": "工裝風"
     },
     "title": "你的新造型"

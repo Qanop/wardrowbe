@@ -69,6 +69,9 @@ export function BoardPanel({ onOpen }: BoardPanelProps) {
                 loading="lazy"
                 className="aspect-[3/4] w-full rounded-lg border bg-muted object-cover"
               />
+              {look.style && (
+                <span className="block text-sm font-medium">{t(`newLooks.styles.${look.style}`)}</span>
+              )}
               <span className="block text-sm text-muted-foreground">{progress(look)}</span>
             </button>
           </li>

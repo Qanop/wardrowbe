@@ -60,7 +60,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 - **Outfit shuffle** - Random outfits from your own clothes that fit the season and occasion; lock the pieces you like and shuffle the rest. Works without AI
 - **Iron an item (optional)** - Turn a creased photo into three smooth, neatly laid out versions, compare them with the original up close and use the best one
 - **See it on me (optional)** - Photograph a piece in the shop or save its picture from a website, and see yourself in it, alone or with your own clothes, before you buy it
-- **New looks on you (optional)** - Three styles a day in clothes you don't own yet, shown on your photo, with a wishlist button for each piece
+- **New looks on you (optional)** - Three looks a day in clothes you don't own yet, one of them a surprise mix, shown on your photo, with a wishlist button for each piece. Made every morning if you like, and kept with your inspirations
 - **Scheduled notifications** - Daily outfit suggestions via ntfy/Mattermost/email
 - **Family support** - Manage wardrobes for household members
 - **Wear tracking** - History, ratings, and outfit feedback

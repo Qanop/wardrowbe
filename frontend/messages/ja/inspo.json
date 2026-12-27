@@ -37,7 +37,7 @@
   "newLooks": {
     "daily": "毎朝、新しいコーデを3つ作る",
     "description": "まだ持っていない服で作る3つのスタイル。今日の天気とあなたに合う色から選びます。",
-    "hint": "「いいね」していないコーデは1週間後に削除されます。",
+    "hint": "毎朝のコーデはインスピレーションにも追加されます。ここでは「いいね」していないコーデは1週間後に削除されます。",
     "like": "いいね",
     "likeLabel": "{style}のコーデにいいね",
     "liked": "いいねしたコーデ",
@@ -51,6 +51,8 @@
     "styles": {
       "cityMinimal": "シティミニマル",
       "cityShorts": "シティショーツ",
+      "colorPop": "カラーポップ",
+      "darkAcademia": "ダークアカデミア",
       "outdoor": "アウトドア",
       "preppy": "プレッピー",
       "quietLuxury": "クワイエットラグジュアリー",
@@ -60,10 +62,14 @@
       "rock": "ロック",
       "sailor": "マリンボーダー",
       "scandinavian": "北欧風",
+      "seventies": "70年代",
       "skirtAndKnit": "スカートとニット",
       "softTailoring": "ソフトテーラード",
       "streetwear": "ストリート",
       "summerDress": "サマードレス",
+      "surprise": "サプライズミックス",
+      "techwear": "テックウェア",
+      "western": "ウエスタン",
       "workwear": "ワークウェア"
     },
     "title": "新しいコーデを着たあなた"

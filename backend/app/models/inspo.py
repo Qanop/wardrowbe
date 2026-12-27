@@ -21,6 +21,9 @@ class InspoLook(Base):
     # NULL until a reading finds something. Never changed after that, because wishlist entries
     # point at positions in it.
     garments: Mapped[list[dict] | None] = mapped_column(JSONB(none_as_null=True))
+    # The style of the new look it shows (services/new_looks.py). Then it is a picture of the user
+    # made from their photo, and is deleted together with that photo.
+    style: Mapped[str | None] = mapped_column(String(30))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

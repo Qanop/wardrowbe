@@ -37,7 +37,7 @@
   "newLooks": {
     "daily": "Make three new looks every morning",
     "description": "Three styles in clothes you don't own yet, picked for today's weather and your colors.",
-    "hint": "Looks you like are kept. The others are deleted after a week.",
+    "hint": "The looks of the morning are also added to your inspirations. Here, looks you like are kept and the others are deleted after a week.",
     "like": "I like it",
     "likeLabel": "I like the look {style}",
     "liked": "Looks you liked",
@@ -51,6 +51,8 @@
     "styles": {
       "cityMinimal": "City minimalist",
       "cityShorts": "City shorts",
+      "colorPop": "Pop of color",
+      "darkAcademia": "Dark academia",
       "outdoor": "Outdoor",
       "preppy": "Preppy",
       "quietLuxury": "Quiet luxury",
@@ -60,10 +62,14 @@
       "rock": "Rock",
       "sailor": "Sailor stripes",
       "scandinavian": "Scandinavian",
+      "seventies": "Seventies",
       "skirtAndKnit": "Skirt and knit",
       "softTailoring": "Soft tailoring",
       "streetwear": "Streetwear",
       "summerDress": "Summer dress",
+      "surprise": "Surprise mix",
+      "techwear": "Techwear",
+      "western": "Western",
       "workwear": "Workwear"
     },
     "title": "New looks on you"

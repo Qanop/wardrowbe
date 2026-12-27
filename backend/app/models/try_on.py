@@ -88,6 +88,8 @@ class NewLook(Base):
     style: Mapped[str] = mapped_column(String(30), nullable=False)
     pieces: Mapped[list[dict]] = mapped_column(JSONB, nullable=False)
     pose: Mapped[str] = mapped_column(String(20), nullable=False)
+    # Made by itself in the morning. Its picture is also put on the inspo board.
+    morning: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # Liked looks are kept, the others go after a few days.
     liked: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # Set while the picture is being made. A job only writes to the row that carries its id.

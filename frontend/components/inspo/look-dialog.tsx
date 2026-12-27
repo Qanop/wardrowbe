@@ -122,7 +122,9 @@ export function LookDialog({ lookId, onClose }: { lookId: string; onClose: () =>
       <Dialog open onOpenChange={(open) => !open && onClose()}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
           <DialogHeader>
-            <DialogTitle>{t('photoAlt')}</DialogTitle>
+            <DialogTitle>
+              {look?.style ? t(`newLooks.styles.${look.style}`) : t('photoAlt')}
+            </DialogTitle>
             <DialogDescription>
               {look && t('savedOn', { date: formatDate(look.created_at, locale, { dateStyle: 'long' }) })}
             </DialogDescription>
@@ -132,7 +134,11 @@ export function LookDialog({ lookId, onClose }: { lookId: string; onClose: () =>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={look.image_url}
-                alt={t('photoAlt')}
+                alt={
+                  look.style
+                    ? t('newLooks.pictureAlt', { style: t(`newLooks.styles.${look.style}`) })
+                    : t('photoAlt')
+                }
                 className="max-h-[65vh] w-full rounded-lg bg-muted object-contain"
               />
               <div className="space-y-6">

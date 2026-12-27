@@ -10,15 +10,16 @@ import httpx
 import pytest
 from sqlalchemy import select, text
 
-from app.models import ClothingItem, NewLook, UserPreference
+from app.models import ClothingItem, InspoLook, NewLook, UserPreference
 from app.models.item import ItemStatus
 from app.services import comfyui
 from app.services.color_season import NEAR_FACE_ROLES, SEASONS
-from app.services.comfyui import BUILT_IN_WORKFLOW, make_picture, without_garments
+from app.services.comfyui import BUILT_IN_WORKFLOW, ComfyUIError, make_picture, without_garments
 from app.services.new_look_service import KEEP_DAYS, NewLookService
 from app.services.new_looks import (
     NEW_LOOK_POSES,
     STYLES,
+    SURPRISE,
     Taste,
     design_looks,
     new_look_prompt,
@@ -67,8 +68,27 @@ class TestDesign:
     def test_three_different_styles_for_the_weather(self, weather):
         for seed in range(50):
             looks = design_looks(weather, Taste(), rng=random.Random(seed))
-            assert len({look.style for look in looks}) == 3
-            assert all(weather in STYLES[look.style].weather for look in looks)
+            assert len({look.style for look in looks}) == 3 and looks[-1].style == SURPRISE
+            assert all(weather in STYLES[look.style].weather for look in looks[:-1])
+
+    @pytest.mark.parametrize("weather", ["cold", "mild", "warm"])
+    def test_a_surprise_mixes_styles(self, weather):
+        words = {
+            name: {
+                p.words.format(color=c.replace("-", " ")) for p in style.pieces for c in p.colors
+            }
+            for name, style in STYLES.items()
+            if weather in style.weather and not style.dressy
+        }
+        surprises = [look for look in _many(weather) if look.style == SURPRISE]
+        for look in surprises:
+            worn = {piece.words for piece in look.pieces}
+            assert worn <= set().union(*words.values())
+            assert all(len(worn & style) <= 2 for style in words.values())
+            roles = [ITEM_ROLE[piece.type] for piece in look.pieces]
+            assert "footwear" in roles and "bottom" in roles
+        # Not the same few again and again.
+        assert len({frozenset(p.words for p in k.pieces) for k in surprises}) > 100
 
     def test_dresses_are_for_those_who_wear_them(self):
         dressy = {name for name, style in STYLES.items() if style.dressy}
@@ -104,7 +124,7 @@ class TestDesign:
         cold = [n for n, s in STYLES.items() if "cold" in s.weather and not s.dressy]
         newest, oldest = cold[:3], cold[3:]
         styles = {look.style for look in _many(recent=[*newest, *oldest])}
-        assert styles == set(oldest[-3:])
+        assert styles == {*oldest[-2:], SURPRISE}
         assert cold[0] in {look.style for look in _many(recent=cold[1:])}
 
     def test_weather(self):
@@ -212,7 +232,8 @@ class TestApi:
         ).status_code == 204
         today = (await client.post(LOOKS, headers=auth_headers)).json()["today"]
         assert len(today) == 4 and today[0]["id"] == first["id"]
-        assert not {look["style"] for look in others} & {look["style"] for look in today}
+        shown = {look["style"] for look in others if look["style"] != SURPRISE}
+        assert not shown & {look["style"] for look in today}
         assert _file(first["image_url"]).exists()
         assert not any(_file(look["image_url"]).exists() for look in others)
         assert [k["id"] for k in (await _get(client, auth_headers))["liked"]] == [first["id"]]
@@ -335,6 +356,49 @@ class TestMornings:
         assert (await _get(client, auth_headers))["daily"] is False
 
     @pytest.mark.asyncio
+    async def test_they_become_inspirations(
+        self, client, auth_headers, queue, session_maker
+    ):
+        await _add_photo(client, auth_headers)
+        await client.put(f"{LOOKS}/daily", json={"enabled": True}, headers=auth_headers)
+        await self._morning(session_maker, queue)
+        await _run_jobs(queue, session_maker)
+        today = (await _get(client, auth_headers))["today"]
+        board = (await client.get("/api/v1/inspo/looks", headers=auth_headers)).json()["looks"]
+        assert {look["style"] for look in board} == {look["style"] for look in today}
+        # The pieces are known, so nothing has to be read before they can be wished for.
+        assert all(look["garment_count"] >= 3 for look in board)
+        # Copies, so the ones on the board outlive the ones of the day.
+        await client.post(LOOKS, headers=auth_headers)
+        assert not any(_file(look["image_url"]).exists() for look in today)
+        assert all(_file(look["image_url"]).exists() for look in board)
+        # Looks asked for by hand stay off the board.
+        await _run_jobs(queue, session_maker)
+        again = await client.get("/api/v1/inspo/looks", headers=auth_headers)
+        assert len(again.json()["looks"]) == 3
+
+        await client.delete("/api/v1/try-on/photo", headers=auth_headers)
+        after = await client.get("/api/v1/inspo/looks", headers=auth_headers)
+        assert after.json()["looks"] == []
+        assert not any(_file(look["image_url"]).exists() for look in board)
+
+    @pytest.mark.asyncio
+    async def test_a_sleeping_computer_is_asked_again_until_noon(
+        self, client, auth_headers, queue, session_maker
+    ):
+        await _add_photo(client, auth_headers)
+        await client.put(f"{LOOKS}/daily", json={"enabled": True}, headers=auth_headers)
+        await self._morning(session_maker, queue)
+        await _run_jobs(queue, session_maker, ComfyUIError("off", code="COMFYUI_UNREACHABLE"))
+        await self._morning(session_maker, queue, hour=12)
+        assert queue.enqueue_job.await_count == 0
+        await self._morning(session_maker, queue, hour=9)
+        assert queue.enqueue_job.await_count == 3
+        await _run_jobs(queue, session_maker, ComfyUIError("no model", code="COMFYUI_FAILED"))
+        await self._morning(session_maker, queue, hour=9)
+        assert queue.enqueue_job.await_count == 0
+
+    @pytest.mark.asyncio
     async def test_old_looks_go_unless_liked(
         self, client, auth_headers, queue, session_maker, db_session, test_user
     ):
@@ -402,3 +466,13 @@ async def test_the_migration_can_be_undone(db_session):
     async with migration_downgrade(db_session, "f4a9c2e7b8d3"):
         assert await db_session.scalar(table) is None
     assert await db_session.scalar(table) == "new_looks"
+
+
+@pytest.mark.asyncio
+async def test_going_back_leaves_no_picture_of_the_user_on_the_board(db_session, test_user):
+    for style in (None, "rock"):
+        db_session.add(InspoLook(user_id=test_user.id, image_path="x.jpg", style=style))
+    await db_session.commit()
+    count = text("SELECT count(*) FROM inspo_looks WHERE user_id = :user")
+    async with migration_downgrade(db_session, "d2e7a9c4f8b3"):
+        assert await db_session.scalar(count, {"user": test_user.id}) == 1

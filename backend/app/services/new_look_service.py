@@ -102,7 +102,13 @@ class NewLookService:
             return None
 
     async def design(
-        self, user: User, day: date, *, replace: bool, rng: random.Random | None = None
+        self,
+        user: User,
+        day: date,
+        *,
+        replace: bool,
+        morning: bool = False,
+        rng: random.Random | None = None,
     ) -> tuple[list[NewLook], list[str]]:
         """Three looks for this day, waiting for their pictures, and the files nobody needs now.
 
@@ -146,6 +152,7 @@ class NewLookService:
                 style=design.style,
                 pieces=[piece.stored() for piece in design.pieces],
                 pose=design.pose,
+                morning=morning,
                 job_id=f"new-look-{uuid4()}",
                 requested_at=datetime.now(UTC),
             )
@@ -170,6 +177,20 @@ class NewLookService:
         )
         await self.db.commit()
         return await self.look(look_id) if look_id else None
+
+    async def not_reached(self, day: date) -> list[UUID]:
+        """The looks of this morning that failed because the computer was off or asleep."""
+        found = await self.db.scalars(
+            select(NewLook.id).where(
+                NewLook.user_id == self.user_id,
+                NewLook.day == day,
+                NewLook.morning,
+                NewLook.job_id.is_(None),
+                NewLook.image_path.is_(None),
+                NewLook.error_code == "COMFYUI_UNREACHABLE",
+            )
+        )
+        return list(found)
 
     async def queue(self, redis: ArqRedis, looks: list[NewLook]) -> None:
         """Have the worker make the pictures. One that cannot be queued is marked as failed."""

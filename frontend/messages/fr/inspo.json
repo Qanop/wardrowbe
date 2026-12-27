@@ -37,7 +37,7 @@
   "newLooks": {
     "daily": "Créer trois nouveaux looks chaque matin",
     "description": "Trois styles avec des vêtements que vous n'avez pas encore, choisis selon la météo du jour et vos couleurs.",
-    "hint": "Les looks que vous aimez sont conservés. Les autres sont supprimés au bout d'une semaine.",
+    "hint": "Les looks du matin sont aussi ajoutés à vos inspirations. Ici, les looks que vous aimez sont conservés et les autres sont supprimés au bout d'une semaine.",
     "like": "J'aime",
     "likeLabel": "J'aime le look {style}",
     "liked": "Les looks que vous aimez",
@@ -51,6 +51,8 @@
     "styles": {
       "cityMinimal": "Minimaliste urbain",
       "cityShorts": "Short en ville",
+      "colorPop": "Touche de couleur",
+      "darkAcademia": "Dark academia",
       "outdoor": "Outdoor",
       "preppy": "Preppy",
       "quietLuxury": "Luxe discret",
@@ -60,10 +62,14 @@
       "rock": "Rock",
       "sailor": "Marinière",
       "scandinavian": "Scandinave",
+      "seventies": "Années 70",
       "skirtAndKnit": "Jupe et maille",
       "softTailoring": "Tailleur souple",
       "streetwear": "Streetwear",
       "summerDress": "Robe d'été",
+      "surprise": "Mélange surprise",
+      "techwear": "Techwear",
+      "western": "Western",
       "workwear": "Workwear"
     },
     "title": "De nouveaux looks sur vous"

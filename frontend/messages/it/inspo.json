@@ -37,7 +37,7 @@
   "newLooks": {
     "daily": "Crea tre nuovi look ogni mattina",
     "description": "Tre stili con capi che non hai ancora, scelti in base al meteo di oggi e ai tuoi colori.",
-    "hint": "I look con \"Mi piace\" restano. Gli altri vengono eliminati dopo una settimana.",
+    "hint": "I look del mattino vengono aggiunti anche alle tue ispirazioni. Qui i look con \"Mi piace\" restano, gli altri vengono eliminati dopo una settimana.",
     "like": "Mi piace",
     "likeLabel": "Mi piace il look {style}",
     "liked": "I look che ti piacciono",
@@ -51,6 +51,8 @@
     "styles": {
       "cityMinimal": "Minimalista urbano",
       "cityShorts": "Pantaloncini in città",
+      "colorPop": "Tocco di colore",
+      "darkAcademia": "Dark academia",
       "outdoor": "Outdoor",
       "preppy": "Preppy",
       "quietLuxury": "Lusso discreto",
@@ -60,10 +62,14 @@
       "rock": "Rock",
       "sailor": "Righe alla marinara",
       "scandinavian": "Scandinavo",
+      "seventies": "Anni Settanta",
       "skirtAndKnit": "Gonna e maglia",
       "softTailoring": "Sartoriale morbido",
       "streetwear": "Streetwear",
       "summerDress": "Abito estivo",
+      "surprise": "Mix a sorpresa",
+      "techwear": "Techwear",
+      "western": "Western",
       "workwear": "Workwear"
     },
     "title": "Nuovi look su di te"

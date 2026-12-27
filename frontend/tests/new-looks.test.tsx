@@ -74,7 +74,7 @@ describe('new looks', () => {
     )
     const styles = Array.from(source.matchAll(/^ {4}"(\w+)": _style\(/gm), (match) => match[1])
     expect(styles.length).toBeGreaterThan(10)
-    expect(Object.keys(messages.inspo.newLooks.styles).sort()).toEqual(styles.sort())
+    expect(Object.keys(messages.inspo.newLooks.styles).sort()).toEqual([...styles, 'surprise'].sort())
   })
 
   it('stay off the dashboard while no server is connected', async () => {

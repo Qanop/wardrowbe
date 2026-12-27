@@ -11,6 +11,8 @@ export interface InspoLookSummary {
   id: string;
   image_url: string;
   created_at: string;
+  /** Set for a picture of the user in a new look of the morning. */
+  style: string | null;
   garment_count: number | null;
   owned_count: number;
 }
@@ -24,6 +26,7 @@ export interface InspoLook {
   id: string;
   image_url: string;
   created_at: string;
+  style: string | null;
   garments: InspoGarment[] | null;
 }
 

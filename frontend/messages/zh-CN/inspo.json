@@ -37,7 +37,7 @@
   "newLooks": {
     "daily": "每天早上生成三套新造型",
     "description": "用你还没有的衣服搭出三种风格，按今天的天气和适合你的颜色挑选。",
-    "hint": "没有点赞的造型会在一周后删除。",
+    "hint": "早上的造型也会加入你的灵感。在这里，没有点赞的造型会在一周后删除。",
     "like": "喜欢",
     "likeLabel": "喜欢{style}造型",
     "liked": "你喜欢的造型",
@@ -51,6 +51,8 @@
     "styles": {
       "cityMinimal": "都市极简",
       "cityShorts": "都市短裤",
+      "colorPop": "亮色点缀",
+      "darkAcademia": "暗黑学院风",
       "outdoor": "户外",
       "preppy": "学院风",
       "quietLuxury": "静奢风",
@@ -60,10 +62,14 @@
       "rock": "摇滚",
       "sailor": "海军条纹",
       "scandinavian": "北欧风",
+      "seventies": "七十年代",
       "skirtAndKnit": "半裙与针织",
       "softTailoring": "休闲西装",
       "streetwear": "街头风",
       "summerDress": "夏日连衣裙",
+      "surprise": "惊喜混搭",
+      "techwear": "机能风",
+      "western": "西部风",
       "workwear": "工装风"
     },
     "title": "你的新造型"
