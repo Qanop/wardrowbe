@@ -1,5 +1,7 @@
 import asyncio
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
@@ -9,12 +11,25 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
+from app.models.ironing import IronedPhoto
 from app.models.preference import UserPreference
 from app.models.try_on import NewLook, TryOnPhoto, TryOnPicture
 from app.models.user import User
-from app.services.comfyui import ComfyUIError, PictureServer, make_picture
-from app.services.image_service import ImageService
+from app.services.comfyui import (
+    ComfyUIError,
+    PictureServer,
+    in_detail,
+    make_picture,
+    picture_session,
+)
+from app.services.image_service import ORIGINAL, ImageService
 from app.services.improve import owned_ids
+from app.services.ironing_service import (
+    VERSIONS,
+    IroningService,
+    delete_old_versions,
+    ironing_prompts,
+)
 from app.services.new_look_service import NewLookService, delete_old_looks
 from app.services.new_looks import new_look_prompt
 from app.services.try_on_service import POSES, TryOnService, garment_board, try_on_prompt
@@ -35,6 +50,10 @@ def try_on_job_timeout() -> int:
     settings = get_settings()
     # Any user's own server may have to wait for one answer of an AI model on the same card.
     return settings.comfyui_timeout + settings.ai_timeout + JOB_MARGIN_SECONDS
+
+
+def ironing_job_timeout() -> int:
+    return try_on_job_timeout() + (VERSIONS - 1) * get_settings().comfyui_timeout
 
 
 async def make_try_on_picture(
@@ -96,13 +115,54 @@ async def make_new_look_picture(ctx: dict, user_id: str, look_id: str) -> dict:
         return {"status": "success"}
 
 
+async def iron_item_photo(ctx: dict, user_id: str, item_id: str) -> dict:
+    """Make the smooth versions of one item's photo, one after another, in the same queue.
+
+    Each is stored as soon as it is done, so the user can take the first without waiting for the
+    rest. A job that starts again goes on with the ones that are missing.
+    """
+    job_id = ctx["job_id"]
+    images = ImageService()
+    async with get_db_session(ctx) as db:
+        service = IroningService(db, UUID(user_id))
+        wanted = await service.waiting(job_id)
+        items = await TryOnService(db, UUID(user_id)).own_items([UUID(item_id)])
+        if not wanted or not items:
+            return {"status": "cancelled"}
+        prompts = ironing_prompts(items[0])
+        versions = [(version.id, prompts[version.position]) for version in wanted]
+        source = wanted[0].source_path
+        server = await TryOnService(db, UUID(user_id)).server()
+        await db.commit()
+        try:
+            with _picture_errors():
+                if server is None:
+                    raise _NoPictureError("TRY_ON_DISABLED")
+                photo = await asyncio.to_thread(images.get_image_path(source).read_bytes)
+                async with picture_session(in_detail(server), len(versions)) as make:
+                    for version_id, prompt in versions:
+                        if not await service.is_waiting(version_id, job_id):
+                            return {"status": "cancelled"}
+                        picture = await make(str(version_id), photo, None, prompt)
+                        path = await asyncio.to_thread(
+                            images.store_owner_only, UUID(user_id), picture, "image/png", ORIGINAL
+                        )
+                        unused = await service.finish(version_id, job_id, path)
+                        images.delete_images({"image_path": unused})
+        except _NoPictureError as e:
+            await service.fail(job_id, e.code)
+            return {"status": "error"}
+        return {"status": "success"}
+
+
 async def make_daily_looks(ctx: dict) -> None:
     """Three new looks for everyone who wants them every morning, once their day has begun.
 
     Old ones go first, for users who no longer ask for new ones too.
     """
     async with get_db_session(ctx) as db:
-        ImageService().delete_images(dict(enumerate(await delete_old_looks(db))))
+        unused = await delete_old_looks(db) + await delete_old_versions(db)
+        ImageService().delete_images(dict(enumerate(unused)))
         users = await db.scalars(
             select(User)
             .join(UserPreference, UserPreference.user_id == User.id)
@@ -135,6 +195,24 @@ class _NoPictureError(Exception):
         self.code = code
 
 
+@contextmanager
+def _picture_errors() -> Iterator[None]:
+    """Whatever goes wrong while a picture is made, as a code the user can be shown."""
+    try:
+        yield
+    except _NoPictureError:
+        raise
+    except FileNotFoundError as e:
+        raise _NoPictureError("IMAGE_FILE_MISSING") from e
+    except (ComfyUIError, CodedValueError) as e:
+        logger.error("Picture failed: %s", e)
+        code = e.code if isinstance(e, ComfyUIError) else ComfyUIError.code
+        raise _NoPictureError(code) from e
+    except Exception as e:
+        logger.exception("Picture failed")
+        raise _NoPictureError(ComfyUIError.code) from e
+
+
 async def _stored_picture(
     server: PictureServer | None,
     user_id: str,
@@ -145,7 +223,7 @@ async def _stored_picture(
 ) -> str:
     """Make a picture and store it; returns its path. Without garments, the prompt names them."""
     images = ImageService()
-    try:
+    with _picture_errors():
         if server is None:
             raise _NoPictureError("TRY_ON_DISABLED")
         if photo is None:
@@ -158,17 +236,6 @@ async def _stored_picture(
             )
         picture = await make_picture(server, name, person, board, prompt)
         return await asyncio.to_thread(images.store_owner_only, UUID(user_id), picture, "image/png")
-    except _NoPictureError:
-        raise
-    except FileNotFoundError as e:
-        raise _NoPictureError("IMAGE_FILE_MISSING") from e
-    except (ComfyUIError, CodedValueError) as e:
-        logger.error("Try-on picture failed: %s", e)
-        code = e.code if isinstance(e, ComfyUIError) else ComfyUIError.code
-        raise _NoPictureError(code) from e
-    except Exception as e:
-        logger.exception("Try-on picture failed")
-        raise _NoPictureError(ComfyUIError.code) from e
 
 
 async def recover_lost_try_ons(ctx: dict) -> None:
@@ -194,3 +261,12 @@ async def recover_lost_try_ons(ctx: dict) -> None:
             status = await Job(job_id, redis, _queue_name=TAGGING_QUEUE).status()
             if status in (JobStatus.not_found, JobStatus.complete):
                 await NewLookService(db, user_id).fail(look_id, job_id, ComfyUIError.code)
+        jobs = await db.execute(
+            select(IronedPhoto.user_id, IronedPhoto.job_id)
+            .where(IronedPhoto.job_id.is_not(None), IronedPhoto.requested_at < cutoff)
+            .distinct()
+        )
+        for user_id, job_id in jobs.all():
+            status = await Job(job_id, redis, _queue_name=TAGGING_QUEUE).status()
+            if status in (JobStatus.not_found, JobStatus.complete):
+                await IroningService(db, user_id).fail(job_id, ComfyUIError.code)

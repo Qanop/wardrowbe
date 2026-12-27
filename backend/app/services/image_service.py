@@ -193,8 +193,10 @@ class ImageService:
         paths["image_hash"] = self._phash_of(image)
         return paths
 
-    def upright_jpeg(self, image_data: bytes, content_type: str) -> bytes:
-        """An upload as a small upright JPEG, small enough for a vision model.
+    def upright_jpeg(
+        self, image_data: bytes, content_type: str, variant: ImageVariant = VARIANTS[1]
+    ) -> bytes:
+        """An upload as an upright JPEG, by default small enough for a vision model.
 
         Raises CodedValueError when it is not a readable photo.
         """
@@ -203,13 +205,19 @@ class ImageService:
         ext = ".heic" if content_type in ("image/heic", "image/heif") else ".jpg"
         try:
             image = ImageOps.exif_transpose(self._open_bounded(image_data, ext))
-            return self.encode_variant(image, VARIANTS[1])
+            return self.encode_variant(image, variant)
         except OSError as e:
             raise CodedValueError("The image is damaged", code="INVALID_IMAGE") from e
 
-    def store_owner_only(self, user_id: uuid.UUID, image_data: bytes, content_type: str) -> str:
-        """Store an upload as one small JPEG that family members cannot open; returns its path."""
-        photo = self.upright_jpeg(image_data, content_type)
+    def store_owner_only(
+        self,
+        user_id: uuid.UUID,
+        image_data: bytes,
+        content_type: str,
+        variant: ImageVariant = VARIANTS[1],
+    ) -> str:
+        """Store an upload as one JPEG that family members cannot open; returns its path."""
+        photo = self.upright_jpeg(image_data, content_type, variant)
         name = OWNER_ONLY_PREFIX + self._generate_filename()
         (self._get_user_path(user_id) / name).write_bytes(photo)
         return f"{user_id}/{name}"
@@ -364,6 +372,16 @@ class ImageService:
         background.paste(result, mask=result.split()[3])
 
         paths = self._write_variants(background.convert("RGB"), _folder_of(image_path))
+        paths["original_image_path"] = backup_path or image_path
+        return paths
+
+    def use_picture(self, picture_path: str, image_path: str, backup_path: str | None) -> dict:
+        """Write a picture made from an item's photo as its new photo and return its columns.
+
+        The photo it replaces becomes the backup, unless there already is one.
+        """
+        with Image.open(self._source(picture_path)) as picture:
+            paths = self._write_variants(_flatten_to_rgb(picture), _folder_of(image_path))
         paths["original_image_path"] = backup_path or image_path
         return paths
 

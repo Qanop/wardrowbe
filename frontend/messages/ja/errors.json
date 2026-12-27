@@ -89,6 +89,8 @@
   "LEGACY_IDENTITY_CONFLICT": "このユーザー名は、別のメールアドレスを持つ以前のアカウントのものです。",
   "LOCATION_NOT_SET": "天気に合わせた提案を受けるには、設定で場所を指定してください。",
   "LOCATION_UNRESOLVED": "場所が見つかりませんでした。設定で確認してください。",
+  "IRONED_PHOTO_NOT_FOUND": "この候補はもうありません。",
+  "ITEM_NOT_IRONABLE": "アイロンをかけられるのは衣類だけです。靴、バッグ、小物は対象外です。",
   "LOOK_NOT_FOUND": "このコーデはもうありません。",
   "MATTERMOST_WEBHOOK_INVALID": "有効な Mattermost の Webhook URL ではありません。",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "Webhook URL は HTTPS を使用してください。",

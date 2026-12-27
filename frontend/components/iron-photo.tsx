@@ -1,0 +1,226 @@
+'use client';
+
+import { type ReactNode, useState } from 'react';
+import Image from 'next/image';
+import { Loader2, Maximize2, RotateCcw, Shirt } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+import { ComparePhotos } from '@/components/compare-photos';
+import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import { useDescribeError } from '@/lib/errors';
+import {
+  canBeIroned,
+  type IronedVersion,
+  useDeleteIronedVersions,
+  useIronedVersions,
+  useIronItem,
+  useTakeIronedVersion,
+} from '@/lib/hooks/use-ironing';
+import { useTryOnPhoto } from '@/lib/hooks/use-try-on';
+import type { Item } from '@/lib/types';
+
+const VERSIONS = 3;
+
+function Placeholder({ label }: { label: string }) {
+  return (
+    <li className="space-y-2 text-muted-foreground">
+      <h3 className="text-sm font-medium">{label}</h3>
+      <div className="w-full aspect-square rounded-lg border border-dashed bg-muted/30 flex items-center justify-center">
+        <Shirt className="h-10 w-10 opacity-30" aria-hidden="true" />
+      </div>
+    </li>
+  );
+}
+
+function Picture({ url, label, onEnlarge, children }: {
+  url?: string | null;
+  label: string;
+  onEnlarge: () => void;
+  children?: ReactNode;
+}) {
+  const t = useTranslations('wardrobe.ironing');
+  const frame = 'relative w-full aspect-square rounded-lg overflow-hidden border bg-white flex items-center justify-center p-3';
+  return (
+    <li className="space-y-2">
+      <h3 className="text-sm font-medium">{label}</h3>
+      {url ? (
+        <button
+          type="button"
+          className={`${frame} cursor-zoom-in`}
+          aria-label={t('enlarge', { label })}
+          onClick={onEnlarge}
+        >
+          <Image src={url} alt="" fill className="object-contain" sizes="(max-width: 640px) 50vw, 220px" />
+          <Maximize2
+            className="absolute bottom-1.5 right-1.5 h-6 w-6 rounded bg-black/50 p-1 text-white"
+            aria-hidden="true"
+          />
+        </button>
+      ) : (
+        <div className={frame}>{children}</div>
+      )}
+      {url && children}
+    </li>
+  );
+}
+
+function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+  const t = useTranslations('wardrobe.ironing');
+  const describeError = useDescribeError();
+  const { data, isPending } = useIronedVersions(item.id);
+  const iron = useIronItem(item.id);
+  const take = useTakeIronedVersion(item.id);
+  const discard = useDeleteIronedVersions(item.id);
+  const [enlarged, setEnlarged] = useState<string | null>(null);
+  const versions = data?.versions ?? [];
+  const finished = versions.flatMap((version, index) =>
+    version.image_url
+      ? [{ id: version.id, url: version.image_url, label: t('version', { number: index + 1 }) }]
+      : []
+  );
+  const working = versions.some((version) => version.status === 'working');
+  const busy = iron.isPending || take.isPending || discard.isPending;
+  const showError = (error: unknown) => {
+    toast.error(describeError(error, t('failed')));
+  };
+
+  const use = (version: IronedVersion) =>
+    take.mutate(version.id, {
+      onSuccess: () => {
+        toast.success(t('used'));
+        onClose();
+      },
+      onError: showError,
+    });
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
+        </DialogHeader>
+        <ul className="grid gap-4 grid-cols-2 md:grid-cols-4">
+          <Picture
+            url={item.medium_url ?? item.image_url}
+            label={t('original')}
+            onEnlarge={() => setEnlarged(finished[0]?.id ?? item.id)}
+          />
+          {versions.length === 0 &&
+            Array.from({ length: VERSIONS }, (_, index) => (
+              <Placeholder key={index} label={t('version', { number: index + 1 })} />
+            ))}
+          {versions.map((version, index) => {
+            const number = index + 1;
+            return (
+              <Picture
+                key={version.id}
+                url={version.image_url}
+                label={t('version', { number })}
+                onEnlarge={() => setEnlarged(version.id)}
+              >
+                {version.status === 'working' && (
+                  <Loader2
+                    className="h-6 w-6 animate-spin text-neutral-500"
+                    aria-hidden="true"
+                  />
+                )}
+                {version.status === 'failed' && (
+                  <AnalysisFailureReason
+                    code={version.error_code}
+                    fallback={t('failed')}
+                    className="text-sm text-center text-red-700"
+                  />
+                )}
+                {version.status === 'ready' && (
+                  <Button
+                    size="sm"
+                    className="w-full h-auto min-h-9 whitespace-normal"
+                    aria-label={t('useLabel', { number })}
+                    disabled={busy}
+                    onClick={() => use(version)}
+                  >
+                    {t('use')}
+                  </Button>
+                )}
+              </Picture>
+            );
+          })}
+        </ul>
+        <p role="status" className="text-sm text-muted-foreground empty:hidden">
+          {working && t('working')}
+        </p>
+        <p className="text-xs text-muted-foreground">{t('hint')}</p>
+        <DialogFooter className="gap-2 sm:space-x-0">
+          {versions.length > 0 && (
+            <Button
+              variant="outline"
+              disabled={busy}
+              onClick={() => discard.mutate(undefined, { onSuccess: onClose, onError: showError })}
+            >
+              {t('keep')}
+            </Button>
+          )}
+          {!working && !isPending && (
+            <Button
+              variant={versions.length > 0 ? 'outline' : 'default'}
+              disabled={busy}
+              onClick={() => iron.mutate(undefined, { onError: showError })}
+            >
+              {versions.length > 0 ? (
+                <RotateCcw className="h-4 w-4 mr-2" aria-hidden="true" />
+              ) : (
+                <Shirt className="h-4 w-4 mr-2" aria-hidden="true" />
+              )}
+              {t(versions.length > 0 ? 'retry' : 'start')}
+            </Button>
+          )}
+        </DialogFooter>
+        {enlarged && item.image_url && (
+          <ComparePhotos
+            original={{ url: item.image_url, label: t('original') }}
+            others={finished}
+            shown={enlarged}
+            onShow={setEnlarged}
+            onClose={() => setEnlarged(null)}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Smooth versions of the item's photo to choose from. Shows nothing until a ComfyUI is connected. */
+export function IronPhotoButton({ item }: { item: Item }) {
+  const t = useTranslations('wardrobe.ironing');
+  const { data: photo } = useTryOnPhoto();
+  const [open, setOpen] = useState(false);
+  if (!photo?.enabled || !item.image_url || item.is_archived || !canBeIroned(item.type)) {
+    return null;
+  }
+
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className="w-full"
+        onClick={() => setOpen(true)}
+        disabled={item.status === 'processing'}
+      >
+        <Shirt className="h-4 w-4 mr-2" aria-hidden="true" />
+        {t('action')}
+      </Button>
+      {open && <IronDialog item={item} onClose={() => setOpen(false)} />}
+    </>
+  );
+}

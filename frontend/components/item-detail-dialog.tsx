@@ -67,6 +67,7 @@ import { Progress } from '@/components/ui/progress';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { IronPhotoButton } from '@/components/iron-photo';
 import { SplitPhotoDialog } from '@/components/split-photo-dialog';
 import { ApiError } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
@@ -795,6 +796,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                   )}
                 </div>
               )}
+              {!isEditing && <IronPhotoButton item={item} />}
             </div>
 
             {/* Details */}

@@ -1,0 +1,123 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, it, vi } from 'vitest'
+import { IronPhotoButton } from '@/components/iron-photo'
+import type { Item } from '@/lib/types'
+
+vi.unmock('next-intl')
+
+const messages = Object.fromEntries(
+  ['wardrobe', 'errors', 'common'].map((ns) => [
+    ns,
+    JSON.parse(readFileSync(resolve(__dirname, '..', 'messages', 'en', `${ns}.json`), 'utf8')),
+  ]),
+)
+
+const version = (id: string, more = {}) => ({
+  id, status: 'ready', image_url: `/${id}.jpg`, error_code: null, ...more,
+})
+const waiting = (id: string) => version(id, { status: 'working', image_url: null })
+
+function show({ item = {}, enabled = true, versions = [] as object[] } = {}) {
+  const state = { versions }
+  const calls: string[] = []
+  global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
+    const call = `${init?.method ?? 'GET'} ${String(url).replace('/api/v1', '')}`
+    calls.push(call)
+    switch (call) {
+      case 'GET /try-on/photo':
+        return Response.json({ enabled, image_url: null })
+      case 'POST /items/i1/ironing':
+        state.versions = ['n1', 'n2', 'n3'].map(waiting)
+        return Response.json(state, { status: 202 })
+      case 'GET /items/i1/ironing':
+        return Response.json(state)
+      case 'POST /items/i1/ironing/v2/use':
+        return Response.json({ id: 'i1' })
+      default:
+        return new Response(null, { status: 204 })
+    }
+  }) as unknown as typeof fetch
+  const shirt = { id: 'i1', type: 'shirt', status: 'ready', image_url: '/mine.jpg', ...item } as Item
+  render(
+    <NextIntlClientProvider locale="en" messages={messages}>
+      <QueryClientProvider client={new QueryClient()}>
+        <IronPhotoButton item={shirt} />
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+  return calls
+}
+
+const button = (name: string) => screen.findByRole('button', { name })
+const open = async () => fireEvent.click(await button('Iron this item'))
+
+describe('ironing a photo', () => {
+  it.each([
+    ['no server is connected', { enabled: false }],
+    ['the item is a pair of shoes', { item: { type: 'boots' } }],
+    ['the item is put away', { item: { is_archived: true } }],
+  ])('is not offered when %s', async (_, options) => {
+    const calls = show(options)
+    await waitFor(() => expect(calls).toContain('GET /try-on/photo'))
+    await new Promise((done) => setTimeout(done, 20))
+    expect(screen.queryByRole('button')).toBeNull()
+  })
+
+  it('starts when asked and shows three versions being made', async () => {
+    const calls = show()
+    await open()
+    const start = await button('Iron it')
+    // Empty places show what will come before anything is asked for.
+    expect(screen.getAllByText(/^Version \d$/)).toHaveLength(3)
+    expect(screen.getByRole('status').textContent).toBe('')
+    fireEvent.click(start)
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Ironing'))
+    expect(screen.getAllByText(/^Version \d$/)).toHaveLength(3)
+    expect(screen.queryByRole('button', { name: 'Three new versions' })).toBeNull()
+    expect(calls.filter((call) => call.startsWith('POST'))).toEqual(['POST /items/i1/ironing'])
+  })
+
+  it('lets the user take a finished one while others are still made', async () => {
+    const calls = show({ versions: [version('v1'), version('v2'), waiting('v3')] })
+    await open()
+    fireEvent.click(await button('Use version 2'))
+    await waitFor(() => expect(calls).toContain('POST /items/i1/ironing/v2/use'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('says why one failed and makes three others', async () => {
+    const off = { status: 'failed', image_url: null, error_code: 'COMFYUI_UNREACHABLE' }
+    const calls = show({ versions: [version('v1'), version('v2', off), version('v3', off)] })
+    await open()
+    expect(await screen.findAllByText(messages.errors.COMFYUI_UNREACHABLE)).toHaveLength(2)
+    fireEvent.click(await button('Three new versions'))
+    await waitFor(() => expect(calls).toContain('POST /items/i1/ironing'))
+  })
+
+  it('compares a version with the photo on the full screen', async () => {
+    show({ versions: [version('v1'), version('v2'), waiting('v3')] })
+    await open()
+    fireEvent.click(await button('Enlarge: Version 2'))
+    expect(await screen.findByText('Compare')).toBeTruthy()
+    // A touch that drags the zoomed picture ends in a click, too.
+    const [mine, theirs] = screen.getAllByRole('button', { name: /^Enlarge: (Your photo|Version 2)$/ })
+    fireEvent.click(theirs)
+    expect(mine.querySelector('img')?.style.transform).toBe('scale(3)')
+    expect(theirs.querySelector('img')?.style.transform).toBe('scale(3)')
+    fireEvent.click(await button('Version 1'))
+    expect(await button('Enlarge: Version 1')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Version 3' })).toBeNull()
+  })
+
+  it('keeps the photo', async () => {
+    const calls = show({ versions: [version('v1')] })
+    await open()
+    fireEvent.click(await button('Keep my photo'))
+    await waitFor(() => expect(calls).toContain('DELETE /items/i1/ironing'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+})

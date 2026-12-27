@@ -1,0 +1,363 @@
+"""Smooth versions of an item's photo: the wording, the pictures, the API and the clean-up."""
+
+import json
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock, patch
+from uuid import uuid4
+
+import httpx
+import pytest
+import pytest_asyncio
+from PIL import Image
+from redis.asyncio import Redis
+from sqlalchemy import select, text, update
+
+from app.models import ClothingItem, IronedPhoto
+from app.models.item import ItemStatus
+from app.services import comfyui
+from app.services.comfyui import (
+    BUILT_IN_WORKFLOW,
+    ComfyUIError,
+    in_detail,
+    picture_server,
+    picture_session,
+)
+from app.services.image_service import ImageService
+from app.services.ironing_service import KEEP_DAYS, can_be_ironed, ironing_prompts
+from app.workers import try_on as worker
+from tests.migration_helpers import migration_downgrade
+from tests.test_inspo import family_member  # noqa: F401
+from tests.test_try_on import (  # noqa: F401
+    LAPTOP,
+    SAVED,
+    FakeComfyUI,
+    _file,
+    _finished,
+    _image,
+    enabled,
+    redis,
+)
+
+
+class TestWording:
+    @pytest.mark.parametrize(
+        ("item_type", "possible"),
+        [("shirt", True), ("scarf", True), ("tie", True), ("unknown", True), ("sneakers", False),
+         ("bag", False), ("watch", False)],
+    )  # fmt: skip
+    def test_only_cloth_is_ironed(self, item_type, possible):
+        assert can_be_ironed(item_type) is possible
+
+    def test_one_version_does_not_trust_the_tags(self):
+        item = ClothingItem(
+            type="shirt",
+            primary_color="teal",
+            colors=["teal", "white"],
+            pattern="striped",
+            ai_description="A short-sleeved shirt",
+        )
+        flat, by_photo, floating = ironing_prompts(item)
+        for prompt in (flat, floating):
+            assert "Iron the teal and white striped shirt with short sleeves" in prompt
+        assert "Iron the shirt with short sleeves" in by_photo and "teal" not in by_photo
+        assert "laid flat" in flat and "laid flat" in by_photo and "floating" in floating
+        for prompt in (flat, by_photo, floating):
+            assert "same colours" in prompt and "no hanger" in prompt
+
+    def test_only_parts_the_garment_has_are_named(self):
+        # Trousers grew sleeves and a T-shirt a pocket when the text named them.
+        pants, shirt = (ironing_prompts(ClothingItem(type=t))[0] for t in ("pants", "shirt"))
+        assert "both legs" in pants and "legs" not in shirt
+        for word in ("sleeve", "pocket", "logo", "collar", "button"):
+            assert word not in pants and word not in shirt
+
+    @pytest.mark.parametrize(
+        ("item", "uneven"),
+        [
+            (ClothingItem(type="poncho"), True),
+            (ClothingItem(type="top", ai_description="A top with an asymmetrical hem"), True),
+            (ClothingItem(type="sweater", ai_description="A plain sweater"), False),
+            (ClothingItem(type="pants", ai_description="Pants with an asymmetric fly"), False),
+        ],
+    )
+    def test_an_uneven_cut_is_not_made_symmetrical(self, item, uneven):
+        for prompt in ironing_prompts(item):
+            assert ("they stay different" in prompt) is uneven
+            assert not (uneven and "symmetrical" in prompt)
+
+    def test_an_item_without_a_type(self):
+        assert all(
+            "Iron the garment in" in p for p in ironing_prompts(ClothingItem(type="unknown"))
+        )
+
+
+class TestPictures:
+    def test_the_built_in_workflow_gets_more_pixels(self, enabled, monkeypatch):  # noqa: F811
+        assert in_detail(picture_server()) == picture_server()
+        monkeypatch.setattr(enabled, "comfyui_workflow", None)
+        server = in_detail(picture_server())
+        assert server.workflow["7"]["inputs"]["megapixels"] == 1.0
+        assert picture_server().workflow == json.loads(BUILT_IN_WORKFLOW.read_text())
+
+    @pytest.mark.asyncio
+    async def test_the_models_stay_loaded_between_pictures(self, enabled, monkeypatch):  # noqa: F811
+        monkeypatch.setattr(enabled, "comfyui_shares_gpu", True)
+        monkeypatch.setattr(enabled, "ai_base_url", LAPTOP)
+        server = FakeComfyUI(_finished(SAVED))
+        pool = Redis.from_url(enabled.redis_url)
+        with (
+            patch.object(comfyui, "_unload_ollama", AsyncMock()) as unload,
+            patch("app.utils.gpu_turn.get_redis", AsyncMock(return_value=pool)),
+        ):
+            async with picture_session(picture_server(), 3, httpx.MockTransport(server)) as make:
+                for _ in range(3):
+                    await make("v", b"photo", None, "Iron it")
+        await pool.aclose()
+        unload.assert_awaited_once()
+        assert server.calls.count("POST /prompt") == 3
+        assert server.calls.count("POST /free") == 1 and server.calls[-1] == "POST /free"
+
+
+@pytest.fixture
+def queue(redis):  # noqa: F811
+    with patch("app.api.ironing.create_pool", AsyncMock(return_value=redis)):
+        yield redis
+
+
+@pytest_asyncio.fixture
+async def shirt(db_session, test_user):
+    paths = await ImageService().process_and_store(test_user.id, _image("red"), "shirt.jpg")
+    item = ClothingItem(
+        user_id=test_user.id, type="shirt", primary_color="red", status=ItemStatus.ready, **paths
+    )
+    db_session.add(item)
+    await db_session.commit()
+    return item
+
+
+def _url(item) -> str:
+    return f"/api/v1/items/{item.id}/ironing"
+
+
+async def _versions(client, headers, item) -> list[dict]:
+    return (await client.get(_url(item), headers=headers)).json()["versions"]
+
+
+async def _work(queue, session_maker, *results) -> dict:
+    """Run the queued job. Each result is a picture, or the error instead of one."""
+    call = queue.enqueue_job.await_args_list[-1]
+    ctx = {"job_id": call.kwargs["_job_id"], "db_session_factory": session_maker}
+    pictures = [_image(c, (600, 1000), "PNG") for c in ("blue", "green", "white")]
+    make = AsyncMock(side_effect=results or pictures)
+
+    class Session:
+        def __init__(self, *_):
+            pass
+
+        async def __aenter__(self):
+            return make
+
+        async def __aexit__(self, *_):
+            return False
+
+    with patch.object(worker, "picture_session", Session):
+        result = await getattr(worker, call.args[0])(ctx, *call.args[1:])
+    return {**result, "asked": make.await_count}
+
+
+@pytest.mark.usefixtures("enabled")
+class TestApi:
+    @pytest.mark.asyncio
+    async def test_three_versions_and_three_others(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        assert await _versions(client, auth_headers, shirt) == []
+        response = await client.post(_url(shirt), headers=auth_headers)
+        assert response.status_code == 202
+        assert [v["status"] for v in response.json()["versions"]] == ["working"] * 3
+        # Asking again while they are made changes nothing.
+        again = await client.post(_url(shirt), headers=auth_headers)
+        assert again.json() == response.json() and queue.enqueue_job.await_count == 1
+
+        await _work(queue, session_maker)
+        first = await _versions(client, auth_headers, shirt)
+        assert [v["status"] for v in first] == ["ready"] * 3
+        files = [_file(v["image_url"]) for v in first]
+        with Image.open(files[0]) as picture:
+            assert picture.size == (600, 1000)
+
+        others = (await client.post(_url(shirt), headers=auth_headers)).json()["versions"]
+        assert not {v["id"] for v in first} & {v["id"] for v in others}
+        assert not any(file.exists() for file in files)
+
+    @pytest.mark.asyncio
+    async def test_taking_one_keeps_the_photo_for_later(
+        self, client, auth_headers, queue, session_maker, shirt, db_session
+    ):
+        before, thumbnail = shirt.image_path, shirt.thumbnail_path
+        await client.post(_url(shirt), headers=auth_headers)
+        await _work(queue, session_maker)
+        versions = await _versions(client, auth_headers, shirt)
+        url = f"{_url(shirt)}/{versions[0]['id']}/use"
+        response = await client.post(url, headers=auth_headers)
+        assert response.status_code == 200
+        item = response.json()
+        assert item["original_image_path"] == before
+        with Image.open(ImageService().get_image_path(item["image_path"])) as photo:
+            red, _, blue = photo.convert("RGB").getpixel((50, 50))
+            assert photo.size == (600, 1000) and blue > 200 > red
+        assert item["thumbnail_path"] != thumbnail
+        assert await _versions(client, auth_headers, shirt) == []
+        assert not any(_file(v["image_url"]).exists() for v in versions)
+        assert (await client.post(url, headers=auth_headers)).status_code == 404
+
+        restored = await client.post(
+            f"/api/v1/items/{shirt.id}/restore-original", headers=auth_headers
+        )
+        with Image.open(ImageService().get_image_path(restored.json()["image_path"])) as photo:
+            assert photo.convert("RGB").getpixel((50, 50))[0] > 200
+
+    @pytest.mark.asyncio
+    async def test_the_first_original_stays_the_original(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        before = shirt.image_path
+        for _ in range(2):
+            await client.post(_url(shirt), headers=auth_headers)
+            await _work(queue, session_maker)
+            version = (await _versions(client, auth_headers, shirt))[0]
+            item = await client.post(f"{_url(shirt)}/{version['id']}/use", headers=auth_headers)
+        assert item.json()["original_image_path"] == before
+        assert ImageService().get_image_path(before).exists()
+
+    @pytest.mark.asyncio
+    async def test_the_good_ones_stay_when_a_later_one_fails(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+        off = ComfyUIError("off", code="COMFYUI_UNREACHABLE")
+        result = await _work(queue, session_maker, _image(kind="PNG"), off)
+        # The third would only wait for a server that is off.
+        assert result == {"status": "error", "asked": 2}
+        versions = await _versions(client, auth_headers, shirt)
+        assert [v["status"] for v in versions] == ["ready", "failed", "failed"]
+        assert versions[2]["error_code"] == "COMFYUI_UNREACHABLE"
+
+    @pytest.mark.asyncio
+    async def test_keeping_the_photo_stops_the_job(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+
+        async def cancel_meanwhile(*_):
+            await client.delete(_url(shirt), headers=auth_headers)
+            return _image(kind="PNG")
+
+        folder = ImageService().get_image_path(shirt.image_path).parent
+        files = set(folder.iterdir())
+        call = queue.enqueue_job.await_args_list[-1]
+        ctx = {"job_id": call.kwargs["_job_id"], "db_session_factory": session_maker}
+        with patch.object(comfyui, "_run", AsyncMock(side_effect=cancel_meanwhile)) as run:
+            assert (await worker.iron_item_photo(ctx, *call.args[1:]))["status"] == "cancelled"
+        assert run.await_count == 1 and set(folder.iterdir()) == files
+
+    @pytest.mark.asyncio
+    async def test_a_new_photo_makes_the_versions_worthless(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+        await _work(queue, session_maker)
+        version = (await _versions(client, auth_headers, shirt))[0]
+        await client.post(f"/api/v1/items/{shirt.id}/rotate", headers=auth_headers)
+        assert await _versions(client, auth_headers, shirt) == []
+        response = await client.post(f"{_url(shirt)}/{version['id']}/use", headers=auth_headers)
+        assert response.json()["error_code"] == "IRONED_PHOTO_NOT_FOUND"
+
+    @pytest.mark.asyncio
+    async def test_deleting_the_item_deletes_the_files(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+        await _work(queue, session_maker)
+        versions = await _versions(client, auth_headers, shirt)
+        await client.delete(f"/api/v1/items/{shirt.id}", headers=auth_headers)
+        assert not any(_file(v["image_url"]).exists() for v in versions)
+
+    @pytest.mark.asyncio
+    async def test_what_cannot_be_ironed(self, client, auth_headers, queue, shirt, db_session):
+        async def code(**values) -> str:
+            await db_session.execute(update(ClothingItem).values(**values))
+            await db_session.commit()
+            return (await client.post(_url(shirt), headers=auth_headers)).json()["error_code"]
+
+        assert await code(type="boots") == "ITEM_NOT_IRONABLE"
+        assert await code(type="shirt", is_archived=True) == "ITEM_ARCHIVED"
+        with patch.object(comfyui, "_workflow", return_value=None):
+            assert await code(is_archived=False) == "TRY_ON_DISABLED"
+        queue.enqueue_job.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_when_nothing_can_be_queued(self, client, auth_headers, shirt):
+        with patch("app.api.ironing.create_pool", AsyncMock(side_effect=ConnectionError)):
+            response = await client.post(_url(shirt), headers=auth_headers)
+        assert {v["status"] for v in response.json()["versions"]} == {"failed"}
+
+    @pytest.mark.asyncio
+    async def test_other_users_items_are_not_found(
+        self,
+        client,
+        queue,
+        shirt,
+        family_member,  # noqa: F811
+    ):
+        for response in (
+            await client.get(_url(shirt), headers=family_member),
+            await client.post(_url(shirt), headers=family_member),
+            await client.delete(_url(shirt), headers=family_member),
+            await client.post(f"{_url(shirt)}/{uuid4()}/use", headers=family_member),
+        ):
+            assert response.status_code == 404
+
+
+async def _asked(db_session, item, days: int = 0, **values) -> IronedPhoto:
+    version = IronedPhoto(
+        item_id=item.id,
+        user_id=item.user_id,
+        position=0,
+        source_path=item.image_path,
+        requested_at=datetime.now(UTC) - timedelta(days=days, minutes=5),
+        **values,
+    )
+    db_session.add(version)
+    await db_session.commit()
+    return version
+
+
+@pytest.mark.asyncio
+async def test_forgotten_versions_go_after_a_week(db_session, session_maker, shirt):
+    path = ImageService().store_owner_only(shirt.user_id, _image(), "image/jpeg")
+    await _asked(db_session, shirt, KEEP_DAYS + 1, image_path=path)
+    recent = await _asked(db_session, shirt, KEEP_DAYS - 1)
+    await worker.make_daily_looks({"redis": AsyncMock(), "db_session_factory": session_maker})
+    left = await db_session.scalars(select(IronedPhoto.id).where(IronedPhoto.item_id == shirt.id))
+    assert left.all() == [recent.id]
+    assert not ImageService().get_image_path(path).exists()
+
+
+@pytest.mark.asyncio
+async def test_a_lost_job_is_released(db_session, session_maker, shirt):
+    version = await _asked(db_session, shirt, job_id="ironing-lost")
+    job = AsyncMock()
+    job.status.return_value = worker.JobStatus.not_found
+    with patch.object(worker, "Job", return_value=job):
+        await worker.recover_lost_try_ons({"redis": object(), "db_session_factory": session_maker})
+    await db_session.refresh(version)
+    assert version.job_id is None and version.error_code == "COMFYUI_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_the_migration_can_be_undone(db_session):
+    table = text("SELECT to_regclass('ironed_photos')")
+    async with migration_downgrade(db_session, "b7e3d1a9f5c2"):
+        assert await db_session.scalar(table) is None
+    assert await db_session.scalar(table) == "ironed_photos"

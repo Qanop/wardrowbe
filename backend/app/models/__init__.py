@@ -1,6 +1,7 @@
 from app.models.family import Family, FamilyInvite
 from app.models.identity import UserIdentity
 from app.models.inspo import InspoLook, WishlistItem
+from app.models.ironing import IronedPhoto
 from app.models.item import ClothingItem, ItemHistory, ItemImage, WashHistory
 from app.models.learning import (
     ItemPairScore,
@@ -37,6 +38,7 @@ __all__ = [
     "UserFeedback",
     "Notification",
     "InspoLook",
+    "IronedPhoto",
     "WishlistItem",
     "NewLook",
     "TryOnPhoto",

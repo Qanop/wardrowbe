@@ -298,7 +298,7 @@
       "splitPhoto": "Dividi la foto",
       "suggestOutfit": "Crea outfit con questo capo",
       "toggleFavorite": "Aggiungi/rimuovi dai preferiti",
-      "undoBackgroundRemoval": "Annulla rimozione sfondo"
+      "undoBackgroundRemoval": "Ripristina la foto originale"
     },
     "type": "Tipo",
     "unrecognizedType": "L’IA ha rilevato “{value}”, che non è un tipo supportato. Scegli il tipo più vicino qui sotto; puoi mantenere “{value}” come sottotipo.",
@@ -436,5 +436,24 @@
     "back": "È tornato",
     "done": "{name} resta nel guardaroba, ma per ora non viene suggerito.",
     "returned": "{name} può essere suggerito di nuovo."
+  },
+  "ironing": {
+    "action": "Stira questo capo",
+    "compare": "Confronta",
+    "description": "Crea tre versioni della foto, lisce e ben disposte. Confronta colore, fantasia e lunghezza con la tua foto, poi usa la migliore.",
+    "enlarge": "Ingrandisci: {label}",
+    "failed": "Non ha funzionato. Riprova.",
+    "hint": "Creata dall'IA. Piccoli dettagli possono differire dal capo reale. Le versioni non usate vengono eliminate dopo una settimana.",
+    "keep": "Tieni la mia foto",
+    "original": "La tua foto",
+    "retry": "Tre nuove versioni",
+    "start": "Stira",
+    "title": "Stira questo capo",
+    "use": "Usa questa foto",
+    "useLabel": "Usa la versione {number}",
+    "used": "Il capo mostra la foto stirata. Puoi ripristinare l'originale in qualsiasi momento.",
+    "version": "Versione {number}",
+    "working": "Stiratura in corso… ogni versione appare appena è pronta.",
+    "zoomHint": "Clicca su un'immagine per ingrandire entrambe nello stesso punto, poi spostati per esplorarle."
   }
 }

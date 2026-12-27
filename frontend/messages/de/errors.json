@@ -89,6 +89,8 @@
   "LEGACY_IDENTITY_CONFLICT": "Dieser Benutzername gehört zu einem älteren Konto mit einer anderen E-Mail-Adresse.",
   "LOCATION_NOT_SET": "Lege in den Einstellungen deinen Standort fest, um wetterbasierte Vorschläge zu erhalten.",
   "LOCATION_UNRESOLVED": "Dein Standort wurde nicht gefunden. Prüfe ihn in den Einstellungen.",
+  "IRONED_PHOTO_NOT_FOUND": "Diese Version gibt es nicht mehr.",
+  "ITEM_NOT_IRONABLE": "Nur Kleidung lässt sich bügeln, keine Schuhe, Taschen oder Accessoires.",
   "LOOK_NOT_FOUND": "Diesen Look gibt es nicht mehr.",
   "MATTERMOST_WEBHOOK_INVALID": "Das ist keine gültige Mattermost-Webhook-URL.",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "Die Webhook-URL muss HTTPS verwenden.",

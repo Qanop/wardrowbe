@@ -46,7 +46,7 @@ POSES = {
 }
 
 
-def _described(item: ClothingItem) -> str:
+def described(item: ClothingItem) -> str:
     """For example "blue and white plaid flannel shirt with short sleeves"."""
     kind = item.type if item.type == "t-shirt" else item.type.replace("-", " ")
     subtype = (item.subtype or "").replace("-", " ")
@@ -59,11 +59,11 @@ def _described(item: ClothingItem) -> str:
     colors = [color for color in (item.primary_color, *others) if color]
     color = " and ".join(colors).replace("-", " ")
     words = " ".join(word for word in (color, pattern, subtype.strip()) if word)
-    sleeves = _sleeves(item.ai_description)
-    return f"{words} with {sleeves}" if sleeves else words
+    length = sleeve_length(item.ai_description)
+    return f"{words} with {length}" if length else words
 
 
-def _sleeves(description: str | None) -> str | None:
+def sleeve_length(description: str | None) -> str | None:
     found = [
         words
         for words, pattern in SLEEVES.items()
@@ -73,7 +73,7 @@ def _sleeves(description: str | None) -> str | None:
 
 
 def _has_long_sleeves(item: ClothingItem) -> bool:
-    return _sleeves(item.ai_description) == "long sleeves"
+    return sleeve_length(item.ai_description) == "long sleeves"
 
 
 def try_on_prompt(
@@ -102,7 +102,7 @@ def try_on_prompt(
     kept = "full body shape and size" if posed else "full body shape and size, pose"
     return (
         "Dress the person in the first picture in the clothes shown in the second picture: "
-        f"{'; '.join(_described(item) for item in items)}. Match the exact colours, darkness, patterns, sleeve length and cut "
+        f"{'; '.join(described(item) for item in items)}. Match the exact colours, darkness, patterns, sleeve length and cut "
         f"of these clothes in the second picture. {sleeves}{worn}{added}"
         f"{feet}Do not add {unlisted} else that is not listed. No price tag, no label, no hanger. "
         f"{new_pose}Keep the face, hair, skin, {kept} and background exactly as they are, and whatever "

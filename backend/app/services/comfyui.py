@@ -9,7 +9,8 @@ import copy
 import json
 import logging
 import random
-from collections.abc import Collection
+from collections.abc import AsyncIterator, Awaitable, Callable, Collection
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from io import BytesIO
@@ -39,6 +40,10 @@ REQUEST_TIMEOUT = httpx.Timeout(150, connect=10)
 UNLOAD_CHECKS = 20
 # Shorter than the time a reverse proxy in front of wardrowbe waits for an answer.
 TEST_TIMEOUT = httpx.Timeout(20, connect=5)
+
+# The built-in workflow is quick enough to try on ten outfits. A photo that has to keep every line of
+# a pattern gets more pixels.
+DETAILED_MEGAPIXELS = 1.0
 
 BUILT_IN_WORKFLOW = Path(__file__).resolve().parents[1] / "workflows/flux2-klein.json"
 
@@ -108,6 +113,17 @@ class PictureServer:
 
 def _workflow() -> Workflow | None:
     return _load_workflow(get_settings().comfyui_workflow or BUILT_IN_WORKFLOW)
+
+
+def in_detail(server: PictureServer) -> PictureServer:
+    """The same server with larger pictures. A workflow of the operator stays as it is."""
+    if get_settings().comfyui_workflow:
+        return server
+    workflow = copy.deepcopy(server.workflow)
+    for node in workflow.values():
+        if node["class_type"] == "ImageScaleToTotalPixels":
+            node["inputs"]["megapixels"] = DETAILED_MEGAPIXELS
+    return replace(server, workflow=workflow)
 
 
 def _models(*names: str | None) -> frozenset[str]:
@@ -327,6 +343,49 @@ async def _unload_ollama(ollama: Ollama, transport: httpx.AsyncBaseTransport | N
         logger.warning("Could not ask the AI server to free its memory: %s", e)
 
 
+MakePicture = Callable[[str, bytes, bytes | None, str], Awaitable[bytes]]
+
+
+@asynccontextmanager
+async def picture_session(
+    server: PictureServer,
+    pictures: int = 1,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> AsyncIterator[MakePicture]:
+    """Make up to `pictures` pictures in a row, with ComfyUI's models loaded only once.
+
+    Gives a function with the arguments of make_picture after the server.
+    """
+
+    async def make(name: str, person: bytes, garments: bytes | None, prompt: str) -> bytes:
+        used = server
+        if garments is None:
+            used = replace(server, workflow=without_garments(server.workflow))
+            garments = _empty_picture()
+        return await _run(used, name, person, garments, prompt, transport)
+
+    if not server.shares_gpu:
+        yield make
+        return
+    settings = get_settings()
+    await remember_shared_hosts([server.url, *(ollama.url for ollama in server.ollamas)])
+    try:
+        # A turn may have to wait for one answer of the AI model.
+        async with gpu_turn(
+            wait=settings.ai_timeout, hold=pictures * settings.comfyui_timeout + MARGIN_SECONDS
+        ):
+            await asyncio.gather(*(_unload_ollama(ollama) for ollama in server.ollamas))
+            try:
+                yield make
+            finally:
+                async with httpx.AsyncClient(
+                    base_url=server.url, timeout=REQUEST_TIMEOUT, transport=transport
+                ) as client:
+                    await ComfyUI(client).free_memory()
+    except GPUBusyError as e:
+        raise ComfyUIError("The AI model kept the card busy", code="COMFYUI_TIMED_OUT") from e
+
+
 async def make_picture(
     server: PictureServer,
     name: str,
@@ -339,22 +398,8 @@ async def make_picture(
 
     Raises ComfyUIError when no picture could be made.
     """
-    settings = get_settings()
-    if garments is None:
-        server = replace(server, workflow=without_garments(server.workflow))
-        garments = _empty_picture()
-    if not server.shares_gpu:
-        return await _run(server, name, person, garments, prompt, transport)
-    await remember_shared_hosts([server.url, *(ollama.url for ollama in server.ollamas)])
-    try:
-        # A turn may have to wait for one answer of the AI model.
-        async with gpu_turn(
-            wait=settings.ai_timeout, hold=settings.comfyui_timeout + MARGIN_SECONDS
-        ):
-            await asyncio.gather(*(_unload_ollama(ollama) for ollama in server.ollamas))
-            return await _run(server, name, person, garments, prompt, transport)
-    except GPUBusyError as e:
-        raise ComfyUIError("The AI model kept the card busy", code="COMFYUI_TIMED_OUT") from e
+    async with picture_session(server, transport=transport) as make:
+        return await make(name, person, garments, prompt)
 
 
 async def _run(
@@ -383,9 +428,6 @@ async def _run(
         except (KeyError, ValueError) as e:
             logger.error("ComfyUI sent an answer that cannot be read: %r", e)
             raise ComfyUIError("ComfyUI sent an answer that cannot be read") from e
-        finally:
-            if server.shares_gpu:
-                await comfyui.free_memory()
 
 
 def _choices(definition: object) -> list | None:

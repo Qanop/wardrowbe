@@ -298,7 +298,7 @@
       "splitPhoto": "Split photo",
       "suggestOutfit": "Create outfit with this item",
       "toggleFavorite": "Toggle favorite",
-      "undoBackgroundRemoval": "Undo background removal"
+      "undoBackgroundRemoval": "Restore the original photo"
     },
     "type": "Type",
     "unrecognizedType": "AI detected “{value}”, which isn't a supported type. Pick the closest type below; you can keep “{value}” as the subtype.",
@@ -436,5 +436,24 @@
     "back": "It is back",
     "done": "{name} stays in your wardrobe but is not suggested for now.",
     "returned": "{name} can be suggested again."
+  },
+  "ironing": {
+    "action": "Iron this item",
+    "compare": "Compare",
+    "description": "Makes three smooth, neatly laid out versions of the photo. Compare the color, pattern and length with your photo, then use the best one.",
+    "enlarge": "Enlarge: {label}",
+    "failed": "That didn't work. Please try again.",
+    "hint": "Made by AI. Small details can differ from the real garment. Versions you don't use are deleted after a week.",
+    "keep": "Keep my photo",
+    "original": "Your photo",
+    "retry": "Three new versions",
+    "start": "Iron it",
+    "title": "Iron this item",
+    "use": "Use this photo",
+    "useLabel": "Use version {number}",
+    "used": "The item shows the ironed photo. You can restore the original at any time.",
+    "version": "Version {number}",
+    "working": "Ironing… each version appears as soon as it is ready.",
+    "zoomHint": "Click a picture to zoom both to the same spot, then move to look around."
   }
 }

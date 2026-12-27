@@ -298,7 +298,7 @@
       "splitPhoto": "사진 나누기",
       "suggestOutfit": "이 아이템으로 코디 만들기",
       "toggleFavorite": "즐겨찾기 전환",
-      "undoBackgroundRemoval": "배경 제거 취소"
+      "undoBackgroundRemoval": "원본 사진 복원"
     },
     "type": "유형",
     "unrecognizedType": "AI가 “{value}”(으)로 인식했지만 지원되지 않는 유형입니다. 아래에서 가장 가까운 유형을 선택하세요. “{value}”는 세부 유형으로 남겨둘 수 있습니다.",
@@ -436,5 +436,24 @@
     "back": "돌아왔어요",
     "done": "{name}은(는) 옷장에 남아 있지만 당분간 추천되지 않습니다.",
     "returned": "{name}을(를) 다시 추천할 수 있습니다."
+  },
+  "ironing": {
+    "action": "다림질하기",
+    "compare": "비교하기",
+    "description": "주름 없이 가지런히 펼친 사진을 세 장 만들어요. 색상, 무늬, 길이를 원래 사진과 비교한 뒤 가장 좋은 것을 사용하세요.",
+    "enlarge": "크게 보기: {label}",
+    "failed": "잘되지 않았어요. 다시 시도해 주세요.",
+    "hint": "AI가 만든 이미지예요. 세부 모습은 실제 옷과 다를 수 있어요. 사용하지 않은 버전은 일주일 뒤 삭제돼요.",
+    "keep": "내 사진 유지",
+    "original": "내 사진",
+    "retry": "새로 세 장 만들기",
+    "start": "다림질하기",
+    "title": "다림질하기",
+    "use": "이 사진 사용",
+    "useLabel": "버전 {number} 사용",
+    "used": "다림질한 사진으로 바뀌었어요. 원본은 언제든지 복원할 수 있어요.",
+    "version": "버전 {number}",
+    "working": "다림질 중… 완성되는 대로 하나씩 표시돼요.",
+    "zoomHint": "사진을 클릭하면 둘 다 같은 위치가 확대돼요. 움직이면 다른 부분도 볼 수 있어요."
   }
 }

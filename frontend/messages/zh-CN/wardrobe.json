@@ -298,7 +298,7 @@
       "splitPhoto": "拆分照片",
       "suggestOutfit": "用这件衣物创建穿搭",
       "toggleFavorite": "切换收藏",
-      "undoBackgroundRemoval": "撤销背景去除"
+      "undoBackgroundRemoval": "恢复原照片"
     },
     "type": "类型",
     "unrecognizedType": "AI 识别为“{value}”，但这不是支持的类型。请在下方选择最接近的类型；可以将“{value}”保留为子类型。",
@@ -436,5 +436,24 @@
     "back": "已回来",
     "done": "{name}仍在衣橱中，但暂时不会被推荐。",
     "returned": "{name}可以再次被推荐。"
+  },
+  "ironing": {
+    "action": "熨烫这件衣物",
+    "compare": "对比",
+    "description": "生成三张平整、摆放整齐的照片。请与原照片对比颜色、图案和长度，然后选用最好的一张。",
+    "enlarge": "放大：{label}",
+    "failed": "没有成功，请重试。",
+    "hint": "由 AI 生成。细节可能与实物略有不同。未使用的版本会在一周后删除。",
+    "keep": "保留我的照片",
+    "original": "你的照片",
+    "retry": "重新生成三张",
+    "start": "开始熨烫",
+    "title": "熨烫这件衣物",
+    "use": "使用这张照片",
+    "useLabel": "使用版本 {number}",
+    "used": "该衣物现在显示熨烫后的照片。你可以随时恢复原照片。",
+    "version": "版本 {number}",
+    "working": "正在熨烫…每个版本完成后会立即显示。",
+    "zoomHint": "点击任一图片，两张会在同一位置放大，移动即可查看其他部分。"
   }
 }

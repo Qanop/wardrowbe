@@ -27,6 +27,8 @@ from app.workers.queues import (
 from app.workers.settings import get_redis_settings
 from app.workers.tagging import tag_item_image, worker_job_timeout_seconds
 from app.workers.try_on import (
+    iron_item_photo,
+    ironing_job_timeout,
     make_daily_looks,
     make_new_look_picture,
     make_try_on_picture,
@@ -157,6 +159,7 @@ class WorkerSettings:
         update_learning_profiles,
         func(make_try_on_picture, timeout=try_on_job_timeout(), max_tries=2),
         func(make_new_look_picture, timeout=try_on_job_timeout(), max_tries=2),
+        func(iron_item_photo, timeout=ironing_job_timeout(), max_tries=2),
     ]
 
     cron_jobs = [

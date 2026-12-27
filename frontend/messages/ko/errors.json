@@ -89,6 +89,8 @@
   "LEGACY_IDENTITY_CONFLICT": "이 사용자 이름은 다른 이메일 주소를 쓰는 이전 계정에 속해 있어요.",
   "LOCATION_NOT_SET": "날씨 기반 추천을 받으려면 설정에서 위치를 지정해 주세요.",
   "LOCATION_UNRESOLVED": "위치를 찾을 수 없어요. 설정에서 확인해 주세요.",
+  "IRONED_PHOTO_NOT_FOUND": "이 버전은 더 이상 없어요.",
+  "ITEM_NOT_IRONABLE": "옷만 다림질할 수 있어요. 신발, 가방, 액세서리는 안 돼요.",
   "LOOK_NOT_FOUND": "이 코디는 더 이상 없어요.",
   "MATTERMOST_WEBHOOK_INVALID": "올바른 Mattermost 웹훅 URL이 아니에요.",
   "MATTERMOST_WEBHOOK_NOT_HTTPS": "웹훅 URL은 HTTPS를 사용해야 해요.",

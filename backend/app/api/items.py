@@ -66,6 +66,7 @@ from app.schemas.item import (
 )
 from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
+from app.services.ironing_service import ironed_picture_paths
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, CodedValueError, http_error
@@ -142,7 +143,7 @@ async def _resolve_bulk_item_ids(
     return item_ids, next_cursor, has_more
 
 
-def _refuse_archived(item: ClothingItem) -> None:
+def refuse_archived(item: ClothingItem) -> None:
     if item.is_archived:
         raise CodedHTTPException(status.HTTP_409_CONFLICT, "ITEM_ARCHIVED", "Item is archived")
 
@@ -585,6 +586,7 @@ async def bulk_delete_items(
                 continue
 
             files = _photo_files(item, *item.additional_images)
+            files |= await ironed_picture_paths(db, item.id)
             await item_service.delete(item)
             # Only once the row is gone for good, so a failed commit never leaves an item without photos.
             await db.commit()
@@ -1374,6 +1376,7 @@ async def delete_item(
 
     image_service = ImageService()
     files = _photo_files(item, *item.additional_images)
+    files |= await ironed_picture_paths(db, item.id)
     await item_service.delete(item)
     # Only once the row is gone for good, so a failed commit never leaves an item without photos.
     await db.commit()
@@ -1424,7 +1427,7 @@ async def set_item_away(
     item = await ItemService(db).get_by_id(item_id, current_user.id)
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-    _refuse_archived(item)
+    refuse_archived(item)
     if request.until and request.until <= get_user_today(current_user):
         raise CodedHTTPException(
             status.HTTP_400_BAD_REQUEST, "AWAY_UNTIL_PAST", "The day it is back must be after today"
@@ -1613,7 +1616,7 @@ async def trigger_ai_analysis(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-    _refuse_archived(item)
+    refuse_archived(item)
 
     if not settings.effective_ai_vision_enabled:
         await item_service.mark_pending(item, set_ready=True)
@@ -1722,7 +1725,7 @@ async def retag_item(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-    _refuse_archived(item)
+    refuse_archived(item)
 
     item = await item_service.mark_pending(item)
     return ItemResponse.model_validate(item)
@@ -1739,7 +1742,7 @@ async def cancel_item_analysis(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-    _refuse_archived(item)
+    refuse_archived(item)
 
     if item.status != ItemStatus.processing:
         return ItemResponse.model_validate(item)
@@ -1792,7 +1795,7 @@ def _photo_files(*photos: ClothingItem | ItemImage) -> dict[str, str | None]:
     }
 
 
-async def _rewrite_item_image(
+async def rewrite_item_image(
     db: AsyncSession,
     item: ClothingItem,
     rewrite: Callable[[dict[str, str | None]], dict[str, str | None]],
@@ -1831,7 +1834,7 @@ async def rotate_item_image(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-    _refuse_archived(item)
+    refuse_archived(item)
 
     if not item.image_path:
         raise CodedHTTPException(
@@ -1839,7 +1842,7 @@ async def rotate_item_image(
         )
 
     try:
-        await _rewrite_item_image(
+        await rewrite_item_image(
             db, item, lambda paths: ImageService().rotate_image(paths["image_path"], direction)
         )
         return ItemResponse.model_validate(item)
@@ -1872,7 +1875,7 @@ async def remove_item_background(
             status.HTTP_400_BAD_REQUEST, "ITEM_HAS_NO_IMAGE", "Item has no image"
         )
 
-    _refuse_archived(item)
+    refuse_archived(item)
 
     claim = await item_service.claim_for_image_job(
         item.id, current_user.id, ProcessingKind.background_removal
@@ -1923,7 +1926,7 @@ async def restore_item_original(
 
     if not item:
         raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
-    _refuse_archived(item)
+    refuse_archived(item)
 
     def restore(paths: dict[str, str | None]) -> dict[str, str | None]:
         if not paths["original_image_path"]:
@@ -1932,7 +1935,7 @@ async def restore_item_original(
         return {**restored, "original_image_path": None}
 
     try:
-        await _rewrite_item_image(db, item, restore)
+        await rewrite_item_image(db, item, restore)
     except CodedHTTPException:
         raise
     except ValueError as e:

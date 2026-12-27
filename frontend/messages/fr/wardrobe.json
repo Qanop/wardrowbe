@@ -298,7 +298,7 @@
       "splitPhoto": "Diviser la photo",
       "suggestOutfit": "Créer une tenue avec cet article",
       "toggleFavorite": "Basculer le favori",
-      "undoBackgroundRemoval": "Annuler la suppression de l'arrière-plan"
+      "undoBackgroundRemoval": "Restaurer la photo d'origine"
     },
     "type": "Type",
     "unrecognizedType": "L’IA a détecté « {value} », qui n’est pas un type pris en charge. Choisissez le type le plus proche ci-dessous ; vous pouvez garder « {value} » comme sous-type.",
@@ -436,5 +436,24 @@
     "back": "C'est de retour",
     "done": "{name} reste dans ta garde-robe, mais n'est plus suggéré pour l'instant.",
     "returned": "{name} peut de nouveau être suggéré."
+  },
+  "ironing": {
+    "action": "Repasser cette pièce",
+    "compare": "Comparer",
+    "description": "Crée trois versions lisses et bien présentées de la photo. Comparez la couleur, le motif et la longueur avec votre photo, puis gardez la meilleure.",
+    "enlarge": "Agrandir : {label}",
+    "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "hint": "Créée par IA. De petits détails peuvent différer du vrai vêtement. Les versions non utilisées sont supprimées après une semaine.",
+    "keep": "Garder ma photo",
+    "original": "Votre photo",
+    "retry": "Trois nouvelles versions",
+    "start": "Repasser",
+    "title": "Repasser cette pièce",
+    "use": "Utiliser cette photo",
+    "useLabel": "Utiliser la version {number}",
+    "used": "La pièce affiche la photo repassée. Vous pouvez restaurer l'original à tout moment.",
+    "version": "Version {number}",
+    "working": "Repassage en cours… chaque version apparaît dès qu'elle est prête.",
+    "zoomHint": "Cliquez sur une image pour zoomer les deux au même endroit, puis déplacez-vous pour l'explorer."
   }
 }

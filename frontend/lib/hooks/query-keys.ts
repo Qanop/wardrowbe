@@ -110,6 +110,7 @@ export const queryKeys = {
     picture: (outfitId: string) => [...TRY_ON, 'picture', outfitId] as const,
     newLooks: [...TRY_ON, 'new-looks'] as const,
     improved: (outfitId: string) => [...TRY_ON, 'improved', outfitId] as const,
+    ironing: (itemId: string) => [...TRY_ON, 'ironing', itemId] as const,
   },
   pairings: {
     all: PAIRINGS,

@@ -298,7 +298,7 @@
       "splitPhoto": "Foto aufteilen",
       "suggestOutfit": "Outfit mit diesem Teil erstellen",
       "toggleFavorite": "Favorit umschalten",
-      "undoBackgroundRemoval": "Hintergrundentfernung rückgängig machen"
+      "undoBackgroundRemoval": "Originalfoto wiederherstellen"
     },
     "type": "Typ",
     "unrecognizedType": "Die KI hat „{value}“ erkannt, das ist kein unterstützter Typ. Wähle unten den passendsten Typ; „{value}“ kannst du als Untertyp behalten.",
@@ -436,5 +436,24 @@
     "back": "Ist wieder da",
     "done": "{name} bleibt im Kleiderschrank, wird aber vorerst nicht vorgeschlagen.",
     "returned": "{name} kann wieder vorgeschlagen werden."
+  },
+  "ironing": {
+    "action": "Teil bügeln",
+    "compare": "Vergleichen",
+    "description": "Macht drei glatte, ordentlich ausgelegte Versionen des Fotos. Vergleiche Farbe, Muster und Länge mit deinem Foto und nimm die beste.",
+    "enlarge": "Vergrößern: {label}",
+    "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "hint": "Von KI erstellt. Kleine Details können vom echten Kleidungsstück abweichen. Nicht genutzte Versionen werden nach einer Woche gelöscht.",
+    "keep": "Mein Foto behalten",
+    "original": "Dein Foto",
+    "retry": "Drei neue Versionen",
+    "start": "Bügeln",
+    "title": "Teil bügeln",
+    "use": "Dieses Foto nehmen",
+    "useLabel": "Version {number} nehmen",
+    "used": "Das Teil zeigt jetzt das gebügelte Foto. Du kannst das Original jederzeit wiederherstellen.",
+    "version": "Version {number}",
+    "working": "Wird gebügelt … jede Version erscheint, sobald sie fertig ist.",
+    "zoomHint": "Klicke auf ein Bild, um beide an derselben Stelle zu vergrößern. Bewege dich dann, um dich umzusehen."
   }
 }

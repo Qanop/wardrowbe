@@ -114,6 +114,19 @@ About 30 pictures of one person in one outfit (checked shirt, gray trousers), so
 - A back view is invented when the garment was photographed only from the front. Say so in the interface.
 - Ask for consent, keep the photo private, label the result as made by AI, and let people delete both.
 
+## Prompts for smoothing a photo of a garment
+
+klein 4B, 1 megapixel, one input photo, about 17 s per picture on the laptop. Tried on nine real garments on a hanger, with random seeds and judged by eye, so take it as a direction and not as a measurement.
+
+- **Do not list details.** "Keep the sleeves, pockets, logo and buttons" adds them: trousers grew sleeves, a T-shirt a pocket, a sweater a row of buttons.
+- **Name only what the garment has.** "Both legs straight next to each other" for trousers, nothing about legs for the rest.
+- **"Same colours, brightness and shades" works, "exact colour and darkness" does not**: it made everything darker.
+- **Naming the colour helps when the name is right.** Without it a blue top turned gray in some pictures. With a wrong name (gray for taupe trousers) the picture took the wrong colour. Make versions of both kinds and let the person choose.
+- **"Symmetrical" flattens an uneven cut.** A poncho that buttons at the side became a T-shirt. "Where its left and right side differ in the picture, they stay different, and a row of buttons stays on its side" brought the buttons back, but put buttons on a sweater. Use it only for uneven garments.
+- **What the photo cuts off is made up**, such as a hem or a sleeve outside the frame.
+- **Labels and small text are never right.** The model writes something that looks like a label.
+- **The seed changes a lot.** The same text gave a good and a bad picture of the same garment, so offer several and a retry.
+
 ## Getting usable answers from a small language model
 
 1. **Send a JSON schema** as `response_format` (`{"type": "json_schema", "json_schema": {"name": "...", "schema": {...}}}`) to `/v1/chat/completions`. It also works together with a photo.

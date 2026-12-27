@@ -1,0 +1,158 @@
+"""Smooth versions of an item's photo. The user takes one, asks for others or keeps the photo."""
+
+import logging
+from typing import Annotated, Literal
+from uuid import UUID
+
+from arq import create_pool
+from fastapi import APIRouter, Depends, status
+from pydantic import BaseModel
+
+from app.api.items import refuse_archived, rewrite_item_image
+from app.api.try_on import CurrentUser, require_try_on
+from app.database import DbSession
+from app.models.ironing import IronedPhoto
+from app.models.item import ClothingItem
+from app.schemas.item import ItemResponse
+from app.services.image_service import ImageService
+from app.services.ironing_service import IroningService, can_be_ironed
+from app.services.item_service import ItemService
+from app.utils.errors import CodedHTTPException, http_error
+from app.utils.rate_limit import rate_limit_by_user
+from app.utils.signed_urls import sign_image_url
+from app.workers.queues import TAGGING_QUEUE
+from app.workers.settings import get_redis_settings
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/items/{item_id}/ironing", tags=["Ironing"])
+
+
+class IronedVersion(BaseModel):
+    id: UUID
+    status: Literal["working", "ready", "failed"]
+    image_url: str | None
+    error_code: str | None
+
+
+class IronedVersions(BaseModel):
+    versions: list[IronedVersion]
+
+
+async def _own_item(item_id: UUID, db: DbSession, current_user: CurrentUser) -> ClothingItem:
+    item = await ItemService(db).get_by_id(item_id, current_user.id)
+    if not item:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "ITEM_NOT_FOUND", "Item not found")
+    return item
+
+
+OwnItem = Annotated[ClothingItem, Depends(_own_item)]
+
+
+def _response(version: IronedPhoto) -> IronedVersion:
+    if version.job_id:
+        state = "working"
+    else:
+        state = "ready" if version.image_path else "failed"
+    return IronedVersion(
+        id=version.id,
+        status=state,
+        image_url=sign_image_url(version.image_path) if version.image_path else None,
+        error_code=version.error_code,
+    )
+
+
+async def _all(service: IroningService, item: ClothingItem) -> IronedVersions:
+    return IronedVersions(versions=[_response(v) for v in await service.versions(item)])
+
+
+def _delete_files(paths: list[str]) -> None:
+    ImageService().delete_images(dict(enumerate(paths)))
+
+
+async def _queue(service: IroningService, item_id: UUID, job_id: str) -> None:
+    try:
+        redis = await create_pool(get_redis_settings())
+        try:
+            await redis.enqueue_job(
+                "iron_item_photo",
+                str(service.user_id),
+                str(item_id),
+                _job_id=job_id,
+                _queue_name=TAGGING_QUEUE,
+            )
+        finally:
+            await redis.aclose()
+    except Exception as e:
+        logger.error("Could not queue the ironing of a photo: %s", e)
+        await service.fail(job_id, "COMFYUI_FAILED")
+
+
+@router.get("", response_model=IronedVersions)
+async def get_ironed_versions(
+    item: OwnItem, db: DbSession, current_user: CurrentUser
+) -> IronedVersions:
+    return await _all(IroningService(db, current_user.id), item)
+
+
+@router.post(
+    "",
+    response_model=IronedVersions,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_try_on)],
+)
+async def iron_item(item: OwnItem, db: DbSession, current_user: CurrentUser) -> IronedVersions:
+    """Make three new versions of the photo, in place of the last ones. Asking again while they
+    are being made changes nothing."""
+    refuse_archived(item)
+    if not item.image_path:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "ITEM_HAS_NO_IMAGE", "Item has no image"
+        )
+    if not can_be_ironed(item.type):
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "ITEM_NOT_IRONABLE", "Only clothes can be ironed"
+        )
+    await rate_limit_by_user(current_user.id, "try-on", max_requests=10, window_seconds=60)
+    service = IroningService(db, current_user.id)
+    job_id, unused = await service.start(item)
+    _delete_files(unused)
+    if job_id:
+        await _queue(service, item.id, job_id)
+    return await _all(service, item)
+
+
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_ironed_versions(item: OwnItem, db: DbSession, current_user: CurrentUser) -> None:
+    """Keep the photo as it is. Also stops versions that are still being made."""
+    _delete_files(await IroningService(db, current_user.id).delete(item.id))
+
+
+@router.post("/{version_id}/use", response_model=ItemResponse)
+async def use_ironed_version(
+    version_id: UUID, item: OwnItem, db: DbSession, current_user: CurrentUser
+) -> ItemResponse:
+    """Show this version as the item's photo. The photo it replaces can be restored."""
+    refuse_archived(item)
+    service = IroningService(db, current_user.id)
+    gone = CodedHTTPException(
+        status.HTTP_404_NOT_FOUND, "IRONED_PHOTO_NOT_FOUND", "This version no longer exists"
+    )
+    version = next((v for v in await service.versions(item) if v.id == version_id), None)
+    if version is None or not version.image_path:
+        raise gone
+    source, picture = version.source_path, version.image_path
+
+    def use(paths: dict[str, str | None]) -> dict[str, str | None]:
+        if paths["image_path"] != source:
+            raise gone
+        return ImageService().use_picture(picture, source, paths["original_image_path"])
+
+    try:
+        await rewrite_item_image(db, item, use)
+    except ValueError as e:
+        raise http_error(status.HTTP_400_BAD_REQUEST, e, "IMAGE_FILE_MISSING") from None
+    # The response comes first: deleting expires nothing the client needs to see.
+    response = ItemResponse.model_validate(item)
+    _delete_files(await service.delete(item.id))
+    return response
