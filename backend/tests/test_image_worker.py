@@ -92,6 +92,11 @@ class TestWorkerSplit:
         assert rotate_item_image_job not in WorkerSettings.functions
         assert remove_item_background_job not in WorkerSettings.functions
 
+    def test_a_photo_gets_a_second_chance_after_a_restart(self):
+        # With one try, arq drops the job a stopped worker was at, and the item waits until it is
+        # declared lost.
+        assert ImageWorkerSettings.max_tries == 2
+
     def test_image_worker_can_abort_jobs(self):
         # cancel-analysis aborts a queued rotate or background removal.
         assert ImageWorkerSettings.allow_abort_jobs is True

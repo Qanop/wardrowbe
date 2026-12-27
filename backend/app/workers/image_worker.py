@@ -43,10 +43,10 @@ class ImageWorkerSettings:
 
     max_jobs = get_settings().image_worker_concurrency
     job_timeout = get_settings().image_job_timeout
-    # Both jobs catch their own failures and record an error status, so arq
-    # never sees a raised exception to retry. Re-running a failed deterministic
-    # image op would just reproduce the same failure.
-    max_tries = 1
+    # Both jobs catch their own failures and record an error status, so arq only sees a job again when
+    # the worker was stopped in the middle of it. Then it gets a second chance, but not more: a photo
+    # that uses up the memory would stop the worker every time.
+    max_tries = 2
     health_check_interval = 30
     allow_abort_jobs = True
 
