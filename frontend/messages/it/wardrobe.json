@@ -252,6 +252,12 @@
       "logEarlierWear": "Registra un utilizzo in una data precedente"
     },
     "brand": "Marca",
+    "browse": {
+      "label": "Sfoglia i capi",
+      "next": "Capo successivo",
+      "position": "{name} - {position} di {total}",
+      "previous": "Capo precedente"
+    },
     "name": "Nome",
     "neverSuggest": {
       "error": "Impossibile aggiornare questa impostazione",

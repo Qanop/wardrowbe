@@ -6,7 +6,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
-import { ItemDetailDialog } from '@/components/item-detail-dialog';
+import { type ItemBrowsing, ItemDetailDialog } from '@/components/item-detail-dialog';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import type { Item } from '@/lib/types';
@@ -46,7 +46,7 @@ const item = {
   effective_wash_interval: 3,
 } as unknown as Item;
 
-function renderDialog(preferences?: object) {
+function renderDialog(preferences?: object, browse?: ItemBrowsing) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -60,7 +60,7 @@ function renderDialog(preferences?: object) {
   const dialog = (props: Partial<Item>) => (
     <QueryClientProvider client={client}>
       <NextIntlClientProvider locale="en" messages={messages} onError={() => {}}>
-        <ItemDetailDialog item={{ ...item, ...props } as Item} open onOpenChange={() => {}} />
+        <ItemDetailDialog item={{ ...item, ...props } as Item} open onOpenChange={() => {}} browse={browse} />
       </NextIntlClientProvider>
     </QueryClientProvider>
   );
@@ -123,5 +123,41 @@ describe('the original photo', () => {
     const { rerender } = renderDialog({ show_original_photo: true });
     rerender({ original_image_path: null, original_image_url: null });
     expect(screen.queryByAltText(itemDetail.view.originalPhoto)).toBeNull();
+  });
+});
+
+describe('browsing', () => {
+  const setup = (more: object = {}) => {
+    const browse = { position: 2, total: 3, onPrevious: vi.fn(), onNext: vi.fn(), ...more };
+    renderDialog(undefined, browse);
+    return browse;
+  };
+  const press = (key: string, on: Element = screen.getByRole('dialog')) => fireEvent.keyDown(on, { key });
+
+  it('goes left and right with the arrow keys and the buttons', () => {
+    const browse = setup();
+    expect(screen.getByText('Shirt - 2 of 3')).toBeInTheDocument();
+    press('ArrowRight');
+    fireEvent.click(screen.getByRole('button', { name: itemDetail.browse.next }));
+    expect(browse.onNext).toHaveBeenCalledTimes(2);
+    press('ArrowLeft');
+    expect(browse.onPrevious).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops at the end of the list', () => {
+    setup({ onNext: undefined });
+    const next = screen.getByRole('button', { name: itemDetail.browse.next });
+    expect(next).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(next);
+    press('ArrowRight');
+  });
+
+  it('leaves the arrow keys alone while editing', () => {
+    const browse = setup();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit item' }));
+    press('ArrowRight');
+    press('ArrowRight', screen.getAllByRole('textbox')[0]);
+    expect(browse.onNext).not.toHaveBeenCalled();
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 });

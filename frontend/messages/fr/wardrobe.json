@@ -252,6 +252,12 @@
       "logEarlierWear": "Enregistrer un port à une date antérieure"
     },
     "brand": "Marque",
+    "browse": {
+      "label": "Parcourir les articles",
+      "next": "Article suivant",
+      "position": "{name} - {position} sur {total}",
+      "previous": "Article précédent"
+    },
     "name": "Nom",
     "neverSuggest": {
       "error": "Impossible de mettre à jour ce réglage",

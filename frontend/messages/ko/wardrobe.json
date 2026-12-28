@@ -252,6 +252,12 @@
       "logEarlierWear": "이전 날짜의 착용 기록"
     },
     "brand": "브랜드",
+    "browse": {
+      "label": "아이템 넘겨보기",
+      "next": "다음 아이템",
+      "position": "{name} - {total}개 중 {position}번째",
+      "previous": "이전 아이템"
+    },
     "name": "이름",
     "neverSuggest": {
       "error": "설정을 업데이트하지 못했습니다",

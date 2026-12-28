@@ -28,7 +28,7 @@ import { ExportDialog } from '@/components/export-dialog';
 import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
-import { ItemDetailDialog } from '@/components/item-detail-dialog';
+import { type ItemBrowsing, ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
 import { type IroningState, useBulkIronItems, useIroningOverview } from '@/lib/hooks/use-ironing';
@@ -383,6 +383,12 @@ export default function WardrobePage() {
     excludedIds: new Set(),
   });
   const [detailItemId, setDetailItemId] = useState<string | null>(null);
+  // Set while the item window waits for the page before or after this one.
+  const [turning, setTurning] = useState<{
+    from: Item;
+    forward: boolean;
+    browse: ItemBrowsing;
+  } | null>(null);
   const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
   const [typeFilter, setTypeFilter] = useState<string>(() => searchParams.get('type') ?? 'all');
   const [sortIndex, setSortIndex] = useState(() => {
@@ -509,7 +515,48 @@ export default function WardrobePage() {
   // Get selected item: try from list first, then fetch individually (for deep-link from outfit pages)
   const listItem = detailItemId ? items.find((i) => i.id === detailItemId) || null : null;
   const { data: fetchedItem } = useItem(detailItemId && !listItem ? detailItemId : '');
-  const detailItem = listItem || fetchedItem || null;
+  const detailItem = listItem || fetchedItem || turning?.from || null;
+
+  const listIndex = listItem ? items.indexOf(listItem) : -1;
+  // A choice can take the open item out of the filtered list. The next one then has its place.
+  const [lastIndex, setLastIndex] = useState(-1);
+  useEffect(() => {
+    if (!detailItemId) setLastIndex(-1);
+    else if (listIndex >= 0) setLastIndex(listIndex);
+  }, [detailItemId, listIndex]);
+
+  useEffect(() => {
+    if (!turning || isLoading) return;
+    const arrived = turning.forward ? data?.items[0] : data?.items.at(-1);
+    if (arrived) setDetailItemId(arrived.id);
+    setTurning(null);
+  }, [turning, isLoading, data]);
+
+  const place = listIndex >= 0 ? listIndex : lastIndex;
+  const browseTo = (index: number, forward: boolean) => {
+    const target = items[index];
+    if (target) return () => setDetailItemId(target.id);
+    const nextPage = forward ? page + 1 : page - 1;
+    if (!detailItem || nextPage < 1 || (forward && page * pageSize >= total)) return undefined;
+    return () => {
+      setTurning({
+        from: detailItem,
+        forward,
+        browse: { position: (page - 1) * pageSize + place + 1, total },
+      });
+      setPage(nextPage);
+    };
+  };
+  const browse: ItemBrowsing | undefined = turning
+    ? turning.browse
+    : place < 0 || total === 0
+      ? undefined
+      : {
+          position: Math.min((page - 1) * pageSize + place + 1, total),
+          total,
+          onPrevious: browseTo(place - 1, false),
+          onNext: browseTo(listIndex >= 0 ? place + 1 : place, true),
+        };
 
   // Wardrobe-wide, from the server: counting the current page only capped the
   // badge at the page size, so a 100-image upload still read "20 analyzing".
@@ -1160,9 +1207,11 @@ export default function WardrobePage() {
       <ItemDetailDialog
         item={detailItem}
         open={!!detailItemId}
+        browse={browse}
         onOpenChange={(open) => {
           if (!open) {
             setDetailItemId(null);
+            setTurning(null);
             // Clear only the ?item= param, keep filters/page/sort intact
             if (searchParams.has('item')) {
               const params = new URLSearchParams(searchParams.toString());

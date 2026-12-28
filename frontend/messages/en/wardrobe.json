@@ -252,6 +252,12 @@
       "logEarlierWear": "Log a wear on an earlier date"
     },
     "brand": "Brand",
+    "browse": {
+      "label": "Browse items",
+      "next": "Next item",
+      "position": "{name} - {position} of {total}",
+      "previous": "Previous item"
+    },
     "name": "Name",
     "neverSuggest": {
       "error": "Couldn't update this setting",

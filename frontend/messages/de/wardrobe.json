@@ -252,6 +252,12 @@
       "logEarlierWear": "Tragen an einem früheren Datum erfassen"
     },
     "brand": "Marke",
+    "browse": {
+      "label": "Kleidungsstücke durchblättern",
+      "next": "Nächstes Kleidungsstück",
+      "position": "{name} - {position} von {total}",
+      "previous": "Vorheriges Kleidungsstück"
+    },
     "name": "Name",
     "neverSuggest": {
       "error": "Einstellung konnte nicht aktualisiert werden",

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { type KeyboardEvent, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import {
@@ -117,7 +117,20 @@ interface ItemDetailDialogProps {
   item: Item | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Left and right to the other items of the list this one was opened from. */
+  browse?: ItemBrowsing;
 }
+
+export interface ItemBrowsing {
+  position: number;
+  total: number;
+  onPrevious?: () => void;
+  onNext?: () => void;
+}
+
+// Here the arrow keys already have a meaning.
+const USES_ARROWS =
+  'input, textarea, select, [contenteditable="true"], [role="combobox"], [role="slider"], [role="radio"], [role="tab"], [role="menu"]';
 
 // Images now use signed URLs from backend (item.image_url, item.thumbnail_url)
 
@@ -156,7 +169,7 @@ function editFormFromItem(item: Item): EditForm {
   };
 }
 
-export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogProps) {
+export function ItemDetailDialog({ item, open, onOpenChange, browse }: ItemDetailDialogProps) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('wardrobe.itemDetail');
   const tc = useTranslations('common');
@@ -443,10 +456,23 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const hasAiTags = !!(tags.colors?.length || tags.pattern || tags.material ||
                    tags.style?.length || tags.season?.length || tags.formality || tags.fit);
 
+  const handleArrowKeys = (event: KeyboardEvent<HTMLElement>) => {
+    const step = { ArrowLeft: browse?.onPrevious, ArrowRight: browse?.onNext }[event.key];
+    const target = event.target as HTMLElement;
+    if (!step || isEditing || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // React also reports the keys of the windows opened from here, such as the ironing.
+    if (!event.currentTarget.contains(target) || target.closest(USES_ARROWS)) return;
+    event.preventDefault();
+    step();
+  };
+
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden [&>button]:hidden">
+        <DialogContent
+          className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden [&>button]:hidden"
+          onKeyDown={handleArrowKeys}
+        >
           {/* Header - sticky */}
           <DialogHeader className="flex flex-row items-center gap-2 space-y-0 p-4 border-b flex-shrink-0">
             {/* Below sm the title keeps its 45% cap and the actions stay in a
@@ -1376,6 +1402,43 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
               </div>
             )}
           </div>
+          {browse && !isEditing && (
+            <nav
+              aria-label={t('browse.label')}
+              className="flex items-center justify-between gap-2 border-t px-4 py-2 flex-shrink-0"
+            >
+              {/* Not `disabled`: a focused button that gets disabled swallows the arrow keys. */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="aria-disabled:opacity-30"
+                aria-disabled={!browse.onPrevious}
+                aria-label={t('browse.previous')}
+                title={t('browse.previous')}
+                onClick={browse.onPrevious}
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </Button>
+              <p aria-live="polite" className="min-w-0 truncate text-sm text-muted-foreground">
+                {t('browse.position', {
+                  name: item.name || typeLabel(item.type),
+                  position: browse.position,
+                  total: browse.total,
+                })}
+              </p>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="aria-disabled:opacity-30"
+                aria-disabled={!browse.onNext}
+                aria-label={t('browse.next')}
+                title={t('browse.next')}
+                onClick={browse.onNext}
+              >
+                <ChevronRight className="h-5 w-5" />
+              </Button>
+            </nav>
+          )}
         </DialogContent>
       </Dialog>
 

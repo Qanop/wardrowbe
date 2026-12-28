@@ -252,6 +252,12 @@
       "logEarlierWear": "记录更早日期的穿着"
     },
     "brand": "品牌",
+    "browse": {
+      "label": "浏览衣物",
+      "next": "下一件",
+      "position": "{name} - 第 {position} 件，共 {total} 件",
+      "previous": "上一件"
+    },
     "name": "名称",
     "neverSuggest": {
       "error": "无法更新此设置",

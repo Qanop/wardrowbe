@@ -252,6 +252,12 @@
       "logEarlierWear": "以前の日付で着用を記録"
     },
     "brand": "ブランド",
+    "browse": {
+      "label": "アイテムを順に見る",
+      "next": "次のアイテム",
+      "position": "{name} - {total}件中{position}件目",
+      "previous": "前のアイテム"
+    },
     "name": "名前",
     "neverSuggest": {
       "error": "この設定を更新できませんでした",
