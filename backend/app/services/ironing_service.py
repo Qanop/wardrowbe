@@ -48,21 +48,28 @@ def _by_type(item: ClothingItem) -> str:
     return f"{kind} with {length}" if length else kind
 
 
-def ironing_prompts(item: ClothingItem) -> list[str]:
-    """One for each version.
+def ironing_prompts(item: ClothingItem, corrections: str | None = None) -> list[str]:
+    """One for each version. `corrections` is what the user says was wrong with earlier ones.
 
     Naming the colours helps the model to keep them: without, a blue top turned gray. But a wrong name
     ends up in the picture, and dark clothes are sometimes tagged wrong. So one version goes by the
-    photo alone.
+    photo alone. With corrections all do, because the wrong name may be what is corrected.
     """
     known = item.type in ITEM_ROLE
-    named = described(item) if known else _by_type(item)
+    named = described(item) if known and not corrections else _by_type(item)
     shape = _shape(item)
-    return [
+    prompts = [
         _prompt(f"Iron the {named}", FLAT, shape),
         _prompt(f"Iron the {_by_type(item)}", FLAT, shape),
         _prompt(f"Iron the {named}", FLOATING, shape),
     ]
+    if corrections:
+        note = (
+            " An earlier picture showed this garment wrong. Its owner knows the real one, and what "
+            f"they say comes before everything else: {corrections}"
+        )
+        prompts = [prompt + note for prompt in prompts]
+    return prompts
 
 
 def cut_out_prompt(item: ClothingItem) -> str | None:

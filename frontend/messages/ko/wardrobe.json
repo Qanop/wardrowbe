@@ -448,6 +448,8 @@
   "ironing": {
     "action": "다림질하기",
     "compare": "비교하기",
+    "corrections": "무엇을 고칠까요?",
+    "correctionsPlaceholder": "예: 색상은 검은색이 아니라 짙은 녹색이에요. 목 부분의 갈색 라벨을 남겨 주세요.",
     "description": "주름 없이 가지런히 펼친 사진을 세 장 만들어요. 색상, 무늬, 길이를 원래 사진과 비교한 뒤 가장 좋은 것을 사용하세요.",
     "enlarge": "크게 보기: {label}",
     "failed": "잘되지 않았어요. 다시 시도해 주세요.",

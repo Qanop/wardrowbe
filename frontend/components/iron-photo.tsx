@@ -16,9 +16,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { useDescribeError } from '@/lib/errors';
 import {
   canBeIroned,
+  MAX_CORRECTIONS_LENGTH,
   useDeleteIronedVersions,
   useIronedVersions,
   useIronItem,
@@ -87,6 +90,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const take = useTakeIronedVersion(item.id);
   const discard = useDeleteIronedVersions(item.id);
   const [enlarged, setEnlarged] = useState<string | null>(null);
+  const [corrections, setCorrections] = useState('');
   const versions = data?.versions ?? [];
   const finished = versions.flatMap((version, index) =>
     version.image_url
@@ -193,7 +197,22 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
           {(working || iron.isPending) && t('working')}
         </p>
         <p className="text-xs text-muted-foreground">{t('hint')}</p>
-        <DialogFooter className="gap-2 sm:space-x-0">
+        <DialogFooter className="gap-2 sm:space-x-0 sm:items-end">
+          {versions.length > 0 && !working && !iron.isPending && (
+            // The footer runs from bottom to top on a phone.
+            <div className="order-last sm:order-none flex-1 space-y-1.5">
+              <Label htmlFor="ironing-corrections">{t('corrections')}</Label>
+              <Textarea
+                id="ironing-corrections"
+                rows={3}
+                maxLength={MAX_CORRECTIONS_LENGTH}
+                value={corrections}
+                onChange={(e) => setCorrections(e.target.value)}
+                placeholder={t('correctionsPlaceholder')}
+                className="min-h-0"
+              />
+            </div>
+          )}
           {versions.length > 0 && (
             <Button
               variant="outline"
@@ -207,7 +226,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
             <Button
               variant={versions.length > 0 ? 'outline' : 'default'}
               disabled={busy}
-              onClick={() => iron.mutate(undefined, { onError: showError })}
+              onClick={() => iron.mutate(corrections.trim() || undefined, { onError: showError })}
             >
               {versions.length > 0 ? (
                 <RotateCcw className="h-4 w-4 mr-2" aria-hidden="true" />

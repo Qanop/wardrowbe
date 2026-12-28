@@ -448,6 +448,8 @@
   "ironing": {
     "action": "Stira questo capo",
     "compare": "Confronta",
+    "corrections": "Cosa deve cambiare?",
+    "correctionsPlaceholder": "Per esempio: il colore è verde scuro, non nero. Mantieni l'etichetta marrone sul collo.",
     "description": "Crea tre versioni della foto, lisce e ben disposte. Confronta colore, fantasia e lunghezza con la tua foto, poi usa la migliore.",
     "enlarge": "Ingrandisci: {label}",
     "failed": "Non ha funzionato. Riprova.",

@@ -81,9 +81,17 @@ export function useBulkIronItems() {
   );
 }
 
-/** Three versions, in place of the last three. */
+/** The same limit as in the backend. */
+export const MAX_CORRECTIONS_LENGTH = 300;
+
+/** Three versions, in place of the last three. `corrections` says what was wrong with those. */
 export function useIronItem(itemId: string) {
-  return useTryOnMutation((_: void) => api.post<IronedVersions>(`/items/${itemId}/ironing`));
+  return useTryOnMutation((corrections: string | undefined) =>
+    api.post<IronedVersions>(
+      `/items/${itemId}/ironing`,
+      corrections ? { corrections } : undefined
+    )
+  );
 }
 
 export function useDeleteIronedVersions(itemId: string) {

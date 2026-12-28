@@ -448,6 +448,8 @@
   "ironing": {
     "action": "Repasser cette pièce",
     "compare": "Comparer",
+    "corrections": "Que faut-il corriger ?",
+    "correctionsPlaceholder": "Par exemple : la couleur est vert foncé, pas noir. Garder l'étiquette marron au col.",
     "description": "Crée trois versions lisses et bien présentées de la photo. Comparez la couleur, le motif et la longueur avec votre photo, puis gardez la meilleure.",
     "enlarge": "Agrandir : {label}",
     "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",

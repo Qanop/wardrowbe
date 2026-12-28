@@ -204,7 +204,9 @@ async def make_shop_picture(ctx: dict, user_id: str, picture_id: str) -> dict:
         return {"status": "success"}
 
 
-async def iron_item_photo(ctx: dict, user_id: str, item_id: str) -> dict:
+async def iron_item_photo(
+    ctx: dict, user_id: str, item_id: str, corrections: str | None = None
+) -> dict:
     """Make the smooth versions of one item's photo, one after another, in the same queue.
 
     Each is stored as soon as it is done, so the user can take the first without waiting for the
@@ -218,7 +220,7 @@ async def iron_item_photo(ctx: dict, user_id: str, item_id: str) -> dict:
         items = await TryOnService(db, UUID(user_id)).own_items([UUID(item_id)])
         if not wanted or not items:
             return {"status": "cancelled"}
-        prompts = ironing_prompts(items[0])
+        prompts = ironing_prompts(items[0], corrections)
         versions = [(version.id, prompts[version.position]) for version in wanted]
         source = wanted[0].source_path
         server = await TryOnService(db, UUID(user_id)).server()

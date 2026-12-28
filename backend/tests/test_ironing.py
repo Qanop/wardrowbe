@@ -85,6 +85,13 @@ class TestWording:
             assert ("they stay different" in prompt) is uneven
             assert not (uneven and "symmetrical" in prompt)
 
+    def test_corrections_come_before_the_tags(self):
+        item = ClothingItem(type="sweater", primary_color="black", colors=["black"])
+        prompts = ironing_prompts(item, "It is dark green, with a red label")
+        assert len(prompts) == 3
+        for prompt in prompts:
+            assert "black" not in prompt and prompt.endswith("It is dark green, with a red label")
+
     def test_an_item_without_a_type(self):
         assert all(
             "Iron the garment in" in p for p in ironing_prompts(ClothingItem(type="unknown"))
@@ -295,6 +302,22 @@ class TestApi:
         with patch.object(comfyui, "_workflow", return_value=None):
             assert await code(is_archived=False) == "TRY_ON_DISABLED"
         queue.enqueue_job.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_corrections_reach_the_picture(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        url = _url(shirt)
+        too_long = await client.post(url, headers=auth_headers, json={"corrections": "x" * 301})
+        assert too_long.status_code == 422
+        blank = await client.post(url, headers=auth_headers, json={"corrections": "  "})
+        assert blank.status_code == 202 and len(queue.enqueue_job.await_args.args) == 3
+        await _work(queue, session_maker)
+
+        await client.post(url, headers=auth_headers, json={"corrections": " It is green "})
+        with patch.object(worker, "ironing_prompts", wraps=ironing_prompts) as prompts:
+            assert (await _work(queue, session_maker))["status"] == "success"
+        assert prompts.call_args.args[1] == "It is green"
 
     @pytest.mark.asyncio
     async def test_many_at_once(

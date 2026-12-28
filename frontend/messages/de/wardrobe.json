@@ -448,6 +448,8 @@
   "ironing": {
     "action": "Teil bügeln",
     "compare": "Vergleichen",
+    "corrections": "Was soll anders sein?",
+    "correctionsPlaceholder": "Zum Beispiel: Die Farbe ist Dunkelgrün, nicht Schwarz. Das braune Etikett am Kragen soll bleiben.",
     "description": "Macht drei glatte, ordentlich ausgelegte Versionen des Fotos. Vergleiche Farbe, Muster und Länge mit deinem Foto und nimm die beste.",
     "enlarge": "Vergrößern: {label}",
     "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",

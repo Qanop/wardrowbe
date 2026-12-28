@@ -448,6 +448,8 @@
   "ironing": {
     "action": "熨烫这件衣物",
     "compare": "对比",
+    "corrections": "需要修正什么？",
+    "correctionsPlaceholder": "例如：颜色是深绿色，不是黑色。保留领口的棕色标签。",
     "description": "生成三张平整、摆放整齐的照片。请与原照片对比颜色、图案和长度，然后选用最好的一张。",
     "enlarge": "放大：{label}",
     "failed": "没有成功，请重试。",

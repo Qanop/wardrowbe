@@ -448,6 +448,8 @@
   "ironing": {
     "action": "Iron this item",
     "compare": "Compare",
+    "corrections": "What should be different?",
+    "correctionsPlaceholder": "For example: the color is dark green, not black. Keep the brown label at the neck.",
     "description": "Makes three smooth, neatly laid out versions of the photo. Compare the color, pattern and length with your photo, then use the best one.",
     "enlarge": "Enlarge: {label}",
     "failed": "That didn't work. Please try again.",

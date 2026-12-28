@@ -111,6 +111,19 @@ describe('ironing a photo', () => {
     await waitFor(() => expect(calls).toContain('POST /items/i1/ironing'))
   })
 
+  it('sends what should be different along with the wish for new ones', async () => {
+    const calls = show({ versions: [version('v1')] })
+    await open()
+    const box = await screen.findByLabelText('What should be different?')
+    fireEvent.change(box, { target: { value: ' It is dark green ' } })
+    fireEvent.click(await button('Three new versions'))
+    await waitFor(() => expect(calls).toContain('POST /items/i1/ironing'))
+    const [, init] = vi.mocked(global.fetch).mock.calls.find(([, i]) => i?.method === 'POST')!
+    expect(JSON.parse(String(init?.body))).toEqual({ corrections: 'It is dark green' })
+    // Nothing to correct while new ones are made.
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull())
+  })
+
   it('compares a version with the photo on the full screen', async () => {
     show({ versions: [version('v1'), version('v2'), waiting('v3')] })
     await open()

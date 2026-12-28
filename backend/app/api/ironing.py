@@ -6,7 +6,7 @@ from uuid import UUID
 
 from arq import create_pool
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from app.api.items import _resolve_bulk_item_ids, refuse_archived, rewrite_item_image
 from app.api.try_on import CurrentUser, require_try_on
@@ -25,6 +25,8 @@ from app.workers.settings import get_redis_settings
 
 logger = logging.getLogger(__name__)
 
+MAX_CORRECTIONS_LENGTH = 300
+
 router = APIRouter(prefix="/items/{item_id}/ironing", tags=["Ironing"])
 overview_router = APIRouter(prefix="/ironing", tags=["Ironing"])
 
@@ -38,6 +40,13 @@ class IronedVersion(BaseModel):
 
 class IronedVersions(BaseModel):
     versions: list[IronedVersion]
+
+
+class IroningRequest(BaseModel):
+    # What was wrong with the last versions, in the user's own words.
+    corrections: Annotated[
+        str | None, StringConstraints(strip_whitespace=True, max_length=MAX_CORRECTIONS_LENGTH)
+    ] = None
 
 
 class IroningOverview(BaseModel):
@@ -85,7 +94,9 @@ def _delete_files(paths: list[str]) -> None:
     ImageService().delete_images(dict(enumerate(paths)))
 
 
-async def _queue(service: IroningService, item_id: UUID, job_id: str) -> bool:
+async def _queue(
+    service: IroningService, item_id: UUID, job_id: str, corrections: str | None = None
+) -> bool:
     try:
         redis = await create_pool(get_redis_settings())
         try:
@@ -93,6 +104,7 @@ async def _queue(service: IroningService, item_id: UUID, job_id: str) -> bool:
                 "iron_item_photo",
                 str(service.user_id),
                 str(item_id),
+                *([corrections] if corrections else []),
                 _job_id=job_id,
                 _queue_name=TAGGING_QUEUE,
             )
@@ -164,7 +176,12 @@ async def get_ironed_versions(
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(require_try_on)],
 )
-async def iron_item(item: OwnItem, db: DbSession, current_user: CurrentUser) -> IronedVersions:
+async def iron_item(
+    item: OwnItem,
+    db: DbSession,
+    current_user: CurrentUser,
+    request: IroningRequest | None = None,
+) -> IronedVersions:
     """Make three new versions of the photo, in place of the last ones. Asking again while they
     are being made changes nothing."""
     refuse_archived(item)
@@ -181,7 +198,7 @@ async def iron_item(item: OwnItem, db: DbSession, current_user: CurrentUser) -> 
     job_id, unused = await service.start(item)
     _delete_files(unused)
     if job_id:
-        await _queue(service, item.id, job_id)
+        await _queue(service, item.id, job_id, request.corrections if request else None)
     return await _all(service, item)
 
 
