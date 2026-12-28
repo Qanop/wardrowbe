@@ -8,7 +8,7 @@ style suits them.
 import random
 from collections.abc import Collection
 from dataclasses import dataclass, field
-from itertools import product
+from itertools import cycle, islice, product
 from typing import Literal
 
 from app.models.item import ClothingItem
@@ -222,6 +222,74 @@ STYLES: dict[str, Style] = {
         Piece("boots", "{color} leather knee-high boots", ("black", "brown"), "knee-high"),
         dressy=True,
     ),
+    "classicSuit": _style(
+        "cold mild warm",
+        Piece("suit", "classic two-piece {color} wool suit", ("navy", "gray", "black")),
+        Piece("shirt", "crisp {color} dress shirt", ("white", "light-blue"), "button-down"),
+        Piece("tie", "slim {color} silk tie", ("navy", "burgundy", "green", "gray"), "necktie"),
+        Piece("shoes", "polished {color} leather oxford shoes", ("black", "brown"), "oxfords"),
+    ),
+    "eveningSuit": _style(
+        "cold mild warm",
+        Piece("suit", "slim {color} evening suit with satin lapels", ("black", "navy", "burgundy")),
+        Piece("shirt", "{color} evening shirt with hidden buttons", ("white", "black"), "button-down"),
+        Piece("tie", "{color} silk bow tie", ("black", "burgundy"), "bow-tie"),
+        Piece("shoes", "{color} patent leather shoes", ("black",), "oxfords"),
+    ),
+    "linenSuit": _style(
+        "mild warm",
+        Piece("suit", "unstructured {color} linen suit", ("beige", "light-blue", "cream", "tan")),
+        Piece("shirt", "airy {color} linen shirt with an open collar", ("white", "light-blue"), "button-down"),
+        Piece("shoes", "{color} suede loafers", ("tan", "brown"), "loafers"),
+    ),
+    "eveningDress": _style(
+        "cold mild warm",
+        Piece("dress", "long elegant {color} evening gown", ("black", "burgundy", "green", "navy"), "maxi"),
+        Piece("heels", "{color} heeled sandals", ("black", "gold", "silver")),
+        Piece("bag", "small {color} clutch bag held in one hand", ("black", "gold", "silver")),
+        dressy=True,
+    ),
+    "trackSuit": _style(
+        "cold mild",
+        Piece("jacket", "zipped {color} training jacket", ("black", "navy", "gray", "green")),
+        Piece("t-shirt", "plain {color} sports t-shirt", ("white", "gray", "black")),
+        Piece("pants", "tapered {color} joggers", ("black", "navy", "gray"), "joggers"),
+        Piece("sneakers", "{color} running shoes", ("white", "black", "orange")),
+    ),
+    "training": _style(
+        "mild warm",
+        Piece("t-shirt", "fitted {color} sports t-shirt", ("black", "blue", "gray", "red", "white")),
+        Piece("shorts", "short {color} training shorts", ("black", "navy", "gray")),
+        Piece("sneakers", "{color} running shoes", ("white", "black", "orange", "blue")),
+    ),
+    "summerHike": _style(
+        "mild warm",
+        Piece("shirt", "light {color} outdoor shirt with rolled-up sleeves", ("beige", "olive", "light-blue"), "button-down"),
+        Piece("shorts", "{color} hiking shorts with side pockets", ("beige", "gray", "olive", "brown")),
+        Piece("boots", "ankle-high {color} hiking boots", ("brown", "tan"), "ankle"),
+        Piece("hat", "plain {color} cap", ("beige", "olive", "navy")),
+    ),
+}  # fmt: skip
+
+# What the user can look for: the occasions an outfit suggestion offers.
+Occasion = Literal["casual", "office", "formal", "date", "sporty", "outdoor"]
+OCCASION_STYLES: dict[Occasion, tuple[str, ...]] = {
+    "casual": (
+        "streetwear", "workwear", "scandinavian", "retroSport", "rock", "preppy", "western",
+        "seventies", "colorPop", "riviera", "sailor", "resort", "cityShorts", "summerDress",
+        "skirtAndKnit",
+    ),
+    "office": (
+        "quietLuxury", "cityMinimal", "preppy", "softTailoring", "darkAcademia", "scandinavian",
+        "classicSuit", "linenSuit", "skirtAndKnit",
+    ),
+    "formal": ("classicSuit", "eveningSuit", "linenSuit", "eveningDress"),
+    "date": (
+        "quietLuxury", "cityMinimal", "rock", "softTailoring", "darkAcademia", "seventies",
+        "riviera", "linenSuit", "summerDress", "skirtAndKnit", "eveningDress",
+    ),
+    "sporty": ("trackSuit", "training", "retroSport", "techwear", "streetwear"),
+    "outdoor": ("outdoor", "techwear", "workwear", "western", "summerHike"),
 }  # fmt: skip
 
 
@@ -284,6 +352,13 @@ def _goes_together(pieces: Collection[Piece], colors: Collection[str]) -> bool:
     return not any(finding.tone == "improve" for finding in review_outfit(garments, []))
 
 
+def styles_to_choose(taste: Taste) -> dict[Occasion, list[str]]:
+    return {
+        occasion: [name for name in names if taste.dressy or not STYLES[name].dressy]
+        for occasion, names in OCCASION_STYLES.items()
+    }
+
+
 def _colorings(style: Style, taste: Taste) -> list[tuple[str, ...]]:
     """Colours for all the pieces in which they go together."""
     return [
@@ -312,12 +387,14 @@ def _look(name: str, pieces: Collection[Piece], colors: Collection[str], rng: ra
 
 def _surprise(names: list[str], taste: Taste, rng: random.Random) -> NewLook | None:
     """One style with its pieces swapped for the same kind from other styles, in random colours."""
+    # A tie and a suit do not go with a random top, only with what other suits are worn with.
+    relaxed = [n for n in names if all(ITEM_ROLE[p.type] != "suit" for p in STYLES[n].pieces)]
     by_role: dict[str, list[Piece]] = {}
     for name in names:
         for piece in STYLES[name].pieces:
             by_role.setdefault(ITEM_ROLE[piece.type], []).append(piece)
     for _ in range(SURPRISE_TRIES):
-        outline = STYLES[rng.choice(names)].pieces
+        outline = STYLES[rng.choice(relaxed or names)].pieces
         pieces = [rng.choice(by_role[ITEM_ROLE[piece.type]]) for piece in outline]
         choices = [taste.colors(piece) for piece in pieces]
         # Mostly one style again is no surprise.
@@ -342,31 +419,52 @@ def _design(name: str, colorings: list[tuple[str, ...]], taste: Taste, rng: rand
     return _look(name, pieces, colors, rng)
 
 
+def _possible(names: Collection[str], taste: Taste) -> dict[str, list[tuple[str, ...]]]:
+    """The styles that can be made in the user's colours, and how."""
+    return {name: found for name in names if (found := _colorings(STYLES[name], taste))}
+
+
 def design_looks(
     weather: Weather,
     taste: Taste,
     recent: Collection[str] = (),
     rng: random.Random | None = None,
     count: int = LOOKS_A_DAY,
+    occasion: Occasion | None = None,
+    style: str | None = None,
 ) -> list[NewLook]:
-    """`count` looks: a surprise, and the rest each in another style. `recent` are styles shown before, newest first."""
+    """`count` looks: a surprise, and the rest each in another style.
+
+    `recent` are styles shown before, newest first. An `occasion` leaves only its styles; when
+    there are too few, one comes in several colours. A `style` is asked for by name, so it is
+    all there is, whatever the weather.
+    """
     rng = rng or random.Random()
-    possible = {
-        name: colorings
-        for name, style in STYLES.items()
-        if weather in style.weather
-        and (taste.dressy or not style.dressy)
-        and (colorings := _colorings(style, taste))
-    }
+    if style:
+        possible = _possible([style], taste) or _possible([style], Taste())
+    else:
+        names = [
+            name
+            for name in (OCCASION_STYLES[occasion] if occasion else STYLES)
+            if taste.dressy or not STYLES[name].dressy
+        ]
+        possible = _possible([n for n in names if weather in STYLES[n].weather], taste)
+        if occasion and not possible:
+            possible = _possible(names, taste) or _possible(names, Taste())
     names = list(possible)
     rng.shuffle(names)
     # What was not shown lately comes first, then what was shown longest ago.
     order = {name: -position for position, name in reversed(list(enumerate(recent)))}
     names.sort(key=lambda name: order.get(name, -len(recent) - 1))
-    surprise = _surprise(names, taste, rng) if names else None
-    looks = [surprise] if surprise else []
-    styles = names[: count - len(looks)]
-    return [_design(name, possible[name], taste, rng) for name in styles] + looks
+    surprise = _surprise(names, taste, rng) if names and not style else None
+    looks = []
+    for name in islice(cycle(names), count - (surprise is not None)):
+        look = _design(name, possible[name], taste, rng)
+        looks.append(look)
+        # The same style once more looks different.
+        worn = tuple(piece.color for piece in look.pieces)
+        possible[name] = [c for c in possible[name] if c != worn] or possible[name]
+    return [*looks, surprise] if surprise else looks
 
 
 def _bought(piece: dict) -> str:

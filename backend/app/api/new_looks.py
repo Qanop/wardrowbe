@@ -2,18 +2,18 @@
 
 import logging
 from datetime import date
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
 from arq import create_pool
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel
 
 from app.api.try_on import CurrentUser, require_photo, require_try_on
 from app.database import DbSession
 from app.models.try_on import NewLook
-from app.services.image_service import ImageService
 from app.services.new_look_service import NewLookService
+from app.services.new_looks import STYLES, Occasion
 from app.services.preference_service import PreferenceService
 from app.services.try_on_service import TryOnService
 from app.utils.errors import CodedHTTPException
@@ -27,11 +27,24 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/new-looks", tags=["New looks"])
 
 
+def _known_style(value: str) -> str:
+    if value not in STYLES:
+        raise ValueError("Not one of the styles")
+    return value
+
+
 class NewLookPiece(BaseModel):
     type: str
     subtype: str | None
     color: str
     pattern: str
+
+
+class LooksRequest(BaseModel):
+    """What the user is looking for. Without anything, all styles for the weather may come."""
+
+    occasion: Occasion | None = None
+    style: Annotated[str, AfterValidator(_known_style)] | None = None
 
 
 class NewLookResponse(BaseModel):
@@ -40,6 +53,8 @@ class NewLookResponse(BaseModel):
     style: str
     pieces: list[NewLookPiece]
     liked: bool
+    # Whether a copy of the picture is on the inspo board.
+    on_board: bool
     status: Literal["working", "ready", "failed"]
     image_url: str | None
     error_code: str | None
@@ -48,6 +63,9 @@ class NewLookResponse(BaseModel):
 class NewLooksResponse(BaseModel):
     # Whether three looks are made every morning.
     daily: bool
+    # The styles that can be asked for, by occasion.
+    choices: dict[Occasion, list[str]]
+    # Newest first.
     today: list[NewLookResponse]
     liked: list[NewLookResponse]
 
@@ -60,7 +78,7 @@ class LikeRequest(BaseModel):
     liked: bool
 
 
-def _response(look: NewLook) -> NewLookResponse:
+def _response(look: NewLook, on_board: set[UUID]) -> NewLookResponse:
     if look.job_id:
         state = "working"
     else:
@@ -71,6 +89,7 @@ def _response(look: NewLook) -> NewLookResponse:
         style=look.style,
         pieces=[NewLookPiece.model_validate(piece) for piece in look.pieces],
         liked=look.liked,
+        on_board=look.id in on_board,
         status=state,
         image_url=sign_image_url(look.image_path) if look.image_path else None,
         error_code=look.error_code,
@@ -78,10 +97,12 @@ def _response(look: NewLook) -> NewLookResponse:
 
 
 async def _all(service: NewLookService, day: date) -> NewLooksResponse:
+    on_board = await service.on_board()
     return NewLooksResponse(
         daily=await service.is_daily(),
-        today=[_response(look) for look in await service.looks(day)],
-        liked=[_response(look) for look in await service.liked()],
+        choices=await service.choices(),
+        today=[_response(look, on_board) for look in await service.looks(day)],
+        liked=[_response(look, on_board) for look in await service.liked()],
     )
 
 
@@ -118,15 +139,17 @@ async def get_new_looks(db: DbSession, current_user: CurrentUser) -> NewLooksRes
     status_code=status.HTTP_202_ACCEPTED,
     dependencies=[Depends(require_try_on)],
 )
-async def make_new_looks(db: DbSession, current_user: CurrentUser) -> NewLooksResponse:
-    """Design three looks and queue their pictures. They replace the ones of today that were not
-    liked. Asking again while pictures are being made changes nothing."""
+async def make_new_looks(
+    db: DbSession, current_user: CurrentUser, body: LooksRequest | None = None
+) -> NewLooksResponse:
+    """Design three more looks and queue their pictures. Asking again while pictures are being
+    made changes nothing."""
     await require_photo(TryOnService(db, current_user.id))
     await rate_limit_by_user(current_user.id, "try-on", max_requests=10, window_seconds=60)
     service = NewLookService(db, current_user.id)
     today = get_user_today(current_user)
-    looks, unused = await service.design(current_user, today, replace=True)
-    ImageService().delete_images(dict(enumerate(unused)))
+    wanted = body or LooksRequest()
+    looks = await service.design(current_user, today, occasion=wanted.occasion, style=wanted.style)
     await _queue(service, looks)
     return await _all(service, today)
 
@@ -155,6 +178,19 @@ async def retry_new_look(look_id: UUID, db: DbSession, current_user: CurrentUser
     _require_found(await service.look(look_id) is not None)
     look = await service.retry(look_id)
     await _queue(service, [look] if look else [])
+
+
+@router.post("/{look_id}/board", status_code=status.HTTP_204_NO_CONTENT)
+async def put_new_look_on_board(look_id: UUID, db: DbSession, current_user: CurrentUser) -> None:
+    """Save a copy of the picture on the inspo board, where it stays until it is deleted."""
+    await rate_limit_by_user(current_user.id, "inspo-photo", max_requests=30, window_seconds=60)
+    try:
+        found = await NewLookService(db, current_user.id).put_on_board(look_id)
+    except FileNotFoundError as e:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "IMAGE_NOT_FOUND", "Image not found"
+        ) from e
+    _require_found(found)
 
 
 @router.patch("/{look_id}", status_code=status.HTTP_204_NO_CONTENT)

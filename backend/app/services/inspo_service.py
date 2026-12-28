@@ -48,11 +48,19 @@ class InspoService:
         )
 
     async def add_look(
-        self, image_path: str, style: str | None = None, garments: list[dict] | None = None
+        self,
+        image_path: str,
+        style: str | None = None,
+        garments: list[dict] | None = None,
+        new_look_id: UUID | None = None,
     ) -> InspoLook:
-        """Garments that are known already need no reading. `style` is set for a new look."""
+        """Garments that are known already need no reading. The rest is set for a new look."""
         look = InspoLook(
-            user_id=self.user_id, image_path=image_path, style=style, garments=garments
+            user_id=self.user_id,
+            image_path=image_path,
+            style=style,
+            garments=garments,
+            new_look_id=new_look_id,
         )
         self.db.add(look)
         await self.db.commit()

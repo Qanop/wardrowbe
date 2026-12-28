@@ -18,6 +18,7 @@ from app.services.comfyui import BUILT_IN_WORKFLOW, ComfyUIError, make_picture, 
 from app.services.new_look_service import KEEP_DAYS, NewLookService
 from app.services.new_looks import (
     NEW_LOOK_POSES,
+    OCCASION_STYLES,
     STYLES,
     SURPRISE,
     Taste,
@@ -44,6 +45,7 @@ from tests.test_try_on import (  # noqa: F401
 )
 
 LOOKS = "/api/v1/new-looks"
+BOARD = "/api/v1/inspo/looks"
 
 
 def _many(weather="cold", taste=Taste(), recent=()):
@@ -52,6 +54,10 @@ def _many(weather="cold", taste=Taste(), recent=()):
         for seed in range(150)
         for look in design_looks(weather, taste, recent, random.Random(seed))
     ]
+
+
+def _worn(look):
+    return frozenset((piece.words, piece.color) for piece in look.pieces)
 
 
 class TestDesign:
@@ -126,6 +132,33 @@ class TestDesign:
         styles = {look.style for look in _many(recent=[*newest, *oldest])}
         assert styles == {*oldest[-2:], SURPRISE}
         assert cold[0] in {look.style for look in _many(recent=cold[1:])}
+
+    def test_every_style_is_for_some_occasion(self):
+        assert {name for names in OCCASION_STYLES.values() for name in names} == set(STYLES)
+
+    @pytest.mark.parametrize("weather", ["cold", "mild", "warm"])
+    @pytest.mark.parametrize("occasion", OCCASION_STYLES)
+    def test_three_looks_for_an_occasion(self, weather, occasion):
+        usual = {
+            name
+            for name in OCCASION_STYLES[occasion]
+            if weather in STYLES[name].weather and not STYLES[name].dressy
+        }
+        assert usual
+        for seed in range(30):
+            looks = design_looks(weather, Taste(), rng=random.Random(seed), occasion=occasion)
+            styles = [look.style for look in looks]
+            assert len(looks) == 3 and set(styles) <= {*usual, SURPRISE}
+            assert len(set(styles)) >= min(3, len(usual))
+            assert len({_worn(look) for look in looks}) == 3
+
+    @pytest.mark.parametrize("style", STYLES)
+    def test_a_style_asked_for_by_name(self, style):
+        # Even with colours that leave nothing of it, and in any weather.
+        for taste in (Taste(), Taste(avoid=frozenset(COLORS))):
+            looks = design_looks("warm", taste, rng=random.Random(1), style=style)
+            assert [look.style for look in looks] == [style] * 3
+            assert len({_worn(look) for look in looks}) == 3
 
     def test_weather(self):
         assert [weather_for(t, "summer") for t in (3, 15, 25, None)] == [
@@ -203,7 +236,8 @@ class TestApi:
     @pytest.mark.asyncio
     async def test_three_looks_with_pictures(self, client, auth_headers, queue, session_maker):
         await _add_photo(client, auth_headers)
-        assert await _get(client, auth_headers) == {"daily": False, "today": [], "liked": []}
+        before = await _get(client, auth_headers)
+        assert (before["daily"], before["today"], before["liked"]) == (False, [], [])
         response = await client.post(LOOKS, headers=auth_headers)
         assert response.status_code == 202
         assert [look["status"] for look in response.json()["today"]] == ["working"] * 3
@@ -219,24 +253,68 @@ class TestApi:
             assert "words" not in look["pieces"][0]
 
     @pytest.mark.asyncio
-    async def test_new_ones_replace_all_but_the_liked(
-        self, client, auth_headers, queue, session_maker
-    ):
+    async def test_more_come_on_top(self, client, auth_headers, queue, session_maker):
         await _add_photo(client, auth_headers)
         await client.post(LOOKS, headers=auth_headers)
         await _run_jobs(queue, session_maker)
-        first, *others = (await _get(client, auth_headers))["today"]
-        url = f"{LOOKS}/{first['id']}"
+        first = (await _get(client, auth_headers))["today"]
+        url = f"{LOOKS}/{first[0]['id']}"
         assert (
             await client.patch(url, json={"liked": True}, headers=auth_headers)
         ).status_code == 204
         today = (await client.post(LOOKS, headers=auth_headers)).json()["today"]
-        assert len(today) == 4 and today[0]["id"] == first["id"]
-        shown = {look["style"] for look in others if look["style"] != SURPRISE}
-        assert not shown & {look["style"] for look in today}
-        assert _file(first["image_url"]).exists()
-        assert not any(_file(look["image_url"]).exists() for look in others)
-        assert [k["id"] for k in (await _get(client, auth_headers))["liked"]] == [first["id"]]
+        assert len(today) == 6
+        assert [look["id"] for look in today[3:]] == [look["id"] for look in first]
+        shown = {look["style"] for look in first if look["style"] != SURPRISE}
+        assert not shown & {look["style"] for look in today[:3]}
+        assert all(_file(look["image_url"]).exists() for look in first)
+        assert [k["id"] for k in (await _get(client, auth_headers))["liked"]] == [first[0]["id"]]
+
+    @pytest.mark.asyncio
+    async def test_what_to_look_for(self, client, auth_headers, queue, session_maker):
+        await _add_photo(client, auth_headers)
+        choices = (await _get(client, auth_headers))["choices"]
+        assert set(choices) == set(OCCASION_STYLES)
+        assert "eveningSuit" in choices["formal"] and "eveningDress" not in choices["formal"]
+        wanted = {"occasion": "office"}
+        response = await client.post(LOOKS, json=wanted, headers=auth_headers)
+        styles = {look["style"] for look in response.json()["today"]}
+        assert styles <= {*choices["office"], SURPRISE}
+        await _run_jobs(queue, session_maker)
+        # Asked for by name, so it comes although it is too cold for it.
+        response = await client.post(LOOKS, json={"style": "resort"}, headers=auth_headers)
+        assert [look["style"] for look in response.json()["today"][:3]] == ["resort"] * 3
+        for wrong in ({"style": "pirate"}, {"style": SURPRISE}, {"occasion": "heist"}):
+            response = await client.post(LOOKS, json=wrong, headers=auth_headers)
+            assert response.status_code == 422
+
+    @pytest.mark.asyncio
+    async def test_one_can_be_put_on_the_board(
+        self,
+        client,
+        auth_headers,
+        queue,
+        session_maker,
+        family_member,  # noqa: F811
+    ):
+        await _add_photo(client, auth_headers)
+        look = (await client.post(LOOKS, headers=auth_headers)).json()["today"][0]
+        url = f"{LOOKS}/{look['id']}/board"
+        # There is no picture yet.
+        assert (await client.post(url, headers=auth_headers)).status_code == 404
+        await _run_jobs(queue, session_maker)
+        assert (await client.post(url, headers=family_member)).status_code == 404
+        for _ in range(2):
+            assert (await client.post(url, headers=auth_headers)).status_code == 204
+        today = (await _get(client, auth_headers))["today"]
+        assert [look["on_board"] for look in today] == [True, False, False]
+        board = (await client.get(BOARD, headers=auth_headers)).json()["looks"]
+        assert [k["style"] for k in board] == [look["style"]]
+        assert board[0]["garment_count"] == len(look["pieces"])
+        assert board[0]["image_url"].split("?")[0] != today[0]["image_url"].split("?")[0]
+        # Once it is taken off the board, it can be put there again.
+        await client.delete(f"{BOARD}/{board[0]['id']}", headers=auth_headers)
+        assert not (await _get(client, auth_headers))["today"][0]["on_board"]
 
     @pytest.mark.asyncio
     async def test_a_failed_one_can_be_tried_again(
@@ -356,9 +434,7 @@ class TestMornings:
         assert (await _get(client, auth_headers))["daily"] is False
 
     @pytest.mark.asyncio
-    async def test_they_become_inspirations(
-        self, client, auth_headers, queue, session_maker
-    ):
+    async def test_they_become_inspirations(self, client, auth_headers, queue, session_maker):
         await _add_photo(client, auth_headers)
         await client.put(f"{LOOKS}/daily", json={"enabled": True}, headers=auth_headers)
         await self._morning(session_maker, queue)
@@ -368,11 +444,15 @@ class TestMornings:
         assert {look["style"] for look in board} == {look["style"] for look in today}
         # The pieces are known, so nothing has to be read before they can be wished for.
         assert all(look["garment_count"] >= 3 for look in board)
+        assert all(look["on_board"] for look in today)
         # Copies, so the ones on the board outlive the ones of the day.
+        async with session_maker() as db:
+            await db.execute(text("DELETE FROM new_looks"))
+            await db.commit()
+        again = await client.get("/api/v1/inspo/looks", headers=auth_headers)
+        assert len(again.json()["looks"]) == 3
+        # Looks asked for by hand stay off the board until they are put there.
         await client.post(LOOKS, headers=auth_headers)
-        assert not any(_file(look["image_url"]).exists() for look in today)
-        assert all(_file(look["image_url"]).exists() for look in board)
-        # Looks asked for by hand stay off the board.
         await _run_jobs(queue, session_maker)
         again = await client.get("/api/v1/inspo/looks", headers=auth_headers)
         assert len(again.json()["looks"]) == 3
@@ -476,3 +556,32 @@ async def test_going_back_leaves_no_picture_of_the_user_on_the_board(db_session,
     count = text("SELECT count(*) FROM inspo_looks WHERE user_id = :user")
     async with migration_downgrade(db_session, "d2e7a9c4f8b3"):
         assert await db_session.scalar(count, {"user": test_user.id}) == 1
+
+
+@pytest.mark.asyncio
+async def test_morning_looks_are_matched_with_their_copies(db_session, test_user):
+    today = get_user_today(test_user)
+    asked = datetime.now(UTC) - timedelta(hours=1)
+    for position, (style, morning) in enumerate((("rock", True), ("preppy", False))):
+        db_session.add(
+            NewLook(
+                id=UUID(int=position + 1),
+                user_id=test_user.id,
+                day=today,
+                position=position,
+                style=style,
+                pieces=[],
+                pose="photo",
+                morning=morning,
+                image_path="y.jpg",
+                requested_at=asked,
+            )
+        )
+        db_session.add(InspoLook(user_id=test_user.id, image_path="x.jpg", style=style))
+    await db_session.commit()
+    async with migration_downgrade(db_session, "a7c4e1f9b2d8"):
+        pass
+    linked = await db_session.execute(
+        select(InspoLook.style, InspoLook.new_look_id).where(InspoLook.user_id == test_user.id)
+    )
+    assert dict(linked.tuples().all()) == {"rock": UUID(int=1), "preppy": None}

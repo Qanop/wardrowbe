@@ -2,7 +2,6 @@ import asyncio
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -30,19 +29,17 @@ from app.services.comfyui import (
 )
 from app.services.image_service import ORIGINAL, ImageService
 from app.services.improve import owned_ids
-from app.services.inspo_service import InspoService
 from app.services.ironing_service import (
     VERSIONS,
     Fix,
     IroningService,
     cut_out_prompt,
-    photo_to_iron,
     delete_old_versions,
     ironing_prompts,
+    photo_to_iron,
 )
 from app.services.new_look_service import NewLookService, delete_old_looks
 from app.services.new_looks import new_look_prompt
-from app.services.outfit_mirror import WornGarment
 from app.services.shop_try_on_service import (
     ShopTryOnService,
     delete_old_shop_pictures,
@@ -144,25 +141,12 @@ async def make_new_look_picture(ctx: dict, user_id: str, look_id: str) -> dict:
         except _NoPictureError as e:
             await service.fail(UUID(look_id), job_id, e.code)
             return {"status": "error"}
-        morning, style, pieces = look.morning, look.style, look.pieces
+        morning = look.morning
         unused = await service.finish(UUID(look_id), job_id, path)
         ImageService().delete_images({"image_path": unused})
         if morning and unused is None:
-            await _put_on_board(InspoService(db, UUID(user_id)), path, style, pieces)
+            await service.put_on_board(UUID(look_id))
         return {"status": "success"}
-
-
-async def _put_on_board(board: InspoService, picture: str, style: str, pieces: list[dict]) -> None:
-    """Keep a copy among the inspirations, with its pieces, so that no AI has to read them."""
-    images = ImageService()
-    garments = [asdict(WornGarment(p["type"], p["color"], p["pattern"])) for p in pieces]
-    content = await asyncio.to_thread(images.get_image_path(picture).read_bytes)
-    copy = await asyncio.to_thread(images.store_owner_only, board.user_id, content, "image/jpeg")
-    try:
-        await board.add_look(copy, style, garments)
-    except Exception:
-        images.delete_images({"image_path": copy})
-        raise
 
 
 async def make_shop_picture(ctx: dict, user_id: str, picture_id: str) -> dict:
@@ -366,8 +350,7 @@ async def _make_looks_of_today(ctx: dict, db: AsyncSession, user: User) -> None:
             again = [await service.retry(look_id) for look_id in await service.not_reached(today)]
             await service.queue(ctx["redis"], [look for look in again if look])
         return
-    looks, unused = await service.design(user, today, replace=False, morning=True)
-    ImageService().delete_images(dict(enumerate(unused)))
+    looks = await service.design(user, today, morning=True)
     await service.queue(ctx["redis"], looks)
 
 

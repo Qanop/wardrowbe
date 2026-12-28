@@ -24,6 +24,10 @@ class InspoLook(Base):
     # The style of the new look it shows (services/new_looks.py). Then it is a picture of the user
     # made from their photo, and is deleted together with that photo.
     style: Mapped[str | None] = mapped_column(String(30))
+    # The look it is a copy of, as long as that one exists.
+    new_look_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("new_looks.id", ondelete="SET NULL"), unique=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

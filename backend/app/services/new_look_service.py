@@ -1,5 +1,7 @@
+import asyncio
 import logging
 import random
+from dataclasses import asdict
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
@@ -7,13 +9,23 @@ from arq import ArqRedis
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.models.inspo import InspoLook
 from app.models.item import ClothingItem, ItemStatus
 from app.models.preference import UserPreference
 from app.models.try_on import NewLook, TryOnPhoto
 from app.models.user import User
 from app.services.color_season import season_from_stored
+from app.services.image_service import ImageService
+from app.services.inspo_service import InspoService
 from app.services.item_scorer import season_for_user
-from app.services.new_looks import Taste, design_looks, weather_for
+from app.services.new_looks import (
+    Occasion,
+    Taste,
+    design_looks,
+    styles_to_choose,
+    weather_for,
+)
+from app.services.outfit_mirror import WornGarment
 from app.services.recommendation_service import RecommendationService
 from app.utils.errors import CodedValueError
 from app.workers.queues import TAGGING_QUEUE
@@ -45,10 +57,11 @@ class NewLookService:
         self.user_id = user_id
 
     async def looks(self, day: date) -> list[NewLook]:
+        """Newest first."""
         found = await self.db.scalars(
             select(NewLook)
             .where(NewLook.user_id == self.user_id, NewLook.day == day)
-            .order_by(NewLook.position)
+            .order_by(NewLook.position.desc())
             .execution_options(populate_existing=True)
         )
         return list(found)
@@ -74,6 +87,49 @@ class NewLookService:
                 select(UserPreference.daily_looks).where(UserPreference.user_id == self.user_id)
             )
         )
+
+    async def choices(self) -> dict[Occasion, list[str]]:
+        """The styles the user can ask for, by occasion."""
+        return styles_to_choose(await self._taste())
+
+    async def on_board(self) -> set[UUID]:
+        """The looks with a copy on the inspo board."""
+        found = await self.db.scalars(
+            select(InspoLook.new_look_id).where(
+                InspoLook.user_id == self.user_id, InspoLook.new_look_id.is_not(None)
+            )
+        )
+        return set(found)
+
+    async def put_on_board(self, look_id: UUID) -> bool:
+        """Keep a copy among the inspirations, with its pieces, so that no AI has to read them.
+
+        Doing it twice changes nothing. False when there is no such look with a picture.
+        """
+        # The lock makes a second request wait until the first one's copy can be seen.
+        look = await self.db.scalar(
+            select(NewLook)
+            .where(
+                NewLook.id == look_id,
+                NewLook.user_id == self.user_id,
+                NewLook.image_path.is_not(None),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        if look is None or look_id in await self.on_board():
+            await self.db.commit()
+            return look is not None
+        garments = [asdict(WornGarment(p["type"], p["color"], p["pattern"])) for p in look.pieces]
+        images = ImageService()
+        content = await asyncio.to_thread(images.get_image_path(look.image_path).read_bytes)
+        copy = await asyncio.to_thread(images.store_owner_only, self.user_id, content, "image/jpeg")
+        try:
+            await InspoService(self.db, self.user_id).add_look(copy, look.style, garments, look_id)
+        except Exception:
+            images.delete_images({"image_path": copy})
+            raise
+        return True
 
     async def _taste(self) -> Taste:
         items = await self.db.scalars(
@@ -106,15 +162,15 @@ class NewLookService:
         user: User,
         day: date,
         *,
-        replace: bool,
         morning: bool = False,
+        occasion: Occasion | None = None,
+        style: str | None = None,
         rng: random.Random | None = None,
-    ) -> tuple[list[NewLook], list[str]]:
-        """Three looks for this day, waiting for their pictures, and the files nobody needs now.
+    ) -> list[NewLook]:
+        """Three more looks for this day, waiting for their pictures.
 
-        With `replace` they take the place of the ones of that day the user did not like. No looks
-        when there is nothing to do: pictures are still being made or, without `replace`, the day
-        has its looks.
+        None when there is nothing to do: pictures are still being made or, in the morning, the
+        day has its looks.
         """
         weather = weather_for(await self._temperature(user, day), season_for_user(user, day))
         taste = await self._taste()
@@ -123,26 +179,16 @@ class NewLookService:
             select(TryOnPhoto.user_id).where(TryOnPhoto.user_id == self.user_id).with_for_update()
         )
         today = await self.looks(day)
-        if any(look.job_id for look in today) or (today and not replace):
+        if any(look.job_id for look in today) or (today and morning):
             await self.db.commit()
-            return [], []
+            return []
         recent = await self.db.scalars(
             select(NewLook.style)
             .where(NewLook.user_id == self.user_id)
             .order_by(NewLook.day.desc(), NewLook.requested_at.desc())
         )
-        designs = design_looks(weather, taste, list(recent), rng)
-        unused = await self.db.scalars(
-            delete(NewLook)
-            .where(
-                NewLook.user_id == self.user_id,
-                NewLook.liked.is_(False),
-                NewLook.day == day,
-            )
-            .returning(NewLook.image_path)
-        )
-        paths = [path for path in unused if path]
-        first = max((look.position for look in today if look.liked), default=-1) + 1
+        designs = design_looks(weather, taste, list(recent), rng, occasion=occasion, style=style)
+        first = max((look.position for look in today), default=-1) + 1
         looks = [
             NewLook(
                 id=uuid4(),
@@ -160,7 +206,7 @@ class NewLookService:
         ]
         self.db.add_all(looks)
         await self.db.commit()
-        return looks, paths
+        return looks
 
     async def retry(self, look_id: UUID) -> NewLook | None:
         """Mark a look without a picture as being made. None when it is not one of those."""

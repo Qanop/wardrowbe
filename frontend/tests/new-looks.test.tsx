@@ -4,12 +4,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { NewLooksCard, NewLooksPanel } from '@/components/inspo/new-looks'
+import { MoreLooksButton, NewLooksCard, NewLooksPanel } from '@/components/inspo/new-looks'
 
 vi.unmock('next-intl')
 
 const messages = Object.fromEntries(
-  ['outfits', 'errors', 'inspo', 'constants'].map((ns) => [
+  ['outfits', 'errors', 'inspo', 'constants', 'common'].map((ns) => [
     ns,
     JSON.parse(readFileSync(resolve(__dirname, '..', 'messages', 'en', `${ns}.json`), 'utf8')),
   ]),
@@ -20,6 +20,7 @@ const look = (id: string, style: string, more = {}) => ({
   style,
   day: '2026-12-23',
   liked: false,
+  on_board: false,
   status: 'ready',
   image_url: `/${id}.jpg`,
   error_code: null,
@@ -30,8 +31,9 @@ const look = (id: string, style: string, more = {}) => ({
   ...more,
 })
 
-function show({ enabled = true, photo = true, today = [] as object[], liked = [] as object[], panel = false } = {}) {
-  const state = { daily: false, today, liked }
+function show({ enabled = true, photo = true, today = [] as object[], liked = [] as object[], ui = <NewLooksCard /> } = {}) {
+  const choices = { casual: ['rock', 'riviera'], office: ['quietLuxury', 'riviera'], formal: [], date: [], sporty: [], outdoor: [] }
+  const state = { daily: false, choices, today, liked }
   const calls: string[] = []
   const bodies: unknown[] = []
   global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -42,7 +44,7 @@ function show({ enabled = true, photo = true, today = [] as object[], liked = []
       case 'GET /try-on/photo':
         return Response.json({ enabled, image_url: photo ? '/me.jpg' : null })
       case 'POST /new-looks':
-        state.today = [look('n1', 'rock', { status: 'working', image_url: null })]
+        state.today = [look('n1', 'rock', { status: 'working', image_url: null }), ...state.today]
         return Response.json(state, { status: 202 })
       case 'GET /new-looks':
         return Response.json(state)
@@ -56,7 +58,7 @@ function show({ enabled = true, photo = true, today = [] as object[], liked = []
   const view = render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <QueryClientProvider client={new QueryClient()}>
-        {panel ? <NewLooksPanel /> : <NewLooksCard />}
+        {ui}
       </QueryClientProvider>
     </NextIntlClientProvider>,
   )
@@ -84,7 +86,7 @@ describe('new looks', () => {
   })
 
   it('say in Inspo what is missing', async () => {
-    show({ enabled: false, panel: true })
+    show({ enabled: false, ui: <NewLooksPanel /> })
     expect(await screen.findByText(/need a ComfyUI server/)).toBeInTheDocument()
   })
 
@@ -99,8 +101,54 @@ describe('new looks', () => {
     fireEvent.click(await button('Show me three new looks'))
     expect(await screen.findByRole('heading', { name: 'Rock' })).toBeInTheDocument()
     expect(screen.getByText(/The picture is being made/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Show me three/ })).not.toBeInTheDocument()
+    expect(await button('Making the pictures...')).toBeDisabled()
     expect(screen.queryByRole('button', { name: /I like/ })).not.toBeInTheDocument()
+  })
+
+  it('come on top of the ones there are, for what was asked', async () => {
+    const { bodies } = show({ today: [look('l1', 'preppy')] })
+    fireEvent.click(await button('Office'))
+    expect(await button('Office')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(await button('Make 3 more'))
+    expect(await screen.findByRole('heading', { name: 'Rock' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Preppy' })).toBeInTheDocument()
+    expect(bodies).toEqual([{ occasion: 'office' }])
+  })
+
+  it('offer the styles of the occasion', async () => {
+    // jsdom has none.
+    Element.prototype.scrollIntoView = vi.fn()
+    const { bodies } = show()
+    const pick = async (name: string) => {
+      fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Style' }), { key: 'Enter' })
+      const names = (await screen.findAllByRole('option')).map((option) => option.textContent)
+      fireEvent.keyDown(screen.getByRole('option', { name }), { key: 'Enter' })
+      return names
+    }
+    fireEvent.click(await button('Casual'))
+    expect(await pick('Rock')).toEqual(['Any style', 'Riviera', 'Rock'])
+    // Not a style for the office, so it is not kept.
+    fireEvent.click(await button('Office'))
+    expect(await pick('Riviera')).toEqual(['Any style', 'Quiet luxury', 'Riviera'])
+    fireEvent.click(await button('Show me three new looks'))
+    await waitFor(() => expect(bodies).toEqual([{ occasion: 'office', style: 'riviera' }]))
+  })
+
+  it('show only the newest three on the dashboard', async () => {
+    const today = ['rock', 'preppy', 'western', 'riviera'].map((style, n) => look(`l${n}`, style))
+    show({ today, ui: <NewLooksCard onlyNewest /> })
+    expect(await screen.findByRole('heading', { name: 'Western' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Riviera' })).not.toBeInTheDocument()
+  })
+
+  it('can be chosen on the board', async () => {
+    const today = [look('l1', 'rock'), look('l2', 'preppy', { on_board: true })]
+    const { calls } = show({ today, ui: <MoreLooksButton /> })
+    fireEvent.click(await button('1 new photo to choose from'))
+    expect(await button('The look Preppy is on your inspo board')).toBeDisabled()
+    fireEvent.click(await button('Add the look Rock to your inspo board'))
+    await waitFor(() => expect(calls).toContain('POST /new-looks/l1/board'))
+    expect(await button('Make 3 more')).toBeEnabled()
   })
 
   it('can come every morning', async () => {
@@ -136,7 +184,7 @@ describe('new looks', () => {
 
   it('keep the liked ones of earlier days in Inspo', async () => {
     const today = look('l1', 'rock', { liked: true })
-    show({ today: [today], liked: [today, look('l0', 'riviera', { liked: true })], panel: true })
+    show({ today: [today], liked: [today, look('l0', 'riviera', { liked: true })], ui: <NewLooksPanel /> })
     expect(await screen.findByRole('heading', { name: 'Looks you liked' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Riviera' })).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { name: 'Rock' })).toHaveLength(1)

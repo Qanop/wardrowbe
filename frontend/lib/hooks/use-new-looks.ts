@@ -1,11 +1,12 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { queryKeys } from '@/lib/hooks/query-keys';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { TRY_ON_POLL_MS, type TryOnPicture, useTryOnMutation } from '@/lib/hooks/use-try-on';
+import type { FeaturedOccasion } from '@/lib/types';
 
 /** A picture of the user in a new style, in clothes they do not own. */
 export interface NewLook extends TryOnPicture {
@@ -14,11 +15,22 @@ export interface NewLook extends TryOnPicture {
   style: string;
   pieces: { type: string; subtype: string | null; color: string; pattern: string }[];
   liked: boolean;
+  /** Whether a copy of the picture is on the inspo board. */
+  on_board: boolean;
+}
+
+/** What to look for. Nothing means all styles for the weather. */
+export interface LooksWish {
+  occasion?: FeaturedOccasion;
+  style?: string;
 }
 
 interface NewLooks {
   /** Whether three looks are made every morning. */
   daily: boolean;
+  /** The styles that can be asked for, by occasion. */
+  choices: Record<FeaturedOccasion, string[]>;
+  /** Newest first. */
   today: NewLook[];
   liked: NewLook[];
 }
@@ -36,9 +48,22 @@ export function useNewLooks(enabled: boolean) {
   });
 }
 
-/** Three looks for today. They replace the ones of today that were not liked. */
+/** Three more looks for today. */
 export function useMakeNewLooks() {
-  return useTryOnMutation((_: void) => api.post<NewLooks>('/new-looks'));
+  return useTryOnMutation((wish: LooksWish) => api.post<NewLooks>('/new-looks', wish));
+}
+
+/** The copy on the board stays until it is deleted there. */
+export function usePutNewLookOnBoard(lookId: string) {
+  const queryClient = useQueryClient();
+  const put = useTryOnMutation((_: void) => api.post<void>(`/new-looks/${lookId}/board`));
+  return {
+    ...put,
+    mutate: () =>
+      put.mutate(undefined, {
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.inspo.looks }),
+      }),
+  };
 }
 
 export function useSetDailyLooks() {

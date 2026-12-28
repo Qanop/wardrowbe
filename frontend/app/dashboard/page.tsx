@@ -653,7 +653,7 @@ export default function DashboardPage() {
         {scheduledOutfits && <NextScheduledCard />}
       </div>
 
-      <NewLooksCard />
+      <NewLooksCard onlyNewest />
 
       {/* Second row - Weekly Summary + Notification Status */}
       <div className="grid gap-4 md:grid-cols-2">

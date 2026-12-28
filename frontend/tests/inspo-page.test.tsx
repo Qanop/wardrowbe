@@ -11,7 +11,7 @@ import { Sidebar } from '@/components/sidebar'
 vi.unmock('next-intl')
 
 const messages = Object.fromEntries(
-  ['inspo', 'constants', 'common', 'errors', 'nav'].map((ns) => [
+  ['inspo', 'constants', 'common', 'errors', 'nav', 'outfits'].map((ns) => [
     ns,
     JSON.parse(readFileSync(resolve(__dirname, '..', 'messages', 'en', `${ns}.json`), 'utf8')),
   ]),
@@ -42,6 +42,7 @@ function serve({ aiUi = true, saved = false, read = false, style = null as strin
   })
   const none = () => new Response(null, { status: 204 })
   const routes: Record<string, (init?: RequestInit) => Response> = {
+    'GET /try-on/photo': () => Response.json({ enabled: false, image_url: null }),
     'GET /health/features': () => Response.json({ ai_ui_enabled: aiUi }),
     'GET /inspo/looks': () =>
       Response.json({

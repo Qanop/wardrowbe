@@ -3,6 +3,7 @@
 import { useRef } from 'react';
 import { ImagePlus, Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { MoreLooksButton } from '@/components/inspo/new-looks';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ACCEPTED_IMAGE_INPUT } from '@/lib/image-types';
@@ -91,6 +92,7 @@ export function BoardPanel({ onOpen }: BoardPanelProps) {
           )}
           {saveLook.isPending ? tc('saving') : t('addPhoto')}
         </Button>
+        <MoreLooksButton />
         <input
           ref={input}
           type="file"
