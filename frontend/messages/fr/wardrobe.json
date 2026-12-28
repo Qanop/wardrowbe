@@ -468,6 +468,7 @@
     "useLabel": "Utiliser la version {number}",
     "used": "La pièce affiche la photo repassée. Vous pouvez restaurer l'original à tout moment.",
     "version": "Version {number}",
+    "waiting": "L'ordinateur qui crée les images ne répond pas. Il est peut-être en veille ou éteint. Le repassage démarrera tout seul à son retour.",
     "working": "Repassage en cours… chaque version apparaît dès qu'elle est prête.",
     "zoomHint": "Cliquez sur une image pour zoomer les deux au même endroit, puis déplacez-vous pour l'explorer."
   }

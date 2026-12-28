@@ -34,6 +34,7 @@ from app.utils.scales import (
     DEFAULT_COLD_THRESHOLD,
     DEFAULT_HOT_THRESHOLD,
 )
+from app.utils.wake import send_wake_signal
 
 router = APIRouter(prefix="/users/me/preferences", tags=["Preferences"])
 
@@ -243,7 +244,19 @@ async def get_server_defaults(current_user: Annotated[User, Depends(get_current_
         if ai_host
         else None,
         "picture_server": _host(settings.comfyui_url),
+        "can_wake": bool(settings.wake_url),
     }
+
+
+@router.post("/wake", response_model=dict)
+async def wake_computer(current_user: Annotated[User, Depends(get_current_user)]) -> dict:
+    """Ask for a wake-up signal to the computer behind the server's own settings."""
+    if not get_settings().wake_url:
+        raise CodedHTTPException(status.HTTP_404_NOT_FOUND, "WAKE_NOT_SET_UP", "Not set up")
+    await rate_limit_by_user(current_user.id, "wake", 20, 60)
+    if not await send_wake_signal():
+        raise CodedHTTPException(status.HTTP_502_BAD_GATEWAY, "WAKE_FAILED", "No signal was sent")
+    return {"sent": True}
 
 
 @router.post("/test-picture-server", response_model=dict)

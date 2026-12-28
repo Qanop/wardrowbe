@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ImagePlus, Loader2 } from 'lucide-react';
+import { AlarmClock, ImagePlus, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { SetOnServerBadge } from '@/components/server-ai-endpoint';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,7 @@ export function PictureServerCard({
   const fallback = defaults?.picture_server ?? null;
   // The address from the server's environment is shown, but only the environment changes it.
   const locked = !value && !typing && fallback !== null;
+  const waking = test.isPending && !!test.variables.wake;
   const result = test.data;
   const failure = test.error
     ? describeError(test.error, ta('testFailed'))
@@ -89,12 +90,27 @@ export function PictureServerCard({
             <Button
               variant="outline"
               className="shrink-0"
-              onClick={() => test.mutate(value)}
+              onClick={() => test.mutate({ server: value })}
               disabled={test.isPending || invalid || (!value && !fallback)}
             >
-              {test.isPending && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
+              {test.isPending && !waking && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
               {ta('testConnection')}
             </Button>
+            {locked && defaults?.can_wake && (
+              <Button
+                variant="outline"
+                className="shrink-0"
+                onClick={() => test.mutate({ wake: true })}
+                disabled={test.isPending}
+              >
+                {waking ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : (
+                  <AlarmClock className="h-4 w-4 mr-2" aria-hidden="true" />
+                )}
+                {t('wake')}
+              </Button>
+            )}
           </div>
           <p
             id="picture-server-hint"
@@ -137,6 +153,7 @@ export function PictureServerCard({
         )}
 
         <div role="status" className="text-sm break-words empty:hidden">
+          {waking && <p className="text-muted-foreground">{t('waking')}</p>}
           {failure && <p className="text-destructive">{failure}</p>}
           {result?.status === 'connected' && (
             <>

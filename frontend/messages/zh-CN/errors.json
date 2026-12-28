@@ -161,6 +161,8 @@
   "TRY_ON_NOT_CONFIRMED": "请确认照片是你本人，且你已年满 18 岁。",
   "TRY_ON_NEEDS_PHOTO": "请先添加一张你的照片。",
   "COMFYUI_WAKING": "电脑在线，但尚未响应。如果它处于睡眠状态，可能正在唤醒：请一分钟后再测试。",
+  "WAKE_FAILED": "无法发送唤醒信号。",
+  "WAKE_NOT_SET_UP": "此服务器未设置唤醒电脑的功能。",
   "COMFYUI_NOT_FOUND": "此地址有响应，但不是 ComfyUI。",
   "COMFYUI_FAILED": "无法生成图片，请重试。",
   "COMFYUI_TIMED_OUT": "生成图片耗时过长，请稍后重试。",

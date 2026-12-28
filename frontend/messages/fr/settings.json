@@ -126,7 +126,9 @@
     "sharesGpuHint": "Ils travaillent alors à tour de rôle, car la carte a rarement assez de place pour les deux.",
     "title": "Serveur d'images (ComfyUI)",
     "useOwn": "Utiliser plutôt mon propre serveur",
-    "useServer": "Utiliser le réglage du serveur"
+    "useServer": "Utiliser le réglage du serveur",
+    "wake": "Réveiller",
+    "waking": "Réveil de l'ordinateur en cours. Cela peut prendre jusqu'à deux minutes."
   },
   "recommendations": {
     "avoidRepeatDays": "Éviter les répétitions d'articles dans (jours)",

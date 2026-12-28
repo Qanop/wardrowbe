@@ -161,6 +161,8 @@
   "TRY_ON_NOT_CONFIRMED": "Conferma che la foto ritrae te e che hai almeno 18 anni.",
   "TRY_ON_NEEDS_PHOTO": "Aggiungi prima una tua foto.",
   "COMFYUI_WAKING": "Il computer c'è ma non ha ancora risposto. Se era in sospensione, forse si sta riattivando: riprova il test tra un minuto.",
+  "WAKE_FAILED": "Impossibile inviare il segnale di riattivazione.",
+  "WAKE_NOT_SET_UP": "La riattivazione del computer non è configurata su questo server.",
   "COMFYUI_NOT_FOUND": "A questo indirizzo risponde qualcosa, ma non è ComfyUI.",
   "COMFYUI_FAILED": "Non è stato possibile creare l'immagine. Riprova.",
   "COMFYUI_TIMED_OUT": "L'immagine ha richiesto troppo tempo. Riprova più tardi.",

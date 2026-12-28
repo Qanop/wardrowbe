@@ -105,6 +105,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
       : []
   );
   const working = versions.some((version) => version.status === 'working');
+  const away = versions.some((version) => version.status === 'working' && version.error_code);
   const busy = iron.isPending || take.isPending || discard.isPending;
   const showError = (error: unknown) => {
     toast.error(describeError(error, t('failed')));
@@ -194,7 +195,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
           })}
         </ul>
         <p role="status" className="text-sm text-muted-foreground empty:hidden">
-          {(working || iron.isPending) && t('working')}
+          {(working || iron.isPending) && t(away ? 'waiting' : 'working')}
         </p>
         <p className="text-xs text-muted-foreground">{t('hint')}</p>
         <DialogFooter className="gap-2 sm:space-x-0 sm:items-end">

@@ -161,6 +161,8 @@
   "TRY_ON_NOT_CONFIRMED": "Confirm that the photo shows you and that you are 18 or older.",
   "TRY_ON_NEEDS_PHOTO": "Add a photo of yourself first.",
   "COMFYUI_WAKING": "The computer is there but has not answered yet. If it was asleep, it may be waking up: test again in a minute.",
+  "WAKE_FAILED": "The wake-up signal could not be sent.",
+  "WAKE_NOT_SET_UP": "Waking the computer is not set up on this server.",
   "COMFYUI_NOT_FOUND": "Something answers at this address, but it isn't ComfyUI.",
   "COMFYUI_FAILED": "The picture could not be made. Please try again.",
   "COMFYUI_TIMED_OUT": "The picture took too long. Please try again later.",

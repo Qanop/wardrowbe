@@ -224,6 +224,27 @@ class IroningService:
         )
         return list(found)
 
+    async def put_off(self, job_id: str) -> str | None:
+        """Hand what the job has not made yet to a new job, and note that the computer is away.
+
+        Returns the id of the new job, or None when the user no longer wants the versions.
+        """
+        later = f"ironing-{uuid4()}"
+        moved = await self.db.execute(
+            update(IronedPhoto)
+            .where(IronedPhoto.job_id == job_id, IronedPhoto.user_id == self.user_id)
+            .values(job_id=later, error_code="COMFYUI_UNREACHABLE")
+        )
+        await self.db.commit()
+        return later if moved.rowcount else None
+
+    async def resume(self, job_id: str) -> None:
+        """The computer is back."""
+        await self.db.execute(
+            update(IronedPhoto).where(IronedPhoto.job_id == job_id).values(error_code=None)
+        )
+        await self.db.commit()
+
     async def is_waiting(self, version_id: UUID, job_id: str) -> bool:
         found = await self.db.scalar(
             select(IronedPhoto.id).where(IronedPhoto.id == version_id, IronedPhoto.job_id == job_id)

@@ -468,6 +468,7 @@
     "useLabel": "Usa la versione {number}",
     "used": "Il capo mostra la foto stirata. Puoi ripristinare l'originale in qualsiasi momento.",
     "version": "Versione {number}",
+    "waiting": "Il computer che crea le immagini non risponde. Forse è in sospensione o spento. La stiratura partirà da sola appena torna disponibile.",
     "working": "Stiratura in corso… ogni versione appare appena è pronta.",
     "zoomHint": "Clicca su un'immagine per ingrandire entrambe nello stesso punto, poi spostati per esplorarle."
   }

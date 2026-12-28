@@ -12,6 +12,7 @@ from PIL import Image
 from redis.asyncio import Redis
 from sqlalchemy import select, text, update
 
+from app.config import get_settings
 from app.models import ClothingItem, IronedPhoto
 from app.models.item import ItemStatus
 from app.services import comfyui
@@ -23,7 +24,12 @@ from app.services.comfyui import (
     picture_session,
 )
 from app.services.image_service import ImageService
-from app.services.ironing_service import KEEP_DAYS, can_be_ironed, ironing_prompts
+from app.services.ironing_service import (
+    KEEP_DAYS,
+    IroningService,
+    can_be_ironed,
+    ironing_prompts,
+)
 from app.workers import try_on as worker
 from tests.migration_helpers import migration_downgrade
 from tests.test_inspo import family_member  # noqa: F401
@@ -150,10 +156,10 @@ async def _versions(client, headers, item) -> list[dict]:
     return (await client.get(_url(item), headers=headers)).json()["versions"]
 
 
-async def _work(queue, session_maker, *results) -> dict:
+async def _work(queue, session_maker, *results, awake: bool = True, redis=None) -> dict:
     """Run the queued job. Each result is a picture, or the error instead of one."""
     call = queue.enqueue_job.await_args_list[-1]
-    ctx = {"job_id": call.kwargs["_job_id"], "db_session_factory": session_maker}
+    ctx = {"job_id": call.kwargs["_job_id"], "db_session_factory": session_maker, "redis": redis}
     pictures = [_image(c, (600, 1000), "PNG") for c in ("blue", "green", "white")]
     make = AsyncMock(side_effect=results or pictures)
 
@@ -167,7 +173,10 @@ async def _work(queue, session_maker, *results) -> dict:
         async def __aexit__(self, *_):
             return False
 
-    with patch.object(worker, "picture_session", Session):
+    with (
+        patch.object(worker, "picture_session", Session),
+        patch.object(worker, "_computer_is_there", AsyncMock(return_value=awake)),
+    ):
         result = await getattr(worker, call.args[0])(ctx, *call.args[1:])
     return {**result, "asked": make.await_count}
 
@@ -264,7 +273,10 @@ class TestApi:
         files = set(folder.iterdir())
         call = queue.enqueue_job.await_args_list[-1]
         ctx = {"job_id": call.kwargs["_job_id"], "db_session_factory": session_maker}
-        with patch.object(comfyui, "_run", AsyncMock(side_effect=cancel_meanwhile)) as run:
+        with (
+            patch.object(worker, "_computer_is_there", AsyncMock(return_value=True)),
+            patch.object(comfyui, "_run", AsyncMock(side_effect=cancel_meanwhile)) as run,
+        ):
             assert (await worker.iron_item_photo(ctx, *call.args[1:]))["status"] == "cancelled"
         assert run.await_count == 1 and set(folder.iterdir()) == files
 
@@ -419,6 +431,92 @@ async def test_forgotten_versions_go_after_a_week(db_session, session_maker, shi
     left = await db_session.scalars(select(IronedPhoto.id).where(IronedPhoto.item_id == shirt.id))
     assert left.all() == [recent.id]
     assert not ImageService().get_image_path(path).exists()
+
+
+@pytest_asyncio.fixture
+async def away(monkeypatch):
+    """The real Redis, and no note in it that the computer is away."""
+    pool = Redis.from_url(get_settings().redis_url)
+    note = f"{worker.AWAY}comfyui.test"
+    await pool.delete(note)
+    monkeypatch.setattr(worker, "get_redis", AsyncMock(return_value=pool))
+    pool.enqueue_job = AsyncMock()
+    yield pool
+    await pool.delete(note)
+    await pool.aclose()
+
+
+@pytest.mark.usefixtures("enabled")
+class TestWaiting:
+    """The computer that makes the pictures is asleep, off or away."""
+
+    @pytest.mark.asyncio
+    async def test_the_job_is_put_off_and_goes_on_later(
+        self, client, auth_headers, queue, session_maker, shirt, away
+    ):
+        body = {"corrections": "It is green"}
+        await client.post(_url(shirt), json=body, headers=auth_headers)
+        result = await _work(queue, session_maker, awake=False, redis=away)
+        assert result == {"status": "waiting", "asked": 0}
+        versions = await _versions(client, auth_headers, shirt)
+        assert {(v["status"], v["error_code"]) for v in versions} == {
+            ("working", "COMFYUI_UNREACHABLE")
+        }
+        first, later = queue.enqueue_job.await_args, away.enqueue_job.await_args
+        assert later.args == first.args and later.args[-1] == "It is green"
+        assert later.kwargs["_job_id"] != first.kwargs["_job_id"]
+        assert 290 < later.kwargs["_defer_by"].total_seconds() <= 302
+
+        result = await _work(away, session_maker)
+        assert result == {"status": "success", "asked": 3}
+        versions = await _versions(client, auth_headers, shirt)
+        assert {(v["status"], v["error_code"]) for v in versions} == {("ready", None)}
+
+    @pytest.mark.asyncio
+    async def test_the_finished_ones_stay_when_it_falls_asleep_at_work(
+        self, client, auth_headers, queue, session_maker, shirt, away
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+        asleep = ComfyUIError("asleep", code="COMFYUI_UNREACHABLE")
+        result = await _work(queue, session_maker, _image(kind="PNG"), asleep, redis=away)
+        assert result == {"status": "waiting", "asked": 2}
+        versions = await _versions(client, auth_headers, shirt)
+        assert [v["status"] for v in versions] == ["ready", "working", "working"]
+        assert await _work(away, session_maker) == {"status": "success", "asked": 2}
+
+    @pytest.mark.asyncio
+    async def test_the_jobs_behind_it_do_not_ask_again(self, enabled, away):  # noqa: F811
+        server = picture_server()
+        with patch.object(worker, "is_there", AsyncMock(return_value=False)) as asked:
+            assert not await worker._computer_is_there(server)
+            await away.set(worker._away_note(server), "1", ex=5)
+            assert not await worker._computer_is_there(server)
+        asked.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_it_does_not_wait_forever(
+        self, client, auth_headers, queue, session_maker, shirt, away, db_session
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+        await db_session.execute(
+            update(IronedPhoto).values(requested_at=datetime.now(UTC) - timedelta(days=3))
+        )
+        await db_session.commit()
+        result = await _work(queue, session_maker, awake=False, redis=away)
+        assert result["status"] == "error"
+        versions = await _versions(client, auth_headers, shirt)
+        assert {v["error_code"] for v in versions} == {"COMFYUI_UNREACHABLE"}
+        away.enqueue_job.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_versions_that_were_deleted_are_not_put_off(
+        self, client, auth_headers, queue, session_maker, shirt, away, db_session
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+        service = IroningService(db_session, shirt.user_id)
+        job_id = queue.enqueue_job.await_args.kwargs["_job_id"]
+        await client.delete(_url(shirt), headers=auth_headers)
+        assert await service.put_off(job_id) is None
 
 
 @pytest.mark.asyncio

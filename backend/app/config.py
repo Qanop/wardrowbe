@@ -187,6 +187,8 @@ class Settings(BaseSettings):
     comfyui_timeout: int = Field(default=300, ge=10)
     # True when ComfyUI and Ollama run on the same graphics card and do not both fit in it.
     comfyui_shares_gpu: bool = False
+    # A POST to this address wakes the computer that runs the AI and ComfyUI (see utils/wake.py).
+    wake_url: str | None = Field(default=None)
 
     @property
     def effective_ai_vision_enabled(self) -> bool:

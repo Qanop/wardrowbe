@@ -71,6 +71,10 @@ If the computer sleeps when idle, make sure it stays awake while ComfyUI works. 
 
 A proxy that wakes the computer can sit in between. Requests wait up to 150 seconds for their answer, so it has two minutes to wake it. It has to pass on normal HTTP requests and uploads of a few megabytes; wardrowbe does not use ComfyUI's WebSocket.
 
+Set `WAKE_URL` to an address that sends a Wake-on-LAN packet to that computer when it gets a POST. wardrowbe then calls it with every request to the AI and ComfyUI from the server's environment, and every 30 seconds until the work is done. So a computer that falls asleep in between is woken again. The settings also get a "Wake up" button. The packet does not reset the idle timer of the computer, so the script or power plan that sends it to sleep still has to respect ComfyUI's queue (`GET /queue`). wardrowbe cannot send the packet itself: from inside a container it does not reach the other machines.
+
+When the computer does not answer, ironing waits and tries again every five minutes for two days. Other pictures fail and say why.
+
 ## Good to know
 
 - Each picture can keep the pose of the photo or use another one: hand in pocket, hands on hips, walking, sitting or from behind. The clothes are photographed from the front, so the model makes up their back.

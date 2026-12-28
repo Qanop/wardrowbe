@@ -311,6 +311,7 @@ class TestPreferences:
         assert response.json() == {
             "ai": {"host": "laptop.test:11434", "vision_model": "eyes", "text_model": "words"},
             "picture_server": "comfyui.test",
+            "can_wake": False,
         }
 
 
@@ -378,6 +379,29 @@ class TestMakePicture:
                 picture_server(), "o1", b"", b"", "", transport=httpx.MockTransport(refuse)
             )
         assert error.value.code == "COMFYUI_UNREACHABLE"
+
+    @pytest.mark.asyncio
+    async def test_a_computer_that_falls_asleep_at_work(self, enabled):
+        """The proxy in front of it says so. Cancelling would only wait for it again."""
+        server = FakeComfyUI()
+        calls = []
+
+        def answer(request):
+            calls.append(request.url.path)
+            return httpx.Response(504) if "history" in request.url.path else server(request)
+
+        with pytest.raises(ComfyUIError) as error:
+            await make_picture(
+                picture_server(), "o1", b"", b"", "", transport=httpx.MockTransport(answer)
+            )
+        assert error.value.code == "COMFYUI_UNREACHABLE"
+        assert calls[-1] == "/history/p1"
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("status, there", [(200, True), (500, True), (504, False)])
+    async def test_whether_it_is_there(self, enabled, status, there):
+        transport = httpx.MockTransport(lambda _: httpx.Response(status))
+        assert await comfyui.is_there(picture_server(), transport) is there
 
     @pytest.mark.asyncio
     async def test_a_shared_graphics_card_is_freed_before_and_after(self, enabled, monkeypatch):

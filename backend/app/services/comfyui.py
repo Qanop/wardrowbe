@@ -23,6 +23,7 @@ from PIL import Image
 from app.config import get_settings
 from app.utils.errors import Coded
 from app.utils.gpu_turn import MARGIN_SECONDS, GPUBusyError, gpu_turn, remember_shared_hosts
+from app.utils.wake import kept_awake
 
 logger = logging.getLogger(__name__)
 
@@ -38,6 +39,12 @@ POLL_SECONDS = 2.0
 # A proxy may have to wake the computer first.
 REQUEST_TIMEOUT = httpx.Timeout(150, connect=10)
 UNLOAD_CHECKS = 20
+# Cleaning up is not worth waking a computer that fell asleep.
+CLEANUP_TIMEOUT = httpx.Timeout(10)
+# How long a sleeping computer gets to wake up before the work is put off.
+WAKE_TIMEOUT = httpx.Timeout(60, connect=10)
+# How a proxy says that nobody answers behind it.
+NOBODY_THERE = (502, 503, 504)
 # Shorter than the time a reverse proxy in front of wardrowbe waits for an answer.
 TEST_TIMEOUT = httpx.Timeout(20, connect=5)
 
@@ -54,6 +61,12 @@ class ComfyUIError(Coded, Exception):
     """The picture could not be made; `code` says why in a way the user can be shown."""
 
     code = "COMFYUI_FAILED"
+
+
+def _is_away(error: BaseException) -> bool:
+    if isinstance(error, httpx.HTTPStatusError):
+        return error.response.status_code in NOBODY_THERE
+    return isinstance(error, httpx.TransportError)
 
 
 def _nodes_titled(workflow: Workflow, title: str) -> list[dict]:
@@ -279,14 +292,19 @@ class ComfyUI:
 
     async def _give_up(self, prompt_id: str) -> None:
         try:
-            await self.client.post("/queue", json={"delete": [prompt_id]})
-            await self.client.post("/interrupt", json={"prompt_id": prompt_id})
+            for path, body in (
+                ("/queue", {"delete": [prompt_id]}),
+                ("/interrupt", {"prompt_id": prompt_id}),
+            ):
+                await self.client.post(path, json=body, timeout=CLEANUP_TIMEOUT)
         except httpx.HTTPError as e:
             logger.warning("Could not cancel a ComfyUI job: %s", e)
 
     async def _forget(self, prompt_id: str) -> None:
         try:
-            await self.client.post("/history", json={"delete": [prompt_id]})
+            await self.client.post(
+                "/history", json={"delete": [prompt_id]}, timeout=CLEANUP_TIMEOUT
+            )
         except httpx.HTTPError as e:
             logger.warning("Could not remove a ComfyUI job from its history: %s", e)
 
@@ -302,8 +320,9 @@ class ComfyUI:
         prompt_id = await self._queue(filled)
         try:
             entry = await self._finished(prompt_id)
-        except BaseException:
-            await self._give_up(prompt_id)
+        except BaseException as e:
+            if not _is_away(e):
+                await self._give_up(prompt_id)
             raise
         try:
             picture = _picture_of(entry)
@@ -318,7 +337,11 @@ class ComfyUI:
 
     async def free_memory(self) -> None:
         try:
-            await self.client.post("/free", json={"unload_models": True, "free_memory": True})
+            await self.client.post(
+                "/free",
+                json={"unload_models": True, "free_memory": True},
+                timeout=CLEANUP_TIMEOUT,
+            )
         except httpx.HTTPError as e:
             logger.warning("ComfyUI kept its models loaded: %s", e)
 
@@ -365,14 +388,18 @@ async def picture_session(
         return await _run(used, name, person, garments, prompt, transport)
 
     if not server.shares_gpu:
-        yield make
+        async with kept_awake(server.url):
+            yield make
         return
     settings = get_settings()
     await remember_shared_hosts([server.url, *(ollama.url for ollama in server.ollamas)])
     try:
         # A turn may have to wait for one answer of the AI model.
-        async with gpu_turn(
-            wait=settings.ai_timeout, hold=pictures * settings.comfyui_timeout + MARGIN_SECONDS
+        async with (
+            gpu_turn(
+                wait=settings.ai_timeout, hold=pictures * settings.comfyui_timeout + MARGIN_SECONDS
+            ),
+            kept_awake(server.url),
         ):
             await asyncio.gather(*(_unload_ollama(ollama) for ollama in server.ollamas))
             try:
@@ -421,6 +448,8 @@ async def _run(
             raise ComfyUIError("The picture took too long", code="COMFYUI_TIMED_OUT") from e
         except httpx.HTTPStatusError as e:
             logger.error("ComfyUI answered with an error: %s", e.response.status_code)
+            if _is_away(e):
+                raise ComfyUIError("Nobody answers there", code="COMFYUI_UNREACHABLE") from e
             raise ComfyUIError("ComfyUI answered with an error") from e
         except httpx.HTTPError as e:
             logger.error("ComfyUI could not be reached: %s", type(e).__name__)
@@ -462,6 +491,24 @@ async def _missing(client: httpx.AsyncClient, workflow: Workflow) -> list[str]:
     return sorted(missing)
 
 
+async def is_there(
+    server: PictureServer, transport: httpx.AsyncBaseTransport | None = None
+) -> bool:
+    """Whether ComfyUI answers. Wakes its computer first when that is set up, for up to a minute."""
+    try:
+        async with (
+            kept_awake(server.url),
+            httpx.AsyncClient(
+                base_url=server.url, timeout=WAKE_TIMEOUT, transport=transport
+            ) as client,
+        ):
+            (await client.get("/system_stats")).raise_for_status()
+        return True
+    except (httpx.HTTPError, httpx.InvalidURL) as e:
+        # Any other trouble is found, and named better, when the picture is made.
+        return not _is_away(e)
+
+
 async def check_server(url: str, transport: httpx.AsyncBaseTransport | None = None) -> dict:
     """Whether a ComfyUI answers at this address and has what the workflow needs."""
     code = "COMFYUI_UNREACHABLE"
@@ -470,7 +517,7 @@ async def check_server(url: str, transport: httpx.AsyncBaseTransport | None = No
             base_url=url, timeout=TEST_TIMEOUT, transport=transport
         ) as client:
             response = await client.get("/system_stats")
-            if response.status_code not in (502, 503, 504):
+            if response.status_code not in NOBODY_THERE:
                 code = "COMFYUI_NOT_FOUND"
                 response.raise_for_status()
                 stats = response.json()

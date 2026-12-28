@@ -14,6 +14,7 @@ from redis.exceptions import LockNotOwnedError, RedisError
 from app.config import get_settings
 from app.utils.errors import Coded
 from app.utils.redis_lock import get_redis
+from app.utils.wake import kept_awake
 
 logger = logging.getLogger(__name__)
 
@@ -84,7 +85,11 @@ async def _shares_gpu(url: str) -> bool:
 async def ai_turn(url: str) -> AsyncIterator[None]:
     """A turn for one request to the AI server at `url`, if that server shares the card."""
     if not await _shares_gpu(url):
-        yield
+        async with kept_awake(url):
+            yield
         return
-    async with gpu_turn(wait=AI_WAIT_SECONDS, hold=get_settings().ai_timeout + MARGIN_SECONDS):
+    async with (
+        gpu_turn(wait=AI_WAIT_SECONDS, hold=get_settings().ai_timeout + MARGIN_SECONDS),
+        kept_awake(url),
+    ):
         yield

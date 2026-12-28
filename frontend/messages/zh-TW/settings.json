@@ -126,7 +126,9 @@
     "sharesGpuHint": "兩者會輪流工作，因為顯示卡通常容納不下兩者。",
     "title": "圖片伺服器（ComfyUI）",
     "useOwn": "改用我自己的伺服器",
-    "useServer": "使用伺服器的設定"
+    "useServer": "使用伺服器的設定",
+    "wake": "喚醒",
+    "waking": "正在喚醒電腦，最多可能需要兩分鐘。"
   },
   "recommendations": {
     "avoidRepeatDays": "避免重複單品的間隔天數",

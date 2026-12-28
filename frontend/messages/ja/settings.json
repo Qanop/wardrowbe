@@ -126,7 +126,9 @@
     "sharesGpuHint": "カードに両方が収まることは少ないため、交互に動作します。",
     "title": "画像サーバー（ComfyUI）",
     "useOwn": "自分のサーバーを使う",
-    "useServer": "サーバーの設定を使う"
+    "useServer": "サーバーの設定を使う",
+    "wake": "起動する",
+    "waking": "コンピューターを起動しています。最大2分かかることがあります。"
   },
   "recommendations": {
     "avoidRepeatDays": "同じアイテムを避ける期間（日）",

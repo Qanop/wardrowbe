@@ -126,7 +126,9 @@
     "sharesGpuHint": "They then take turns, because the card rarely has room for both.",
     "title": "Picture Server (ComfyUI)",
     "useOwn": "Use my own server instead",
-    "useServer": "Use the server's setting"
+    "useServer": "Use the server's setting",
+    "wake": "Wake up",
+    "waking": "Waking the computer. This can take up to two minutes."
   },
   "recommendations": {
     "avoidRepeatDays": "Avoid Repeat Items Within (days)",

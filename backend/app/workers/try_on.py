@@ -5,9 +5,12 @@ from contextlib import contextmanager
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import UUID
 
+from arq.connections import ArqRedis
 from arq.jobs import Job, JobStatus
+from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -20,6 +23,7 @@ from app.services.comfyui import (
     ComfyUIError,
     PictureServer,
     in_detail,
+    is_there,
     make_picture,
     picture_session,
 )
@@ -49,6 +53,7 @@ from app.services.try_on_service import (
     try_on_prompt,
 )
 from app.utils.errors import CodedValueError
+from app.utils.redis_lock import get_redis
 from app.utils.timezone import get_user_now, get_user_today
 from app.workers.db import get_db_session
 from app.workers.queues import TAGGING_QUEUE
@@ -58,6 +63,10 @@ logger = logging.getLogger(__name__)
 # Room to load photos, free graphics memory and store the picture around the ComfyUI run itself.
 JOB_MARGIN_SECONDS = 180
 LOST_AFTER_SECONDS = 60
+# Ironing waits for a computer that is asleep, off or away, and looks for it this often.
+AWAY = "picture-server-away:"
+AWAY_SECONDS = 300
+WAIT_FOR_COMPUTER = timedelta(days=2)
 DAILY_LOOKS_FROM_HOUR = 7
 # Until then, looks of the morning are tried again when the computer was asleep.
 DAILY_LOOKS_UNTIL_HOUR = 12
@@ -210,7 +219,8 @@ async def iron_item_photo(
     """Make the smooth versions of one item's photo, one after another, in the same queue.
 
     Each is stored as soon as it is done, so the user can take the first without waiting for the
-    rest. A job that starts again goes on with the ones that are missing.
+    rest. A job that starts again goes on with the ones that are missing. When the computer does not
+    answer, the job is put off instead of failing, and so are the ones behind it.
     """
     job_id = ctx["job_id"]
     images = ImageService()
@@ -223,6 +233,7 @@ async def iron_item_photo(
         prompts = ironing_prompts(items[0], corrections)
         versions = [(version.id, prompts[version.position]) for version in wanted]
         source = wanted[0].source_path
+        asked = wanted[0].requested_at
         server = await TryOnService(db, UUID(user_id)).server()
         await db.commit()
         try:
@@ -230,6 +241,9 @@ async def iron_item_photo(
                 if server is None:
                     raise _NoPictureError("TRY_ON_DISABLED")
                 photo = await asyncio.to_thread(images.get_image_path(source).read_bytes)
+                if not await _computer_is_there(server):
+                    raise _NoPictureError("COMFYUI_UNREACHABLE")
+                await service.resume(job_id)
                 async with picture_session(in_detail(server), len(versions)) as make:
                     for version_id, prompt in versions:
                         if not await service.is_waiting(version_id, job_id):
@@ -241,9 +255,61 @@ async def iron_item_photo(
                         unused = await service.finish(version_id, job_id, path)
                         images.delete_images({"image_path": unused})
         except _NoPictureError as e:
+            redis = ctx.get("redis")
+            patient = datetime.now(UTC) - asked < WAIT_FOR_COMPUTER
+            if e.code == "COMFYUI_UNREACHABLE" and redis is not None and patient:
+                return await _iron_later(redis, service, server, job_id, item_id, corrections)
             await service.fail(job_id, e.code)
             return {"status": "error"}
         return {"status": "success"}
+
+
+def _away_note(server: PictureServer) -> str:
+    # Without the name and password an address may hold.
+    return AWAY + urlsplit(server.url).netloc.rpartition("@")[2]
+
+
+async def _computer_is_there(server: PictureServer) -> bool:
+    """Asks only once in a while, so that a long queue is not held up by every piece in it."""
+    try:
+        if await (await get_redis()).exists(_away_note(server)):
+            return False
+    except RedisError as e:
+        logger.warning("Could not look up whether the picture server is away: %s", e)
+    return await is_there(server)
+
+
+async def _iron_later(
+    redis: ArqRedis,
+    service: IroningService,
+    server: PictureServer,
+    job_id: str,
+    item_id: str,
+    corrections: str | None,
+) -> dict:
+    # A new job, because one that is only started again counts as crashed after the second time.
+    later = await service.put_off(job_id)
+    if later is None:
+        return {"status": "cancelled"}
+    try:
+        note = _away_note(server)
+        await redis.set(note, "1", ex=AWAY_SECONDS, nx=True)
+        # All of them come back when the note is gone, in the order they have now.
+        wait = timedelta(milliseconds=max(await redis.pttl(note), 0), seconds=1)
+        await redis.enqueue_job(
+            "iron_item_photo",
+            str(service.user_id),
+            item_id,
+            *([corrections] if corrections else []),
+            _job_id=later,
+            _queue_name=TAGGING_QUEUE,
+            _defer_by=wait,
+        )
+    except Exception as e:
+        logger.error("Could not put off the ironing of a photo: %s", e)
+        await service.fail(later, "COMFYUI_UNREACHABLE")
+        return {"status": "error"}
+    return {"status": "waiting"}
 
 
 async def make_daily_looks(ctx: dict) -> None:

@@ -468,6 +468,7 @@
     "useLabel": "Use version {number}",
     "used": "The item shows the ironed photo. You can restore the original at any time.",
     "version": "Version {number}",
+    "waiting": "The computer that makes the pictures isn't answering. It may be asleep or off. Ironing starts by itself once it is back.",
     "working": "Ironing… each version appears as soon as it is ready.",
     "zoomHint": "Click a picture to zoom both to the same spot, then move to look around."
   }

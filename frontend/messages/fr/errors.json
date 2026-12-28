@@ -161,6 +161,8 @@
   "TRY_ON_NOT_CONFIRMED": "Confirmez que la photo vous représente et que vous avez 18 ans ou plus.",
   "TRY_ON_NEEDS_PHOTO": "Ajoutez d'abord une photo de vous.",
   "COMFYUI_WAKING": "L'ordinateur est là mais n'a pas encore répondu. S'il était en veille, il est peut-être en train de se réveiller : refaites le test dans une minute.",
+  "WAKE_FAILED": "Le signal de réveil n'a pas pu être envoyé.",
+  "WAKE_NOT_SET_UP": "Le réveil de l'ordinateur n'est pas configuré sur ce serveur.",
   "COMFYUI_NOT_FOUND": "Quelque chose répond à cette adresse, mais ce n'est pas ComfyUI.",
   "COMFYUI_FAILED": "L'image n'a pas pu être créée. Veuillez réessayer.",
   "COMFYUI_TIMED_OUT": "La création de l'image a pris trop de temps. Veuillez réessayer plus tard.",

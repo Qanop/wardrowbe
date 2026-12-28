@@ -157,4 +157,12 @@ describe('ironing a photo', () => {
     await waitFor(() => expect(calls).toContain('DELETE /items/i1/ironing'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
+
+  it('says that it waits for the computer', async () => {
+    show({
+      versions: [version('v1'), version('v2', { status: 'working', image_url: null, error_code: 'COMFYUI_UNREACHABLE' })],
+    })
+    await open()
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('starts by itself'))
+  })
 })

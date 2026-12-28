@@ -22,12 +22,18 @@ function show({
   own = null as PictureServer | null,
   fallback = null as string | null,
   answer = { status: 'connected', version: '0.49.3', devices: ['GPU'], missing: [] } as object,
+  canWake = false,
+  signals = [] as string[],
 } = {}) {
   const tested: unknown[] = []
   const saved: (PictureServer | null)[] = []
   global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (String(url).endsWith('/server-defaults')) {
-      return Response.json({ ai: null, picture_server: fallback })
+      return Response.json({ ai: null, picture_server: fallback, can_wake: canWake })
+    }
+    if (String(url).endsWith('/wake')) {
+      signals.push(String(url))
+      return Response.json({ sent: true })
     }
     tested.push(init?.body ? JSON.parse(String(init.body)) : null)
     return Response.json(answer)
@@ -74,6 +80,23 @@ describe('the picture server card', () => {
     fireEvent.click(testButton())
     expect(await screen.findByText('Connected to ComfyUI 0.49.3')).toBeInTheDocument()
     expect(tested).toEqual([null])
+  })
+
+  it('wakes the computer of the server, and not one of the user', async () => {
+    const signals: string[] = []
+    const { tested } = show({ fallback: 'laptop:8188', canWake: true, signals })
+    fireEvent.click(await screen.findByRole('button', { name: 'Wake up' }))
+    expect(await screen.findByText('Connected to ComfyUI 0.49.3')).toBeInTheDocument()
+    expect(signals).toHaveLength(1)
+    expect(tested).toEqual([null])
+    fireEvent.click(screen.getByRole('button', { name: 'Use my own server instead' }))
+    expect(screen.queryByRole('button', { name: 'Wake up' })).toBeNull()
+  })
+
+  it('has no button for a server that cannot wake it', async () => {
+    show({ fallback: 'laptop:8188' })
+    await screen.findByText('Set on the server')
+    expect(screen.queryByRole('button', { name: 'Wake up' })).toBeNull()
   })
 
   it('lets the user take their own server and go back', async () => {

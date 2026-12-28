@@ -468,6 +468,7 @@
     "useLabel": "Version {number} nehmen",
     "used": "Das Teil zeigt jetzt das gebügelte Foto. Du kannst das Original jederzeit wiederherstellen.",
     "version": "Version {number}",
+    "waiting": "Der Computer, der die Bilder macht, antwortet nicht. Vielleicht schläft er oder ist aus. Das Bügeln startet von selbst, sobald er wieder da ist.",
     "working": "Wird gebügelt … jede Version erscheint, sobald sie fertig ist.",
     "zoomHint": "Klicke auf ein Bild, um beide an derselben Stelle zu vergrößern. Bewege dich dann, um dich umzusehen."
   }

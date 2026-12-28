@@ -97,6 +97,8 @@ export function useTestAIEndpoint() {
 export interface ServerDefaults {
   ai: { host: string; vision_model: string; text_model: string } | null;
   picture_server: string | null;
+  /** Whether the server can wake the computer behind these settings. */
+  can_wake?: boolean;
 }
 
 /** What the server uses for users who have set up nothing of their own. */
@@ -121,17 +123,35 @@ export interface PictureServerTest {
   error_code?: string;
 }
 
-/** Without a server of the user's own, the server's default is tested. */
+const NOT_AWAKE_YET = ['COMFYUI_WAKING', 'COMFYUI_UNREACHABLE'];
+const WAKE_TESTS = 5;
+const WAKE_PAUSE_MS = 5_000;
+
+/**
+ * Without a server of the user's own, the server's default is tested. `wake` first wakes that
+ * computer and then tests until it answers.
+ */
 export function useTestPictureServer() {
   const { data: session } = useSession();
 
   return useMutation({
-    mutationFn: (server: PictureServer | null) => {
+    mutationFn: async ({ server = null, wake = false }: {
+      server?: PictureServer | null;
+      wake?: boolean;
+    }) => {
       applySessionToken(session);
-      return api.post<PictureServerTest>(
-        '/users/me/preferences/test-picture-server',
-        server ?? undefined
-      );
+      const test = () =>
+        api.post<PictureServerTest>(
+          '/users/me/preferences/test-picture-server',
+          server ?? undefined
+        );
+      if (!wake) return test();
+      for (let left = WAKE_TESTS; ; left--) {
+        await api.post('/users/me/preferences/wake');
+        const result = await test();
+        if (left <= 1 || !NOT_AWAKE_YET.includes(result.error_code ?? '')) return result;
+        await new Promise((done) => setTimeout(done, WAKE_PAUSE_MS));
+      }
     },
     // The card shows the reason next to the button.
     meta: { toastsOwnErrors: true },

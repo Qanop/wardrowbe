@@ -126,7 +126,9 @@
     "sharesGpuHint": "Die beiden wechseln sich dann ab, weil die Karte selten Platz für beide hat.",
     "title": "Bildserver (ComfyUI)",
     "useOwn": "Stattdessen eigenen Server verwenden",
-    "useServer": "Einstellung des Servers verwenden"
+    "useServer": "Einstellung des Servers verwenden",
+    "wake": "Aufwecken",
+    "waking": "Der Computer wird aufgeweckt. Das kann bis zu zwei Minuten dauern."
   },
   "recommendations": {
     "avoidRepeatDays": "Wiederholungen vermeiden für (Tage)",

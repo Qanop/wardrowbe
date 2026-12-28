@@ -126,7 +126,9 @@
     "sharesGpuHint": "In questo caso lavorano a turno, perché la scheda raramente ha spazio per entrambi.",
     "title": "Server delle immagini (ComfyUI)",
     "useOwn": "Usa invece il mio server",
-    "useServer": "Usa l'impostazione del server"
+    "useServer": "Usa l'impostazione del server",
+    "wake": "Riattiva",
+    "waking": "Riattivazione del computer in corso. Può richiedere fino a due minuti."
   },
   "recommendations": {
     "avoidRepeatDays": "Evita ripetizioni capi entro (giorni)",
