@@ -136,6 +136,26 @@ class IroningService:
         )
         return list(found)
 
+    async def overview(self) -> dict[UUID, str]:
+        """The state of every item with versions the user has not decided about."""
+        found = await self.db.execute(
+            select(IronedPhoto.item_id, IronedPhoto.job_id, IronedPhoto.image_path)
+            .join(ClothingItem, ClothingItem.id == IronedPhoto.item_id)
+            .where(
+                IronedPhoto.user_id == self.user_id,
+                IronedPhoto.source_path == ClothingItem.image_path,
+                ClothingItem.is_archived.is_(False),
+            )
+        )
+        states: dict[UUID, set[str]] = {}
+        for item_id, job_id, image_path in found:
+            state = "working" if job_id else "ready" if image_path else "failed"
+            states.setdefault(item_id, set()).add(state)
+        return {
+            item_id: next(s for s in ("working", "ready", "failed") if s in seen)
+            for item_id, seen in states.items()
+        }
+
     async def start(self, item: ClothingItem) -> tuple[str | None, list[str]]:
         """Replace the versions with new ones that wait for their picture.
 

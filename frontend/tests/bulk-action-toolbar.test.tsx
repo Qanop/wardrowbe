@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { BulkActionToolbar, type BulkSelection } from '@/components/bulk-action-toolbar'
 
@@ -31,5 +31,36 @@ describe('BulkActionToolbar select-all label', () => {
 
     expect(screen.getByText(label)).toBeInTheDocument()
     expect(screen.queryByText('bulkActions.selectAllMatching') !== null).toBe(offersMatching)
+  })
+})
+
+describe('BulkActionToolbar ironing', () => {
+  const toolbar = (onIron?: () => void) =>
+    render(
+      <BulkActionToolbar
+        selection={{ mode: 'some', selectedIds: ids(2), excludedIds: none }}
+        totalItems={5}
+        pageItems={5}
+        onSelectAll={vi.fn()}
+        onSelectAllMatching={vi.fn()}
+        onClear={vi.fn()}
+        onDelete={vi.fn()}
+        onIron={onIron}
+      />,
+    )
+
+  it('asks before it irons the selection', () => {
+    const onIron = vi.fn()
+    toolbar(onIron)
+    fireEvent.click(screen.getByRole('button', { name: 'bulkActions.iron' }))
+    expect(screen.getByText('bulkActions.ironConfirmTitle')).toBeInTheDocument()
+    expect(onIron).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'bulkActions.iron' }))
+    expect(onIron).toHaveBeenCalledOnce()
+  })
+
+  it('is not offered without a picture server', () => {
+    toolbar()
+    expect(screen.queryByRole('button', { name: 'bulkActions.iron' })).toBeNull()
   })
 })

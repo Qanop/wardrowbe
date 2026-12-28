@@ -3,9 +3,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
+import type { BulkBatchResponse } from '@/lib/bulk-batches';
 import { ITEM_ROLE } from '@/lib/generated/garment-vocabulary';
 import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
 import { queryKeys } from '@/lib/hooks/query-keys';
+import { type BulkOperationParams, drainBulkAction } from '@/lib/hooks/use-items';
 import { useSetTokenIfAvailable } from '@/lib/hooks/use-session-token';
 import { TRY_ON_POLL_MS, type TryOnPicture, useTryOnMutation } from '@/lib/hooks/use-try-on';
 import type { Item } from '@/lib/types';
@@ -33,11 +35,50 @@ export function useIronedVersions(itemId: string) {
     queryKey: queryKeys.tryOn.ironing(itemId),
     queryFn: () => api.get<IronedVersions>(`/items/${itemId}/ironing`),
     enabled: status !== 'loading',
+    refetchOnMount: 'always',
     refetchInterval: (query) =>
       query.state.data?.versions.some((version) => version.status === 'working')
         ? TRY_ON_POLL_MS
         : false,
   });
+}
+
+export type IroningState = 'working' | 'ready' | 'failed';
+
+const OVERVIEW_POLL_MS = 15_000;
+
+/** The items that are being ironed or have versions to choose from. */
+export function useIroningOverview() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.tryOn.ironingOverview,
+    queryFn: () => api.get<{ items: Record<string, IroningState> }>('/ironing'),
+    enabled: status !== 'loading',
+    refetchInterval: (query) =>
+      Object.values(query.state.data?.items ?? {}).includes('working') ? OVERVIEW_POLL_MS : false,
+  });
+}
+
+interface BulkIronResponse extends BulkBatchResponse {
+  queued: number;
+  /** Being ironed already, or with versions that wait for a choice. */
+  skipped: number;
+  /** Not made of cloth, or without a photo. */
+  unsuitable: number;
+  failed: number;
+}
+
+export function useBulkIronItems() {
+  return useTryOnMutation((params: BulkOperationParams) =>
+    drainBulkAction<BulkIronResponse>('/ironing/bulk', params, [
+      'queued',
+      'skipped',
+      'unsuitable',
+      'failed',
+    ])
+  );
 }
 
 /** Three versions, in place of the last three. */

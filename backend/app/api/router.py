@@ -9,6 +9,7 @@ from app.api.families import router as families_router
 from app.api.health import router as health_router
 from app.api.images import router as images_router
 from app.api.inspo import router as inspo_router
+from app.api.ironing import overview_router as ironing_overview_router
 from app.api.ironing import router as ironing_router
 from app.api.items import router as items_router
 from app.api.learning import router as learning_router
@@ -33,6 +34,7 @@ api_router.include_router(users_router)
 api_router.include_router(items_router)
 api_router.include_router(split_router)
 api_router.include_router(ironing_router)
+api_router.include_router(ironing_overview_router)
 api_router.include_router(images_router)
 api_router.include_router(preferences_router)
 api_router.include_router(families_router)

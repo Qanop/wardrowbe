@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Archive, Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, MapPinOff, ArrowUpDown, SlidersHorizontal, X, Download } from 'lucide-react';
+import { Archive, Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, MapPinOff, ArrowUpDown, SlidersHorizontal, X, Download, Shirt } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -31,6 +31,8 @@ import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { type IroningState, useBulkIronItems, useIroningOverview } from '@/lib/hooks/use-ironing';
+import { useTryOnPhoto } from '@/lib/hooks/use-try-on';
 import { useUserTimezone } from '@/lib/hooks/use-user';
 import { isAway } from '@/components/item-away';
 import { usePreferences } from '@/lib/hooks/use-preferences';
@@ -72,6 +74,7 @@ function ItemCard({
   errorDismissed,
   userTimezone,
   neverSuggested,
+  ironing,
 }: {
   item: Item;
   selected: boolean;
@@ -84,6 +87,7 @@ function ItemCard({
   errorDismissed?: boolean;
   userTimezone: string;
   neverSuggested?: boolean;
+  ironing?: IroningState;
 }) {
   const typeLabel = useTypeLabel();
   const t = useTranslations('wardrobe');
@@ -144,6 +148,26 @@ function ItemCard({
           </div>
         )}
         <div className="absolute bottom-2 left-2 z-10 flex gap-1">
+          {ironing && (
+            <div
+              className={`rounded-full p-1 ${
+                ironing === 'ready'
+                  ? 'bg-primary text-primary-foreground'
+                  : 'bg-background/80 text-muted-foreground backdrop-blur-sm'
+              }`}
+              role="img"
+              title={t(`ironing.states.${ironing}`)}
+              aria-label={t(`ironing.states.${ironing}`)}
+            >
+              {ironing === 'working' ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : ironing === 'ready' ? (
+                <Shirt className="h-3.5 w-3.5" />
+              ) : (
+                <AlertCircle className="h-3.5 w-3.5" />
+              )}
+            </div>
+          )}
           {neverSuggested && (
             <div className="bg-background/80 text-muted-foreground backdrop-blur-sm rounded-full p-1" title={t('neverSuggested')}>
               <EyeOff className="h-3.5 w-3.5" />
@@ -462,6 +486,9 @@ export default function WardrobePage() {
   const bulkCancelAnalysis = useBulkCancelAnalysis();
   const bulkRotate = useBulkRotateItems();
   const bulkRemoveBackground = useBulkRemoveBackgroundItems();
+  const bulkIron = useBulkIronItems();
+  const { data: pictureServer } = useTryOnPhoto();
+  const { data: ironing } = useIroningOverview();
   const removeBackground = useRemoveBackground();
   const aiUiEnabled = useAiUiEnabled();
 
@@ -674,6 +701,27 @@ export default function WardrobePage() {
       handleClearSelection();
     } catch {
       toast.error(t('bulkActions.removeBackgroundError'));
+    }
+  };
+
+  const handleBulkIron = async () => {
+    try {
+      const result = await bulkIron.mutateAsync(getBulkParams());
+      if (result.queued > 0) {
+        toast.success(t('bulkActions.ironQueued', { count: result.queued }));
+      }
+      if (result.skipped > 0) {
+        toast.info(t('bulkActions.ironSkipped', { count: result.skipped }));
+      }
+      if (result.unsuitable > 0) {
+        toast.info(t('bulkActions.ironUnsuitable', { count: result.unsuitable }));
+      }
+      if (result.failed > 0) {
+        toast.error(t('bulkActions.ironPartialFailed', { count: result.failed }));
+      }
+      handleClearSelection();
+    } catch {
+      toast.error(t('bulkActions.ironError'));
     }
   };
 
@@ -1004,6 +1052,7 @@ export default function WardrobePage() {
                 errorDismissed={dismissedErrors.has(`${item.id}:${item.updated_at}`)}
                 userTimezone={userTimezone}
                 neverSuggested={neverSuggestedIds.has(item.id)}
+                ironing={ironing?.items?.[item.id]}
               />
             );
           })}
@@ -1021,11 +1070,13 @@ export default function WardrobePage() {
         onReanalyze={aiUiEnabled && !putAway ? handleBulkReanalyze : undefined}
         onRotate={putAway ? undefined : handleBulkRotate}
         onRemoveBackground={putAway ? undefined : handleBulkRemoveBackground}
+        onIron={pictureServer?.enabled && !putAway ? handleBulkIron : undefined}
         onExport={() => setExportDialogOpen(true)}
         isDeleting={bulkDelete.isPending}
         isReanalyzing={bulkReanalyze.isPending}
         isRotating={bulkRotate.isPending}
         isRemovingBackground={bulkRemoveBackground.isPending}
+        isIroning={bulkIron.isPending}
         variant="items"
         pagination={{ page, pageSize, onPageChange: handlePageChange }}
       />

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { Loader2, Maximize2, RotateCcw, Shirt } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -30,12 +30,16 @@ import type { Item } from '@/lib/types';
 
 const VERSIONS = 3;
 
-function Placeholder({ label }: { label: string }) {
+function Placeholder({ label, starting }: { label: string; starting: boolean }) {
   return (
     <li className="space-y-2 text-muted-foreground">
       <h3 className="text-sm font-medium">{label}</h3>
       <div className="w-full aspect-square rounded-lg border border-dashed bg-muted/30 flex items-center justify-center">
-        <Shirt className="h-10 w-10 opacity-30" aria-hidden="true" />
+        {starting ? (
+          <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
+        ) : (
+          <Shirt className="h-10 w-10 opacity-30" aria-hidden="true" />
+        )}
       </div>
     </li>
   );
@@ -76,7 +80,7 @@ function Picture({ url, label, onEnlarge, children }: {
 function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const t = useTranslations('wardrobe.ironing');
   const describeError = useDescribeError();
-  const { data, isPending } = useIronedVersions(item.id);
+  const { data, isPending, isSuccess, isFetchedAfterMount } = useIronedVersions(item.id);
   const iron = useIronItem(item.id);
   const take = useTakeIronedVersion(item.id);
   const discard = useDeleteIronedVersions(item.id);
@@ -92,6 +96,22 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const showError = (error: unknown) => {
     toast.error(describeError(error, t('failed')));
   };
+
+  // Opening this is the request to iron. Only an answer from now can tell that there is nothing
+  // to choose from: starting again would replace versions made meanwhile.
+  const checked = useRef(false);
+  const { mutate: start } = iron;
+  useEffect(() => {
+    if (checked.current || !isSuccess || !isFetchedAfterMount) return;
+    checked.current = true;
+    if (data.versions.length === 0) {
+      start(undefined, {
+        onError: (error) => {
+          toast.error(describeError(error, t('failed')));
+        },
+      });
+    }
+  }, [data, isSuccess, isFetchedAfterMount, start, describeError, t]);
 
   const use = (version: IronedVersion) =>
     take.mutate(version.id, {
@@ -117,7 +137,11 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
           />
           {versions.length === 0 &&
             Array.from({ length: VERSIONS }, (_, index) => (
-              <Placeholder key={index} label={t('version', { number: index + 1 })} />
+              <Placeholder
+                key={index}
+                label={t('version', { number: index + 1 })}
+                starting={iron.isPending}
+              />
             ))}
           {versions.map((version, index) => {
             const number = index + 1;
@@ -157,7 +181,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
           })}
         </ul>
         <p role="status" className="text-sm text-muted-foreground empty:hidden">
-          {working && t('working')}
+          {(working || iron.isPending) && t('working')}
         </p>
         <p className="text-xs text-muted-foreground">{t('hint')}</p>
         <DialogFooter className="gap-2 sm:space-x-0">
@@ -170,7 +194,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
               {t('keep')}
             </Button>
           )}
-          {!working && !isPending && (
+          {!working && !isPending && !iron.isPending && (
             <Button
               variant={versions.length > 0 ? 'outline' : 'default'}
               disabled={busy}
@@ -200,7 +224,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
 }
 
 /** Smooth versions of the item's photo to choose from. Shows nothing until a ComfyUI is connected. */
-export function IronPhotoButton({ item }: { item: Item }) {
+export function IronPhotoButton({ item, compact = false }: { item: Item; compact?: boolean }) {
   const t = useTranslations('wardrobe.ironing');
   const { data: photo } = useTryOnPhoto();
   const [open, setOpen] = useState(false);
@@ -211,14 +235,14 @@ export function IronPhotoButton({ item }: { item: Item }) {
   return (
     <>
       <Button
-        variant="outline"
-        size="sm"
-        className="w-full"
+        {...(compact
+          ? { variant: 'ghost', size: 'icon', title: t('action'), 'aria-label': t('action') }
+          : { variant: 'outline', size: 'sm', className: 'w-full' })}
         onClick={() => setOpen(true)}
         disabled={item.status === 'processing'}
       >
-        <Shirt className="h-4 w-4 mr-2" aria-hidden="true" />
-        {t('action')}
+        <Shirt className={compact ? 'h-5 w-5' : 'h-4 w-4 mr-2'} aria-hidden="true" />
+        {!compact && t('action')}
       </Button>
       {open && <IronDialog item={item} onClose={() => setOpen(false)} />}
     </>

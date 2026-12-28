@@ -572,6 +572,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                     )}
                   </Button>
                 )}
+                <IronPhotoButton item={item} compact />
                 {item.original_image_path && (
                   <Button
                     variant="ghost"

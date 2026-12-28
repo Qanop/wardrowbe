@@ -297,6 +297,60 @@ class TestApi:
         queue.enqueue_job.assert_not_awaited()
 
     @pytest.mark.asyncio
+    async def test_many_at_once(
+        self, client, auth_headers, queue, session_maker, shirt, db_session
+    ):
+        def item(**values) -> ClothingItem:
+            return ClothingItem(
+                user_id=shirt.user_id,
+                status=ItemStatus.ready,
+                **{"type": "pants", "image_path": f"{uuid4()}.jpg", **values},
+            )
+
+        pants, boots, archived = item(), item(type="boots"), item(is_archived=True)
+        db_session.add_all([pants, boots, archived])
+        await db_session.commit()
+        ids = [str(i.id) for i in (shirt, pants, boots, archived)]
+
+        async def iron(**body) -> dict:
+            response = await client.post("/api/v1/ironing/bulk", headers=auth_headers, json=body)
+            assert response.status_code == 202
+            return response.json()
+
+        async def overview() -> dict:
+            return (await client.get("/api/v1/ironing", headers=auth_headers)).json()["items"]
+
+        assert await overview() == {}
+        await client.post(_url(shirt), headers=auth_headers)
+        await _work(queue, session_maker)
+        kept = [v["id"] for v in await _versions(client, auth_headers, shirt)]
+
+        result = await iron(item_ids=[*ids, str(uuid4())])
+        counts = {k: result[k] for k in ("queued", "skipped", "unsuitable", "failed")}
+        assert counts == {"queued": 1, "skipped": 1, "unsuitable": 2, "failed": 1}
+        assert await overview() == {ids[0]: "ready", ids[1]: "working"}
+        # Versions the user has yet to choose from are not thrown away.
+        assert [v["id"] for v in await _versions(client, auth_headers, shirt)] == kept
+        assert queue.enqueue_job.await_args.args[1:] == (str(shirt.user_id), ids[1])
+
+        # Everything in the wardrobe, where nothing is left to start.
+        assert (await iron(select_all=True))["queued"] == 0
+
+    @pytest.mark.asyncio
+    async def test_many_at_once_are_only_the_users_own(
+        self,
+        client,
+        queue,
+        shirt,
+        family_member,  # noqa: F811
+    ):
+        response = await client.post(
+            "/api/v1/ironing/bulk", headers=family_member, json={"item_ids": [str(shirt.id)]}
+        )
+        assert response.json()["failed"] == 1
+        queue.enqueue_job.assert_not_awaited()
+
+    @pytest.mark.asyncio
     async def test_when_nothing_can_be_queued(self, client, auth_headers, shirt):
         with patch("app.api.ironing.create_pool", AsyncMock(side_effect=ConnectionError)):
             response = await client.post(_url(shirt), headers=auth_headers)

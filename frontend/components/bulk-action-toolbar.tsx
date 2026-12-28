@@ -1,6 +1,6 @@
 'use client';
 
-import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download } from 'lucide-react';
+import { X, Trash2, RefreshCw, Loader2, CheckSquare, Square, MinusSquare, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, RotateCcw, RotateCw, Eraser, Download, Shirt } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   AlertDialog,
@@ -34,11 +34,13 @@ interface BulkActionToolbarProps {
   onReanalyze?: () => void;
   onRotate?: (direction: 'cw' | 'ccw') => void;
   onRemoveBackground?: () => void;
+  onIron?: () => void;
   onExport?: () => void;
   isDeleting?: boolean;
   isReanalyzing?: boolean;
   isRotating?: boolean;
   isRemovingBackground?: boolean;
+  isIroning?: boolean;
   variant?: BulkDeleteVariant;
   pagination?: BulkToolbarPagination;
 }
@@ -60,11 +62,13 @@ export function BulkActionToolbar({
   onReanalyze,
   onRotate,
   onRemoveBackground,
+  onIron,
   onExport,
   isDeleting = false,
   isReanalyzing = false,
   isRotating = false,
   isRemovingBackground = false,
+  isIroning = false,
   variant = 'items',
   pagination,
 }: BulkActionToolbarProps) {
@@ -94,7 +98,7 @@ export function BulkActionToolbar({
   const totalPages = pagination ? Math.ceil(totalItems / pagination.pageSize) : 0;
 
   return (
-    <div className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 sm:gap-3 bg-background border rounded-lg shadow-lg px-2 sm:px-4 py-2 sm:py-3 max-w-[calc(100vw-1rem)]">
+    <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 flex w-max flex-wrap items-center justify-center gap-2 sm:gap-3 bg-background border rounded-lg shadow-lg px-2 sm:px-4 py-2 sm:py-3 max-w-[calc(100vw-1rem)]">
       {/* Select All Checkbox */}
       <div
         className="flex items-center gap-1 sm:gap-2 cursor-pointer shrink-0"
@@ -238,6 +242,42 @@ export function BulkActionToolbar({
                   <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
                   <AlertDialogAction onClick={onRemoveBackground}>
                     {t('confirm')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+          {onIron && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="h-8 w-8 shrink-0"
+                  disabled={isIroning}
+                  title={tWardrobe('bulkActions.iron')}
+                  aria-label={tWardrobe('bulkActions.iron')}
+                >
+                  {isIroning ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Shirt className="h-4 w-4" />
+                  )}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>
+                    {tWardrobe('bulkActions.ironConfirmTitle', { count: selectedCount })}
+                  </AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {tWardrobe('bulkActions.ironConfirmDescription')}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={onIron}>
+                    {tWardrobe('bulkActions.iron')}
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>

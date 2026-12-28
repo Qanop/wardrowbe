@@ -21,7 +21,7 @@ const version = (id: string, more = {}) => ({
 })
 const waiting = (id: string) => version(id, { status: 'working', image_url: null })
 
-function show({ item = {}, enabled = true, versions = [] as object[] } = {}) {
+function show({ item = {}, enabled = true, versions = [] as object[], refused = false, compact = false } = {}) {
   const state = { versions }
   const calls: string[] = []
   global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -31,6 +31,7 @@ function show({ item = {}, enabled = true, versions = [] as object[] } = {}) {
       case 'GET /try-on/photo':
         return Response.json({ enabled, image_url: null })
       case 'POST /items/i1/ironing':
+        if (refused) return Response.json({ error_code: 'TRY_ON_DISABLED' }, { status: 503 })
         state.versions = ['n1', 'n2', 'n3'].map(waiting)
         return Response.json(state, { status: 202 })
       case 'GET /items/i1/ironing':
@@ -45,7 +46,7 @@ function show({ item = {}, enabled = true, versions = [] as object[] } = {}) {
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <QueryClientProvider client={new QueryClient()}>
-        <IronPhotoButton item={shirt} />
+        <IronPhotoButton item={shirt} compact={compact} />
       </QueryClientProvider>
     </NextIntlClientProvider>,
   )
@@ -67,18 +68,30 @@ describe('ironing a photo', () => {
     expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('starts when asked and shows three versions being made', async () => {
-    const calls = show()
+  it.each([false, true])('starts with the one click, as an icon: %s', async (compact) => {
+    const calls = show({ compact })
     await open()
-    const start = await button('Iron it')
-    // Empty places show what will come before anything is asked for.
-    expect(screen.getAllByText(/^Version \d$/)).toHaveLength(3)
-    expect(screen.getByRole('status').textContent).toBe('')
-    fireEvent.click(start)
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('Ironing'))
     expect(screen.getAllByText(/^Version \d$/)).toHaveLength(3)
     expect(screen.queryByRole('button', { name: 'Three new versions' })).toBeNull()
     expect(calls.filter((call) => call.startsWith('POST'))).toEqual(['POST /items/i1/ironing'])
+  })
+
+  it('keeps versions that wait for a choice, and does not start again after the last is gone', async () => {
+    const calls = show({ versions: [version('v1')] })
+    await open()
+    await button('Use version 1')
+    fireEvent.click(await button('Keep my photo'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls).not.toContain('POST /items/i1/ironing')
+  })
+
+  it('offers to try again when it could not start', async () => {
+    const calls = show({ refused: true })
+    await open()
+    fireEvent.click(await button('Iron it'))
+    const asked = () => calls.filter((call) => call.startsWith('POST'))
+    await waitFor(() => expect(asked()).toHaveLength(2))
   })
 
   it('lets the user take a finished one while others are still made', async () => {

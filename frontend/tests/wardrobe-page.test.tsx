@@ -31,6 +31,11 @@ vi.mock('@/lib/hooks/use-items', async (importOriginal) => {
   }
 })
 
+vi.mock('@/lib/hooks/use-try-on', () => ({ useTryOnPhoto: () => ({ data: undefined }) }))
+vi.mock('@/lib/hooks/use-ironing', () => ({
+  useBulkIronItems: () => ({ isPending: false }),
+  useIroningOverview: () => ({ data: { items: { i1: 'ready' } } }),
+}))
 vi.mock('@/lib/hooks/use-user', () => ({ useUserTimezone: () => 'UTC' }))
 vi.mock('@/lib/hooks/use-features', () => ({ useAiUiEnabled: () => true }))
 vi.mock('@/lib/hooks/use-preferences', () => ({ usePreferences: () => ({ data: undefined }) }))
@@ -83,6 +88,7 @@ describe('WardrobePage item card', () => {
     ]
     render(<WardrobePage />)
 
+    expect(screen.getByRole('img', { name: 'ironing.states.ready' })).toBeInTheDocument()
     const photo = screen.getByAltText('Maxi dress')
     expect(photo).toHaveClass('object-contain')
     expect(photo).not.toHaveClass('object-cover')

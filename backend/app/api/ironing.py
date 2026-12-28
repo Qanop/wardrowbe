@@ -6,14 +6,14 @@ from uuid import UUID
 
 from arq import create_pool
 from fastapi import APIRouter, Depends, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from app.api.items import refuse_archived, rewrite_item_image
+from app.api.items import _resolve_bulk_item_ids, refuse_archived, rewrite_item_image
 from app.api.try_on import CurrentUser, require_try_on
 from app.database import DbSession
 from app.models.ironing import IronedPhoto
 from app.models.item import ClothingItem
-from app.schemas.item import ItemResponse
+from app.schemas.item import BulkBatchResponse, BulkSelectionRequest, ItemResponse
 from app.services.image_service import ImageService
 from app.services.ironing_service import IroningService, can_be_ironed
 from app.services.item_service import ItemService
@@ -26,6 +26,7 @@ from app.workers.settings import get_redis_settings
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/items/{item_id}/ironing", tags=["Ironing"])
+overview_router = APIRouter(prefix="/ironing", tags=["Ironing"])
 
 
 class IronedVersion(BaseModel):
@@ -37,6 +38,20 @@ class IronedVersion(BaseModel):
 
 class IronedVersions(BaseModel):
     versions: list[IronedVersion]
+
+
+class IroningOverview(BaseModel):
+    items: dict[UUID, Literal["working", "ready", "failed"]]
+
+
+class BulkIronResponse(BulkBatchResponse):
+    queued: int = 0
+    # Being ironed already, or with versions the user has yet to choose from.
+    skipped: int = 0
+    # Shoes, bags and other things that are not made of cloth, and items without a photo.
+    unsuitable: int = 0
+    failed: int = 0
+    errors: list[str] = Field(default_factory=list)
 
 
 async def _own_item(item_id: UUID, db: DbSession, current_user: CurrentUser) -> ClothingItem:
@@ -70,7 +85,7 @@ def _delete_files(paths: list[str]) -> None:
     ImageService().delete_images(dict(enumerate(paths)))
 
 
-async def _queue(service: IroningService, item_id: UUID, job_id: str) -> None:
+async def _queue(service: IroningService, item_id: UUID, job_id: str) -> bool:
     try:
         redis = await create_pool(get_redis_settings())
         try:
@@ -83,9 +98,57 @@ async def _queue(service: IroningService, item_id: UUID, job_id: str) -> None:
             )
         finally:
             await redis.aclose()
+        return True
     except Exception as e:
         logger.error("Could not queue the ironing of a photo: %s", e)
         await service.fail(job_id, "COMFYUI_FAILED")
+        return False
+
+
+@overview_router.get("", response_model=IroningOverview)
+async def get_ironing_overview(db: DbSession, current_user: CurrentUser) -> IroningOverview:
+    """Which items are being ironed or have versions to choose from."""
+    return IroningOverview(items=await IroningService(db, current_user.id).overview())
+
+
+@overview_router.post(
+    "/bulk",
+    response_model=BulkIronResponse,
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=[Depends(require_try_on)],
+)
+async def bulk_iron_items(
+    request: BulkSelectionRequest, db: DbSession, current_user: CurrentUser
+) -> BulkIronResponse:
+    """Make versions of many photos, one item after another. Nothing is replaced: the user still
+    chooses for each item. Versions that wait for that choice are kept."""
+    item_service = ItemService(db)
+    item_ids, next_cursor, has_more = await _resolve_bulk_item_ids(
+        item_service, current_user.id, request, "iron"
+    )
+    service = IroningService(db, current_user.id)
+    undecided = {k for k, state in (await service.overview()).items() if state != "failed"}
+    result = BulkIronResponse(next_cursor=next_cursor, has_more=has_more)
+    for item_id in dict.fromkeys(item_ids):
+        item = await item_service.get_by_id(item_id, current_user.id)
+        if item is None:
+            result.failed += 1
+            result.errors.append(f"Item {item_id} not found or not owned by user")
+        elif item.is_archived or not item.image_path or not can_be_ironed(item.type):
+            result.unsuitable += 1
+        elif item_id in undecided:
+            result.skipped += 1
+        else:
+            job_id, unused = await service.start(item)
+            _delete_files(unused)
+            if job_id is None:
+                result.skipped += 1
+            elif await _queue(service, item_id, job_id):
+                result.queued += 1
+            else:
+                result.failed += 1
+                result.errors.append(f"Failed to queue item {item_id}")
+    return result
 
 
 @router.get("", response_model=IronedVersions)
