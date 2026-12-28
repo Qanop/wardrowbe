@@ -1056,6 +1056,26 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
 
+        {/* Clothes photos */}
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('photos.title')}</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between gap-4">
+              <div className="space-y-1">
+                <Label htmlFor="show-original-photo">{t('photos.showOriginal')}</Label>
+                <p className="text-xs text-muted-foreground">{t('photos.showOriginalHint')}</p>
+              </div>
+              <Switch
+                id="show-original-photo"
+                checked={formData.show_original_photo ?? false}
+                onCheckedChange={(checked) => updateField('show_original_photo', checked)}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
         {aiUiEnabled && (
           <Card>
             <CardHeader>

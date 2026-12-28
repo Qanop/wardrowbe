@@ -113,6 +113,11 @@
     "replace": "다른 사진 사용",
     "title": "내 사진"
   },
+  "photos": {
+    "showOriginal": "원본 사진 표시",
+    "showOriginalHint": "직접 찍은 사진을 현재 사진 아래에 표시해 비교할 수 있습니다.",
+    "title": "옷 사진"
+  },
   "pictureServer": {
     "address": "주소",
     "addressInvalid": "http:// 또는 https://로 시작해 주세요. 예: http://192.0.2.10:8188",

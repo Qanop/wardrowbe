@@ -41,6 +41,8 @@ export interface Item {
   image_url?: string;
   thumbnail_url?: string;
   medium_url?: string;
+  original_image_url?: string | null;
+  is_ironed?: boolean;
   tags: ItemTags;
   colors: string[];
   primary_color?: string;
@@ -195,6 +197,7 @@ export interface Preferences {
   avoid_repeat_days: number;
   prefer_underused_items: boolean;
   variety_level: 'low' | 'moderate' | 'high';
+  show_original_photo: boolean;
   ai_endpoints: AIEndpoint[];
   /** null uses the one the server is set up with. */
   picture_server: PictureServer | null;

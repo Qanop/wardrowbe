@@ -15,7 +15,7 @@ from app.models.ironing import IronedPhoto
 from app.models.item import ClothingItem
 from app.schemas.item import BulkBatchResponse, BulkSelectionRequest, ItemResponse
 from app.services.image_service import ImageService
-from app.services.ironing_service import IroningService, can_be_ironed
+from app.services.ironing_service import FIXES, Fix, IroningService, can_be_ironed
 from app.services.item_service import ItemService
 from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
@@ -47,6 +47,9 @@ class IroningRequest(BaseModel):
     corrections: Annotated[
         str | None, StringConstraints(strip_whitespace=True, max_length=MAX_CORRECTIONS_LENGTH)
     ] = None
+    # The colour of the garment, picked from the photo.
+    color: Annotated[str | None, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")] = None
+    fixes: Annotated[list[Fix], Field(max_length=len(FIXES))] = []
 
 
 class IroningOverview(BaseModel):
@@ -95,8 +98,9 @@ def _delete_files(paths: list[str]) -> None:
 
 
 async def _queue(
-    service: IroningService, item_id: UUID, job_id: str, corrections: str | None = None
+    service: IroningService, item_id: UUID, job_id: str, request: IroningRequest | None = None
 ) -> bool:
+    wishes = [request.corrections or None, request.color, request.fixes] if request else []
     try:
         redis = await create_pool(get_redis_settings())
         try:
@@ -104,7 +108,7 @@ async def _queue(
                 "iron_item_photo",
                 str(service.user_id),
                 str(item_id),
-                *([corrections] if corrections else []),
+                *(wishes if any(wishes) else []),
                 _job_id=job_id,
                 _queue_name=TAGGING_QUEUE,
             )
@@ -198,7 +202,7 @@ async def iron_item(
     job_id, unused = await service.start(item)
     _delete_files(unused)
     if job_id:
-        await _queue(service, item.id, job_id, request.corrections if request else None)
+        await _queue(service, item.id, job_id, request)
     return await _all(service, item)
 
 

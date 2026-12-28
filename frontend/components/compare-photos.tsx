@@ -17,11 +17,12 @@ interface Photo {
 /** Two photos next to each other on the full screen. Zooming shows the same spot of both. */
 export function ComparePhotos({ original, others, shown, onShow, onUse, busy, onClose }: {
   original: Photo;
-  others: (Photo & { id: string; useLabel: string })[];
+  others: (Photo & { id: string; useLabel?: string })[];
   shown: string;
-  onShow: (id: string) => void;
-  onUse: (id: string) => void;
-  busy: boolean;
+  onShow?: (id: string) => void;
+  /** Left out when there is nothing to choose. */
+  onUse?: (id: string) => void;
+  busy?: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('wardrobe.ironing');
@@ -78,12 +79,12 @@ export function ComparePhotos({ original, others, shown, onShow, onUse, busy, on
                 size="sm"
                 variant={photo.id === shown ? 'secondary' : 'outline'}
                 aria-pressed={photo.id === shown}
-                onClick={() => onShow(photo.id)}
+                onClick={() => onShow?.(photo.id)}
               >
                 {photo.label}
               </Button>
             ))}
-          {other && (
+          {other && onUse && (
             <Button
               size="sm"
               className="sm:ml-4"

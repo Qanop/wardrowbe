@@ -75,6 +75,7 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         variety_level=preferences.variety_level
         if preferences.variety_level is not None
         else DEFAULT_VARIETY_LEVEL,
+        show_original_photo=bool(preferences.show_original_photo),
         ai_endpoints=preferences.ai_endpoints if preferences.ai_endpoints is not None else [],
         picture_server=preferences.picture_server,
         excluded_item_ids=preferences.excluded_item_ids

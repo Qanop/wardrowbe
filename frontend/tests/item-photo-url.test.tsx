@@ -40,12 +40,13 @@ const item = {
   image_url: OLD_URL,
   thumbnail_url: '/api/v1/images/u1/old_thumb.jpg?expires=1&sig=a',
   original_image_path: 'u1/backup.jpg',
+  original_image_url: '/api/v1/images/u1/backup.jpg?expires=1&sig=c',
   wear_count: 0,
   wears_since_wash: 0,
   effective_wash_interval: 3,
 } as unknown as Item;
 
-function renderDialog() {
+function renderDialog(preferences?: object) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -54,6 +55,7 @@ function renderDialog() {
     max_upload_size_mb: 20,
     ai_ui_enabled: true,
   });
+  if (preferences) client.setQueryData(queryKeys.preferences, preferences);
   const messages = Object.fromEntries(['wardrobe', 'constants', 'common', 'errors'].map((ns) => [ns, catalog(ns)]));
   const dialog = (props: Partial<Item>) => (
     <QueryClientProvider client={client}>
@@ -93,5 +95,33 @@ describe('item dialog photo URL after a photo change', () => {
     expect(mainPhotoSrc()).toBe(OLD_URL);
     rerender({ image_url: NEW_URL });
     expect(mainPhotoSrc()).toBe(NEW_URL);
+  });
+});
+
+describe('the original photo', () => {
+  it('stays hidden unless the setting is on', () => {
+    renderDialog({ show_original_photo: false });
+    expect(screen.queryByAltText(itemDetail.view.originalPhoto)).toBeNull();
+  });
+
+  it('is shown below the current photo with the setting on', () => {
+    renderDialog({ show_original_photo: true });
+    expect(screen.getByAltText(itemDetail.view.originalPhoto)).toHaveAttribute(
+      'src',
+      expect.stringContaining('backup.jpg'),
+    );
+  });
+
+  it('opens next to the current photo when tapped', async () => {
+    renderDialog({ show_original_photo: true });
+    fireEvent.click(screen.getByRole('button', { name: itemDetail.view.comparePhotos }));
+    expect(await screen.findByText(itemDetail.view.currentPhoto)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: catalog('wardrobe').ironing.use })).toBeNull();
+  });
+
+  it('is not shown for a photo that was never changed', () => {
+    const { rerender } = renderDialog({ show_original_photo: true });
+    rerender({ original_image_path: null, original_image_url: null });
+    expect(screen.queryByAltText(itemDetail.view.originalPhoto)).toBeNull();
   });
 });

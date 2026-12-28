@@ -2,10 +2,11 @@
 
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { Loader2, Maximize2, RotateCcw, Shirt } from 'lucide-react';
+import { Loader2, Maximize2, Pipette, RotateCcw, Shirt, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ComparePhotos } from '@/components/compare-photos';
+import { ColorEyedropper } from '@/components/color-eyedropper';
 import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,12 +19,16 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
 import {
   canBeIroned,
+  type IroningFix,
+  ironingFixes,
   MAX_CORRECTIONS_LENGTH,
   useDeleteIronedVersions,
   useIronedVersions,
+  useIroningOverview,
   useIronItem,
   useTakeIronedVersion,
 } from '@/lib/hooks/use-ironing';
@@ -82,7 +87,12 @@ function Picture({ url, label, onEnlarge, children }: {
   );
 }
 
-function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
+function IronDialog({ item, next, onClose }: {
+  item: Item;
+  /** Opens another item with versions to choose from, when there is one. */
+  next?: { count: number; pending: boolean; open: () => void };
+  onClose: () => void;
+}) {
   const t = useTranslations('wardrobe.ironing');
   const describeError = useDescribeError();
   const { data, isPending, isSuccess, isFetchedAfterMount } = useIronedVersions(item.id);
@@ -91,7 +101,17 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const discard = useDeleteIronedVersions(item.id);
   const [enlarged, setEnlarged] = useState<string | null>(null);
   const [corrections, setCorrections] = useState('');
+  const [color, setColor] = useState<string | null>(null);
+  const [fixes, setFixes] = useState<IroningFix[]>([]);
+  const toggle = (fix: IroningFix, group: IroningFix[]) =>
+    setFixes((chosen) => [
+      ...chosen.filter((other) => !group.includes(other)),
+      ...(chosen.includes(fix) ? [] : [fix]),
+    ]);
   const versions = data?.versions ?? [];
+  // Versions are made from the photo the user took, also when the item shows one of them by now.
+  const taken = (item.is_ironed && item.original_image_url) || item.image_url;
+  const done = () => (next ? next.open() : onClose());
   const finished = versions.flatMap((version, index) =>
     version.image_url
       ? [
@@ -106,7 +126,8 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   );
   const working = versions.some((version) => version.status === 'working');
   const away = versions.some((version) => version.status === 'working' && version.error_code);
-  const busy = iron.isPending || take.isPending || discard.isPending;
+  const busy =
+    iron.isPending || take.isPending || discard.isPending || Boolean(next?.pending);
   const showError = (error: unknown) => {
     toast.error(describeError(error, t('failed')));
   };
@@ -131,7 +152,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
     take.mutate(versionId, {
       onSuccess: () => {
         toast.success(t('used'));
-        onClose();
+        done();
       },
       onError: showError,
     });
@@ -140,12 +161,12 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:w-[80vw] sm:max-w-[1800px] max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogTitle>{item.name ? t('titleNamed', { name: item.name }) : t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <ul className="grid gap-4 grid-cols-2 md:grid-cols-4">
           <Picture
-            url={item.image_url}
+            url={taken}
             label={t('original')}
             onEnlarge={() => setEnlarged(finished[0]?.id ?? item.id)}
           />
@@ -212,13 +233,72 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
                 placeholder={t('correctionsPlaceholder')}
                 className="min-h-0"
               />
+              <div role="group" aria-label={t('fixesLabel')} className="flex flex-wrap gap-1.5">
+                {ironingFixes(item.type).flatMap((group) =>
+                  group.map((fix) => (
+                    <Button
+                      key={fix}
+                      type="button"
+                      variant={fixes.includes(fix) ? 'default' : 'outline'}
+                      size="sm"
+                      className="h-8 rounded-full px-3 text-xs"
+                      aria-pressed={fixes.includes(fix)}
+                      onClick={() => toggle(fix, group)}
+                    >
+                      {t(`fixes.${fix}`)}
+                    </Button>
+                  ))
+                )}
+              </div>
+              {item.image_url && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <ColorEyedropper
+                    exact
+                    // The current photo may be a version already, with the wrong colour.
+                    imageUrl={item.original_image_url ?? item.image_url}
+                    onColorSelect={setColor}
+                    trigger={
+                      <Button type="button" variant="outline" size="sm">
+                        {color ? (
+                          <span
+                            className="h-4 w-4 mr-2 rounded border"
+                            style={{ backgroundColor: color }}
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Pipette className="h-4 w-4 mr-2" aria-hidden="true" />
+                        )}
+                        {color ? t('pickedColor', { color }) : t('pickColor')}
+                      </Button>
+                    }
+                  />
+                  {color && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-9"
+                      aria-label={t('removeColor')}
+                      title={t('removeColor')}
+                      onClick={() => setColor(null)}
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </Button>
+                  )}
+                </div>
+              )}
             </div>
+          )}
+          {next && (
+            <Button variant="ghost" disabled={busy} onClick={next.open}>
+              {t('next', { count: next.count })}
+            </Button>
           )}
           {versions.length > 0 && (
             <Button
               variant="outline"
               disabled={busy}
-              onClick={() => discard.mutate(undefined, { onSuccess: onClose, onError: showError })}
+              onClick={() => discard.mutate(undefined, { onSuccess: done, onError: showError })}
             >
               {t('keep')}
             </Button>
@@ -227,7 +307,14 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
             <Button
               variant={versions.length > 0 ? 'outline' : 'default'}
               disabled={busy}
-              onClick={() => iron.mutate(corrections.trim() || undefined, { onError: showError })}
+              onClick={() => iron.mutate(
+                {
+                  corrections: corrections.trim() || undefined,
+                  color: color ?? undefined,
+                  fixes: fixes.length ? fixes : undefined,
+                },
+                { onError: showError }
+              )}
             >
               {versions.length > 0 ? (
                 <RotateCcw className="h-4 w-4 mr-2" aria-hidden="true" />
@@ -238,9 +325,9 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
             </Button>
           )}
         </DialogFooter>
-        {enlarged && item.image_url && (
+        {enlarged && taken && (
           <ComparePhotos
-            original={{ url: item.image_url, label: t('original') }}
+            original={{ url: taken, label: t('original') }}
             others={finished}
             shown={enlarged}
             onShow={setEnlarged}
@@ -251,6 +338,43 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** After a choice, the next item with versions to choose from follows, until there is none. */
+function IronOneAfterAnother({ first, onClose }: { first: Item; onClose: () => void }) {
+  const t = useTranslations('wardrobe.ironing');
+  const describeError = useDescribeError();
+  const { data: overview } = useIroningOverview();
+  const [follower, setFollower] = useState<Item | null>(null);
+  const [seen, setSeen] = useState([first.id]);
+  const [pending, setPending] = useState(false);
+  const item = follower ?? first;
+  const left = Object.entries(overview?.items ?? {}).flatMap(([id, state]) =>
+    state === 'ready' && !seen.includes(id) ? [id] : []
+  );
+
+  const openNext = async () => {
+    setPending(true);
+    try {
+      const following = await api.get<Item>(`/items/${left[0]}`);
+      setFollower(following);
+    } catch (error) {
+      toast.error(describeError(error, t('failed')));
+    } finally {
+      // Also one that could not be opened, so that it does not block the rest.
+      setSeen([...seen, left[0]]);
+      setPending(false);
+    }
+  };
+
+  return (
+    <IronDialog
+      key={item.id}
+      item={item}
+      next={left.length > 0 ? { count: left.length, pending, open: openNext } : undefined}
+      onClose={onClose}
+    />
   );
 }
 
@@ -275,7 +399,7 @@ export function IronPhotoButton({ item, compact = false }: { item: Item; compact
         <Shirt className={compact ? 'h-5 w-5' : 'h-4 w-4 mr-2'} aria-hidden="true" />
         {!compact && t('action')}
       </Button>
-      {open && <IronDialog item={item} onClose={() => setOpen(false)} />}
+      {open && <IronOneAfterAnother first={item} onClose={() => setOpen(false)} />}
     </>
   );
 }

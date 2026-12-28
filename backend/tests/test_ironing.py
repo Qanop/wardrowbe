@@ -91,6 +91,31 @@ class TestWording:
             assert ("they stay different" in prompt) is uneven
             assert not (uneven and "symmetrical" in prompt)
 
+    def test_a_tshirt_described_with_long_sleeves_goes_by_the_photo(self):
+        shirt, tee = (
+            ClothingItem(type=t, primary_color="red", ai_description="A long-sleeved one")
+            for t in ("shirt", "t-shirt")
+        )
+        assert all("with long sleeves" in prompt for prompt in ironing_prompts(shirt))
+        assert not any("sleeve" in prompt for prompt in ironing_prompts(tee))
+
+    def test_tapped_fixes_win_over_the_tags(self):
+        item = ClothingItem(
+            type="polo", primary_color="teal", ai_description="A long-sleeved polo", colors=[]
+        )
+        for prompt in ironing_prompts(item, fixes=["no_collar", "short_sleeves", "side_buttons"]):
+            assert "Iron the top with short sleeves in" in prompt
+            assert "Remove the collar" in prompt and "above the elbow" in prompt
+            assert "long sleeves" not in prompt and "polo" not in prompt and "teal" not in prompt
+            assert "symmetrical" not in prompt and "nothing is missing" not in prompt
+        pants = ClothingItem(type="pants", subtype="sweatpants")
+        assert "Iron the trousers in" in ironing_prompts(pants, fixes=["not_sweatpants"])[0]
+
+    def test_a_picked_colour_replaces_the_one_of_the_tags(self):
+        item = ClothingItem(type="shirt", primary_color="black", colors=["black"])
+        for prompt in ironing_prompts(item, color="#2f4a36"):
+            assert "exactly #2f4a36" in prompt and "black" not in prompt
+
     def test_corrections_come_before_the_tags(self):
         item = ClothingItem(type="sweater", primary_color="black", colors=["black"])
         prompts = ironing_prompts(item, "It is dark green, with a red label")
@@ -161,7 +186,9 @@ async def _filtered(client, headers, query: str) -> list[str]:
     return [item["id"] for item in response.json()["items"]]
 
 
-async def _work(queue, session_maker, *results, awake: bool = True, redis=None) -> dict:
+async def _work(
+    queue, session_maker, *results, awake: bool = True, redis=None, photos: set | None = None
+) -> dict:
     """Run the queued job. Each result is a picture, or the error instead of one."""
     call = queue.enqueue_job.await_args_list[-1]
     ctx = {"job_id": call.kwargs["_job_id"], "db_session_factory": session_maker, "redis": redis}
@@ -183,6 +210,8 @@ async def _work(queue, session_maker, *results, awake: bool = True, redis=None) 
         patch.object(worker, "_computer_is_there", AsyncMock(return_value=awake)),
     ):
         result = await getattr(worker, call.args[0])(ctx, *call.args[1:])
+    if photos is not None:
+        photos.update(call.args[1] for call in make.await_args_list)
     return {**result, "asked": make.await_count}
 
 
@@ -266,11 +295,22 @@ class TestApi:
         before = shirt.image_path
         for _ in range(2):
             await client.post(_url(shirt), headers=auth_headers)
-            await _work(queue, session_maker)
+            photos: set[bytes] = set()
+            await _work(queue, session_maker, photos=photos)
+            # The second time as well, and not the version that is shown by then.
+            assert photos == {ImageService().get_image_path(before).read_bytes()}
             version = (await _versions(client, auth_headers, shirt))[0]
             item = await client.post(f"{_url(shirt)}/{version['id']}/use", headers=auth_headers)
         assert item.json()["original_image_path"] == before
         assert ImageService().get_image_path(before).exists()
+
+        # Without the file of the first photo, the one that is shown has to do.
+        ImageService().get_image_path(before).unlink()
+        shown = ImageService().get_image_path(item.json()["image_path"]).read_bytes()
+        await client.post(_url(shirt), headers=auth_headers)
+        photos = set()
+        await _work(queue, session_maker, photos=photos)
+        assert photos == {shown}
 
     @pytest.mark.asyncio
     async def test_the_good_ones_stay_when_a_later_one_fails(
@@ -356,6 +396,21 @@ class TestApi:
         with patch.object(worker, "ironing_prompts", wraps=ironing_prompts) as prompts:
             assert (await _work(queue, session_maker))["status"] == "success"
         assert prompts.call_args.args[1] == "It is green"
+
+    @pytest.mark.asyncio
+    async def test_the_picked_colour_reaches_the_picture(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        url = _url(shirt)
+        for wrong in ("green", "#12345", "#2f4a36; and a hat"):
+            response = await client.post(url, headers=auth_headers, json={"color": wrong})
+            assert response.status_code == 422
+        response = await client.post(url, headers=auth_headers, json={"fixes": ["a hat"]})
+        assert response.status_code == 422
+        await client.post(url, headers=auth_headers, json={"color": "#2f4a36"})
+        with patch.object(worker, "match_color", side_effect=lambda picture, _: picture) as match:
+            assert (await _work(queue, session_maker))["status"] == "success"
+        assert [call.args[1] for call in match.call_args_list] == ["#2f4a36"] * 3
 
     @pytest.mark.asyncio
     async def test_many_at_once(
@@ -480,7 +535,7 @@ class TestWaiting:
     async def test_the_job_is_put_off_and_goes_on_later(
         self, client, auth_headers, queue, session_maker, shirt, away
     ):
-        body = {"corrections": "It is green"}
+        body = {"corrections": "It is green", "color": "#2f4a36", "fixes": ["pocket"]}
         await client.post(_url(shirt), json=body, headers=auth_headers)
         result = await _work(queue, session_maker, awake=False, redis=away)
         assert result == {"status": "waiting", "asked": 0}
@@ -489,7 +544,8 @@ class TestWaiting:
             ("working", "COMFYUI_UNREACHABLE")
         }
         first, later = queue.enqueue_job.await_args, away.enqueue_job.await_args
-        assert later.args == first.args and later.args[-1] == "It is green"
+        assert later.args == first.args
+        assert later.args[-3:] == ("It is green", "#2f4a36", ["pocket"])
         assert later.kwargs["_job_id"] != first.kwargs["_job_id"]
         assert 290 < later.kwargs["_defer_by"].total_seconds() <= 302
 

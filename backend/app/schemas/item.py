@@ -131,6 +131,7 @@ class ItemResponse(ItemBase):
     thumbnail_path: str | None = None
     medium_path: str | None = None
     original_image_path: str | None = None
+    is_ironed: bool = False
     tags: dict = Field(default_factory=dict)
     colors: list[str] = Field(default_factory=list)
     primary_color: str | None = None
@@ -184,6 +185,11 @@ class ItemResponse(ItemBase):
     @property
     def medium_url(self) -> str | None:
         return sign_optional(self.medium_path)
+
+    @computed_field
+    @property
+    def original_image_url(self) -> str | None:
+        return sign_optional(self.original_image_path)
 
     @computed_field
     @property

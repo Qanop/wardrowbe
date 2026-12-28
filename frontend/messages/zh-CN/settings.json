@@ -113,6 +113,11 @@
     "replace": "换一张照片",
     "title": "我的照片"
   },
+  "photos": {
+    "showOriginal": "显示原始照片",
+    "showOriginalHint": "在当前照片下方显示你拍摄的照片，方便对比。",
+    "title": "衣物照片"
+  },
   "pictureServer": {
     "address": "地址",
     "addressInvalid": "以 http:// 或 https:// 开头，例如 http://192.0.2.10:8188",

@@ -19,6 +19,7 @@ from app.models.ironing import IronedPhoto
 from app.models.preference import UserPreference
 from app.models.try_on import NewLook, ShopTryOn, TryOnPhoto, TryOnPicture
 from app.models.user import User
+from app.services.color_match import match_color
 from app.services.comfyui import (
     ComfyUIError,
     PictureServer,
@@ -32,8 +33,10 @@ from app.services.improve import owned_ids
 from app.services.inspo_service import InspoService
 from app.services.ironing_service import (
     VERSIONS,
+    Fix,
     IroningService,
     cut_out_prompt,
+    photo_to_iron,
     delete_old_versions,
     ironing_prompts,
 )
@@ -214,7 +217,12 @@ async def make_shop_picture(ctx: dict, user_id: str, picture_id: str) -> dict:
 
 
 async def iron_item_photo(
-    ctx: dict, user_id: str, item_id: str, corrections: str | None = None
+    ctx: dict,
+    user_id: str,
+    item_id: str,
+    corrections: str | None = None,
+    color: str | None = None,
+    fixes: list[Fix] | None = None,
 ) -> dict:
     """Make the smooth versions of one item's photo, one after another, in the same queue.
 
@@ -230,9 +238,13 @@ async def iron_item_photo(
         items = await TryOnService(db, UUID(user_id)).own_items([UUID(item_id)])
         if not wanted or not items:
             return {"status": "cancelled"}
-        prompts = ironing_prompts(items[0], corrections)
+        prompts = ironing_prompts(items[0], corrections, color, fixes or [])
         versions = [(version.id, prompts[version.position]) for version in wanted]
+        # Only while the item still shows the photo the versions were asked for.
         source = wanted[0].source_path
+        if source == items[0].image_path:
+            taken = photo_to_iron(items[0])
+            source = taken if images.get_image_path(taken).exists() else source
         asked = wanted[0].requested_at
         server = await TryOnService(db, UUID(user_id)).server()
         await db.commit()
@@ -249,6 +261,8 @@ async def iron_item_photo(
                         if not await service.is_waiting(version_id, job_id):
                             return {"status": "cancelled"}
                         picture = await make(str(version_id), photo, None, prompt)
+                        if color:
+                            picture = await asyncio.to_thread(match_color, picture, color)
                         path = await asyncio.to_thread(
                             images.store_owner_only, UUID(user_id), picture, "image/png", ORIGINAL
                         )
@@ -258,7 +272,9 @@ async def iron_item_photo(
             redis = ctx.get("redis")
             patient = datetime.now(UTC) - asked < WAIT_FOR_COMPUTER
             if e.code == "COMFYUI_UNREACHABLE" and redis is not None and patient:
-                return await _iron_later(redis, service, server, job_id, item_id, corrections)
+                return await _iron_later(
+                    redis, service, server, job_id, item_id, corrections, color, fixes
+                )
             await service.fail(job_id, e.code)
             return {"status": "error"}
         return {"status": "success"}
@@ -285,7 +301,7 @@ async def _iron_later(
     server: PictureServer,
     job_id: str,
     item_id: str,
-    corrections: str | None,
+    *wishes: str | list[Fix] | None,
 ) -> dict:
     # A new job, because one that is only started again counts as crashed after the second time.
     later = await service.put_off(job_id)
@@ -300,7 +316,7 @@ async def _iron_later(
             "iron_item_photo",
             str(service.user_id),
             item_id,
-            *([corrections] if corrections else []),
+            *wishes,
             _job_id=later,
             _queue_name=TAGGING_QUEUE,
             _defer_by=wait,

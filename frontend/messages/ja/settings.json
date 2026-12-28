@@ -113,6 +113,11 @@
     "replace": "別の写真を使う",
     "title": "自分の写真"
   },
+  "photos": {
+    "showOriginal": "元の写真を表示",
+    "showOriginalHint": "撮影した写真を現在の写真の下に表示して、見比べられるようにします。",
+    "title": "服の写真"
+  },
   "pictureServer": {
     "address": "アドレス",
     "addressInvalid": "http:// または https:// で始めてください。例：http://192.0.2.10:8188",

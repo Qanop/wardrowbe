@@ -90,6 +90,10 @@ class UserPreference(Base):
     picture_server: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     # Three pictures of the user in new styles every morning
     daily_looks: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # The photo as it was taken, below the current one, to compare the two
+    show_original_photo: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false()
+    )
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(

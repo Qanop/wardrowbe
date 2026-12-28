@@ -162,6 +162,9 @@ class PreferenceBase(BaseModel):
         pattern="^(low|moderate|high)$",
         description="Outfit variety preference",
     )
+    show_original_photo: bool = Field(
+        default=False, description="Show the original photo of an item below the current one"
+    )
 
     # AI Settings
     ai_endpoints: list[AIEndpoint] = Field(
@@ -195,6 +198,7 @@ class PreferenceUpdate(BaseModel):
     )
     prefer_underused_items: bool | None = None
     variety_level: str | None = Field(default=None, pattern="^(low|moderate|high)$")
+    show_original_photo: bool | None = None
     ai_endpoints: list[AIEndpoint] | None = None
     picture_server: PictureServer | None = None
 

@@ -22,6 +22,7 @@ DEFAULT_PREFERENCES_RESPONSE = {
     "avoid_repeat_days": 7,
     "prefer_underused_items": True,
     "variety_level": "moderate",
+    "show_original_photo": False,
     "ai_endpoints": [],
     "picture_server": None,
     "excluded_item_ids": [],
@@ -201,3 +202,10 @@ class TestPreferenceDefaults:
         response = _build_preference_response(SimpleNamespace(**dict.fromkeys(fields)))
 
         assert response.model_dump() == DEFAULT_PREFERENCES_RESPONSE
+
+    @pytest.mark.asyncio
+    async def test_original_photo_can_be_shown(self, client: AsyncClient, test_user, auth_headers):
+        url = "/api/v1/users/me/preferences"
+        changed = await client.patch(url, json={"show_original_photo": True}, headers=auth_headers)
+        assert changed.json()["show_original_photo"] is True
+        assert (await client.get(url, headers=auth_headers)).json()["show_original_photo"] is True

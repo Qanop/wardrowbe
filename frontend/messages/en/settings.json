@@ -113,6 +113,11 @@
     "replace": "Use another photo",
     "title": "My photo"
   },
+  "photos": {
+    "showOriginal": "Show the original photo",
+    "showOriginalHint": "The photo you took, below the current one, so you can compare them.",
+    "title": "Clothes photos"
+  },
   "pictureServer": {
     "address": "Address",
     "addressInvalid": "Start with http:// or https://, for example http://192.0.2.10:8188",

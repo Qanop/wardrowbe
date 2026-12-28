@@ -84,12 +84,47 @@ export function useBulkIronItems() {
 /** The same limit as in the backend. */
 export const MAX_CORRECTIONS_LENGTH = 300;
 
-/** Three versions, in place of the last three. `corrections` says what was wrong with those. */
+/** What was wrong with the last versions, and the colour picked from the photo (#rrggbb). */
+export interface IroningWishes {
+  corrections?: string;
+  color?: string;
+  fixes?: IroningFix[];
+}
+
+export type IroningFix =
+  | 'no_collar'
+  | 'short_sleeves'
+  | 'long_sleeves'
+  | 'loose'
+  | 'tight'
+  | 'longer'
+  | 'shorter'
+  | 'not_sweatpants'
+  | 'synthetic'
+  | 'wool'
+  | 'flat'
+  | 'side_buttons'
+  | 'no_pocket'
+  | 'pocket';
+
+const FABRICS: IroningFix[] = ['synthetic', 'wool', 'flat'];
+
+/** What can be tapped for a garment. Only one of each group can be true. */
+export function ironingFixes(type: string): IroningFix[][] {
+  const role = ITEM_ROLE[type];
+  const shape: IroningFix[][] =
+    role === 'bottom' || role === 'legwear'
+      ? type === 'skirt' ? [] : [['not_sweatpants']]
+      : [['short_sleeves', 'long_sleeves'], ['no_collar']];
+  return [...shape, ['loose', 'tight'], ['longer', 'shorter'], FABRICS, ['side_buttons'], ['no_pocket', 'pocket']];
+}
+
+/** Three versions, in place of the last three. */
 export function useIronItem(itemId: string) {
-  return useTryOnMutation((corrections: string | undefined) =>
+  return useTryOnMutation((wishes: IroningWishes | undefined) =>
     api.post<IronedVersions>(
       `/items/${itemId}/ironing`,
-      corrections ? { corrections } : undefined
+      wishes?.corrections || wishes?.color || wishes?.fixes?.length ? wishes : undefined
     )
   );
 }

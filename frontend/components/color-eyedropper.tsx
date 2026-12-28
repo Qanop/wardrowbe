@@ -16,8 +16,13 @@ import { useTranslations } from 'next-intl';
 interface ColorEyedropperProps {
   imageUrl: string;
   onColorSelect: (color: string) => void;
+  /** Hand over the colour itself as #rrggbb, instead of the closest one that has a name. */
+  exact?: boolean;
   trigger?: React.ReactNode;
 }
+
+/** Pixels around the one that was clicked. */
+const SPOT = 3;
 
 function rgbToHex(r: number, g: number, b: number): string {
   return '#' + [r, g, b].map(x => x.toString(16).padStart(2, '0')).join('');
@@ -87,7 +92,7 @@ function findClosestColor(hex: string): ClothingColor {
   return CLOTHING_COLORS[closestIndex];
 }
 
-export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedropperProps) {
+export function ColorEyedropper({ imageUrl, onColorSelect, exact = false, trigger }: ColorEyedropperProps) {
   const t = useTranslations('wardrobe.colorEyedropper');
   const tc = useTranslations('common');
   const clothingColors = useClothingColors();
@@ -205,8 +210,18 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
     if (!ctx) return null;
 
     try {
-      const pixel = ctx.getImageData(x, y, 1, 1).data;
-      return rgbToHex(pixel[0], pixel[1], pixel[2]);
+      // The average of a small spot: a single pixel may be a thread, a shadow or noise.
+      const left = Math.min(Math.max(x - SPOT, 0), canvas.width - 1);
+      const top = Math.min(Math.max(y - SPOT, 0), canvas.height - 1);
+      const width = Math.min(x + SPOT + 1, canvas.width) - left;
+      const height = Math.min(y + SPOT + 1, canvas.height) - top;
+      const { data } = ctx.getImageData(left, top, Math.max(width, 1), Math.max(height, 1));
+      const mean = (channel: number) => {
+        let sum = 0;
+        for (let i = channel; i < data.length; i += 4) sum += data[i];
+        return Math.round(sum / (data.length / 4));
+      };
+      return rgbToHex(mean(0), mean(1), mean(2));
     } catch {
       return null;
     }
@@ -241,13 +256,16 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
   }, [getColorAtPosition]);
 
   const handleConfirm = () => {
-    if (matchedColor) {
-      onColorSelect(matchedColor.value);
+    if (matchedColor && pickedColor) {
+      onColorSelect(exact ? pickedColor : matchedColor.value);
       setOpen(false);
       setPickedColor(null);
       setMatchedColor(null);
     }
   };
+
+  const matchedName =
+    clothingColors.find((c) => c.value === matchedColor?.value)?.name ?? matchedColor?.value ?? '';
 
   const handleCanvasLeave = () => {
     setCursorPos(null);
@@ -272,7 +290,7 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-lg">
+        <DialogContent className="sm:max-w-lg max-h-[95dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Pipette className="h-5 w-5" />
@@ -301,7 +319,7 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
 
               <canvas
                 ref={canvasRef}
-                className={`cursor-crosshair rounded max-w-full ${isLoading || error ? 'invisible' : ''}`}
+                className={`cursor-crosshair rounded max-w-full max-h-[50dvh] ${isLoading || error ? 'invisible' : ''}`}
                 onMouseMove={handleCanvasMove}
                 onMouseLeave={handleCanvasLeave}
                 onClick={handleCanvasClick}
@@ -336,14 +354,18 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
                     />
                     <span className="text-xs text-muted-foreground">{t('picked')}</span>
                   </div>
-                  <div className="text-muted-foreground">&rarr;</div>
-                  <div className="flex flex-col items-center gap-1">
-                    <div
-                      className="w-10 h-10 rounded border shadow-inner"
-                      style={{ backgroundColor: matchedColor.hex }}
-                    />
-                    <span className="text-xs font-medium">{clothingColors.find((c) => c.value === matchedColor.value)?.name ?? matchedColor.value}</span>
-                  </div>
+                  {!exact && (
+                    <>
+                      <div className="text-muted-foreground">&rarr;</div>
+                      <div className="flex flex-col items-center gap-1">
+                        <div
+                          className="w-10 h-10 rounded border shadow-inner"
+                          style={{ backgroundColor: matchedColor.hex }}
+                        />
+                        <span className="text-xs font-medium">{matchedName}</span>
+                      </div>
+                    </>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <Button
@@ -359,7 +381,7 @@ export function ColorEyedropper({ imageUrl, onColorSelect, trigger }: ColorEyedr
                   </Button>
                   <Button size="sm" onClick={handleConfirm}>
                     <Check className="h-4 w-4 mr-1" />
-                    {t('useColor', { color: clothingColors.find((c) => c.value === matchedColor.value)?.name ?? matchedColor.value })}
+                    {t('useColor', { color: exact ? pickedColor : matchedName })}
                   </Button>
                 </div>
               </div>

@@ -67,6 +67,7 @@ import { Progress } from '@/components/ui/progress';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { ComparePhotos } from '@/components/compare-photos';
 import { IronPhotoButton } from '@/components/iron-photo';
 import { SplitPhotoDialog } from '@/components/split-photo-dialog';
 import { ApiError } from '@/lib/api';
@@ -165,6 +166,7 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
   const describeError = useDescribeError();
   const router = useRouter();
   const { data: preferences } = usePreferences();
+  const [comparing, setComparing] = useState(false);
   const setItemExcluded = useSetItemExcluded();
   const neverSuggested = !!item && (preferences?.excluded_item_ids ?? []).includes(item.id);
   const clothingTypes = useClothingTypes();
@@ -798,6 +800,35 @@ export function ItemDetailDialog({ item, open, onOpenChange }: ItemDetailDialogP
                 </div>
               )}
               {!isEditing && <IronPhotoButton item={item} />}
+              {!isEditing && preferences?.show_original_photo && item.original_image_url && (
+                <figure className="space-y-1">
+                  <button
+                    type="button"
+                    className="relative block w-full aspect-square bg-white rounded-lg overflow-hidden cursor-zoom-in"
+                    aria-label={t('view.comparePhotos')}
+                    onClick={() => setComparing(true)}
+                  >
+                    <Image
+                      src={item.original_image_url}
+                      alt={t('view.originalPhoto')}
+                      fill
+                      className="object-contain"
+                      sizes="(max-width: 640px) 100vw, 50vw"
+                    />
+                  </button>
+                  <figcaption className="text-xs text-muted-foreground">
+                    {t('view.originalPhoto')}
+                  </figcaption>
+                  {comparing && (
+                    <ComparePhotos
+                      original={{ url: item.original_image_url, label: t('view.originalPhoto') }}
+                      others={[{ id: item.id, url: imageUrl, label: t('view.currentPhoto') }]}
+                      shown={item.id}
+                      onClose={() => setComparing(false)}
+                    />
+                  )}
+                </figure>
+              )}
             </div>
 
             {/* Details */}
