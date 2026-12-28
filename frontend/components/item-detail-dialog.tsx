@@ -71,6 +71,7 @@ import { ComparePhotos } from '@/components/compare-photos';
 import { IronPhotoButton } from '@/components/iron-photo';
 import { SplitPhotoDialog } from '@/components/split-photo-dialog';
 import { ApiError } from '@/lib/api';
+import { useSwipe } from '@/lib/hooks/use-swipe';
 import { useDescribeError } from '@/lib/errors';
 import { usePreferences, useSetItemExcluded } from '@/lib/hooks/use-preferences';
 import { invalidatePrimaryImageQueries } from '@/lib/hooks/cache-invalidation';
@@ -194,6 +195,7 @@ export function ItemDetailDialog({ item, open, onOpenChange, browse }: ItemDetai
   const seasonLabel = useSeasonLabel();
   const fitLabel = useFitLabel();
   const [isEditing, setIsEditing] = useState(false);
+  const swipe = useSwipe(isEditing ? {} : { onLeft: browse?.onNext, onRight: browse?.onPrevious });
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showReplaceConfirm, setShowReplaceConfirm] = useState(false);
   const [showPairingsDialog, setShowPairingsDialog] = useState(false);
@@ -455,6 +457,18 @@ export function ItemDetailDialog({ item, open, onOpenChange, browse }: ItemDetai
   const tags = item.tags || {};
   const hasAiTags = !!(tags.colors?.length || tags.pattern || tags.material ||
                    tags.style?.length || tags.season?.length || tags.formality || tags.fit);
+  // Each word once: "Casual" is a style as well as a formality.
+  const tagLabels = Array.from(
+    new Set([
+      ...(tags.colors ?? []).map(colorLabel),
+      ...(tags.pattern ? [patternLabel(tags.pattern)] : []),
+      ...(tags.material ? [materialLabel(tags.material)] : []),
+      ...(tags.style ?? []).map(styleLabel),
+      ...(tags.season ?? []).map(seasonLabel),
+      ...(tags.formality ? [formalityLabel(tags.formality)] : []),
+      ...(tags.fit ? [t('view.fitBadge', { fit: fitLabel(tags.fit) })] : []),
+    ])
+  );
 
   const handleArrowKeys = (event: KeyboardEvent<HTMLElement>) => {
     const step = { ArrowLeft: browse?.onPrevious, ArrowRight: browse?.onNext }[event.key];
@@ -688,7 +702,10 @@ export function ItemDetailDialog({ item, open, onOpenChange, browse }: ItemDetai
           </DialogHeader>
 
           {/* Scrollable content */}
-          <div className="flex-1 overflow-y-auto overscroll-contain p-6 pt-4">
+          <div
+            className="flex-1 overflow-y-auto overscroll-contain touch-pan-y touch-pinch-zoom p-6 pt-4"
+            {...swipe}
+          >
             {item.is_archived && <PutAwayNotice item={item} />}
             {!item.is_archived && isAway(item, getUserToday()) && <AwayNotice item={item} />}
             <div className="grid gap-6 sm:grid-cols-2 [&>*]:min-w-0">
@@ -1326,41 +1343,11 @@ export function ItemDetailDialog({ item, open, onOpenChange, browse }: ItemDetai
                         </p>
                       )}
                       {hasAiTags && <div className="flex flex-wrap gap-1.5">
-                        {tags.colors?.map((color) => (
-                          <Badge key={color} variant="outline" className="text-xs">
-                            {colorLabel(color)}
+                        {tagLabels.map((label) => (
+                          <Badge key={label} variant="outline" className="text-xs">
+                            {label}
                           </Badge>
                         ))}
-                        {tags.pattern && (
-                          <Badge variant="outline" className="text-xs">
-                            {patternLabel(tags.pattern)}
-                          </Badge>
-                        )}
-                        {tags.material && (
-                          <Badge variant="outline" className="text-xs">
-                            {materialLabel(tags.material)}
-                          </Badge>
-                        )}
-                        {tags.style?.map((s) => (
-                          <Badge key={s} variant="outline" className="text-xs">
-                            {styleLabel(s)}
-                          </Badge>
-                        ))}
-                        {tags.season?.map((s) => (
-                          <Badge key={s} variant="outline" className="text-xs">
-                            {seasonLabel(s)}
-                          </Badge>
-                        ))}
-                        {tags.formality && (
-                          <Badge variant="outline" className="text-xs">
-                            {formalityLabel(tags.formality)}
-                          </Badge>
-                        )}
-                        {tags.fit && (
-                          <Badge variant="outline" className="text-xs">
-                            {t('view.fitBadge', { fit: fitLabel(tags.fit) })}
-                          </Badge>
-                        )}
                       </div>}
                     </div>
                   )}

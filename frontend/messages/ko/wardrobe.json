@@ -503,6 +503,8 @@
     },
     "title": "다림질하기",
     "titleNamed": "다림질: {name}",
+    "toChoose": "{count, plural, other {#개 아이템의 버전 선택}}",
+    "toChooseHint": "사용하지 않은 다림질 버전은 일주일 후 삭제됩니다.",
     "use": "이 사진 사용",
     "useLabel": "버전 {number} 사용",
     "used": "다림질한 사진으로 바뀌었어요. 원본은 언제든지 복원할 수 있어요.",

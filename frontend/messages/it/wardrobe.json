@@ -503,6 +503,8 @@
     },
     "title": "Stira questo capo",
     "titleNamed": "Stira: {name}",
+    "toChoose": "{count, plural, one {Scegli la versione per # capo} other {Scegli la versione per # capi}}",
+    "toChooseHint": "Le versioni stirate che non usi vengono eliminate dopo una settimana.",
     "use": "Usa questa foto",
     "useLabel": "Usa la versione {number}",
     "used": "Il capo mostra la foto stirata. Puoi ripristinare l'originale in qualsiasi momento.",

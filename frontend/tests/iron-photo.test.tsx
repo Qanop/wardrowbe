@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
-import { IronPhotoButton } from '@/components/iron-photo'
+import { ChooseVersionsButton, IronPhotoButton } from '@/components/iron-photo'
 import type { Item } from '@/lib/types'
 
 vi.unmock('next-intl')
@@ -29,7 +29,7 @@ const version = (id: string, more = {}) => ({
 })
 const waiting = (id: string) => version(id, { status: 'working', image_url: null })
 
-function show({ item = {}, enabled = true, versions = [] as object[], refused = false, compact = false, overview = {} } = {}) {
+function show({ item = {}, enabled = true, versions = [] as object[], refused = false, compact = false, overview = {}, reminder = false } = {}) {
   const state = { versions }
   const calls: string[] = []
   global.fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -60,7 +60,7 @@ function show({ item = {}, enabled = true, versions = [] as object[], refused = 
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <QueryClientProvider client={new QueryClient()}>
-        <IronPhotoButton item={shirt} compact={compact} />
+        {reminder ? <ChooseVersionsButton /> : <IronPhotoButton item={shirt} compact={compact} />}
       </QueryClientProvider>
     </NextIntlClientProvider>,
   )
@@ -130,6 +130,20 @@ describe('ironing a photo', () => {
     expect(calls).not.toContain('POST /items/i2/ironing')
     fireEvent.click(await button('Keep my photo'))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('reminds of the versions to choose from and opens them', async () => {
+    show({ reminder: true, overview: { i2: 'ready', i3: 'working', i4: 'failed' } })
+    fireEvent.click(await button('Choose a version for 1 item'))
+    expect(await screen.findByText('Iron: Red shirt')).toBeInTheDocument()
+    fireEvent.click(await button('Keep my photo'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('does not remind when there is nothing to choose', async () => {
+    const calls = show({ reminder: true, overview: { i3: 'working' } })
+    await waitFor(() => expect(calls).toContain('GET /ironing'))
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('compares with the photo the user took once a version is shown', async () => {

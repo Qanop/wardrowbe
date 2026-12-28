@@ -144,6 +144,26 @@ describe('browsing', () => {
     expect(browse.onPrevious).toHaveBeenCalledTimes(1);
   });
 
+  const swipe = (dx: number, dy = 0, on: Element = screen.getByAltText('Shirt')) => {
+    const touches = [{ clientX: 200, clientY: 200 }];
+    fireEvent.touchStart(on, { touches, changedTouches: touches });
+    fireEvent.touchEnd(on, { changedTouches: [{ clientX: 200 + dx, clientY: 200 + dy }] });
+  };
+
+  it('goes left and right with a swipe, but not while scrolling', () => {
+    const browse = setup();
+    swipe(-120, 20);
+    expect(browse.onNext).toHaveBeenCalledTimes(1);
+    swipe(120);
+    expect(browse.onPrevious).toHaveBeenCalledTimes(1);
+    swipe(-30);
+    swipe(-120, 100);
+    const fingers = [{ clientX: 200, clientY: 200 }, { clientX: 250, clientY: 200 }];
+    fireEvent.touchStart(screen.getByAltText('Shirt'), { touches: fingers, changedTouches: fingers });
+    fireEvent.touchEnd(screen.getByAltText('Shirt'), { changedTouches: [{ clientX: 50, clientY: 200 }] });
+    expect(browse.onNext).toHaveBeenCalledTimes(1);
+  });
+
   it('stops at the end of the list', () => {
     setup({ onNext: undefined });
     const next = screen.getByRole('button', { name: itemDetail.browse.next });

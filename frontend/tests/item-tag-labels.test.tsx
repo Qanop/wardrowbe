@@ -99,6 +99,16 @@ describe('item tag labels', () => {
   })
 })
 
+describe('a word that stands for two tags', () => {
+  it('is shown once', () => {
+    const casual = { ...item, tags: { ...item.tags, style: ['casual'], formality: 'casual' } } as Item
+    render(<ItemDetailDialog item={casual} open onOpenChange={() => {}} />, {
+      wrapper: wrapperFor('en'),
+    })
+    expect(screen.getAllByText('Casual')).toHaveLength(1)
+  })
+})
+
 describe('log wear', () => {
   it('logs one wear, toasts and refetches the wear history', async () => {
     vi.mocked(api.get).mockClear()

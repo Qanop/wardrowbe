@@ -503,6 +503,8 @@
     },
     "title": "熨烫这件衣物",
     "titleNamed": "熨烫：{name}",
+    "toChoose": "{count, plural, other {为 # 件衣物选择版本}}",
+    "toChooseHint": "未使用的熨烫版本会在一周后删除。",
     "use": "使用这张照片",
     "useLabel": "使用版本 {number}",
     "used": "该衣物现在显示熨烫后的照片。你可以随时恢复原照片。",

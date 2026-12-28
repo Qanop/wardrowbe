@@ -380,6 +380,49 @@ function IronOneAfterAnother({ first, onClose }: { first: Item; onClose: () => v
   );
 }
 
+/** Says how many items have versions to choose from, and goes through them. */
+export function ChooseVersionsButton() {
+  const t = useTranslations('wardrobe.ironing');
+  const describeError = useDescribeError();
+  const { data: overview } = useIroningOverview();
+  const [first, setFirst] = useState<Item | null>(null);
+  const [opening, setOpening] = useState(false);
+  const ready = Object.entries(overview?.items ?? {}).flatMap(([id, state]) =>
+    state === 'ready' ? [id] : []
+  );
+  if (ready.length === 0 && !first) return null;
+
+  const start = async () => {
+    setOpening(true);
+    try {
+      setFirst(await api.get<Item>(`/items/${ready[0]}`));
+    } catch (error) {
+      toast.error(describeError(error, t('failed')));
+    } finally {
+      setOpening(false);
+    }
+  };
+
+  return (
+    <>
+      {ready.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Button size="sm" variant="secondary" disabled={opening} onClick={start}>
+            {opening ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+            ) : (
+              <Shirt className="h-4 w-4 mr-2" aria-hidden="true" />
+            )}
+            {t('toChoose', { count: ready.length })}
+          </Button>
+          <p className="text-xs text-muted-foreground">{t('toChooseHint')}</p>
+        </div>
+      )}
+      {first && <IronOneAfterAnother first={first} onClose={() => setFirst(null)} />}
+    </>
+  );
+}
+
 /** Smooth versions of the item's photo to choose from. Shows nothing until a ComfyUI is connected. */
 export function IronPhotoButton({ item, compact = false }: { item: Item; compact?: boolean }) {
   const t = useTranslations('wardrobe.ironing');

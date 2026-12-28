@@ -503,6 +503,8 @@
     },
     "title": "Teil bügeln",
     "titleNamed": "Bügeln: {name}",
+    "toChoose": "{count, plural, one {Version für # Kleidungsstück auswählen} other {Versionen für # Kleidungsstücke auswählen}}",
+    "toChooseHint": "Gebügelte Versionen, die du nicht verwendest, werden nach einer Woche gelöscht.",
     "use": "Dieses Foto nehmen",
     "useLabel": "Version {number} nehmen",
     "used": "Das Teil zeigt jetzt das gebügelte Foto. Du kannst das Original jederzeit wiederherstellen.",

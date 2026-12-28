@@ -239,6 +239,8 @@ class IroningService:
                 IronedPhoto.source_path == ClothingItem.image_path,
                 ClothingItem.is_archived.is_(False),
             )
+            # The ones that are deleted next come first.
+            .order_by(IronedPhoto.requested_at, IronedPhoto.item_id)
         )
         states: dict[UUID, set[str]] = {}
         for item_id, job_id, image_path in found:

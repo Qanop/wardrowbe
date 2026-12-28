@@ -503,6 +503,8 @@
     },
     "title": "アイロンをかける",
     "titleNamed": "アイロン: {name}",
+    "toChoose": "{count, plural, other {#件のバージョンを選ぶ}}",
+    "toChooseHint": "使わなかったアイロン済みの写真は1週間後に削除されます。",
     "use": "この写真を使う",
     "useLabel": "候補{number}を使う",
     "used": "アイロンをかけた写真に変わりました。元の写真にはいつでも戻せます。",

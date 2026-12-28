@@ -503,6 +503,8 @@
     },
     "title": "Repasser cette pièce",
     "titleNamed": "Repasser : {name}",
+    "toChoose": "{count, plural, one {Choisir une version pour # article} other {Choisir une version pour # articles}}",
+    "toChooseHint": "Les versions repassées que vous n'utilisez pas sont supprimées après une semaine.",
     "use": "Utiliser cette photo",
     "useLabel": "Utiliser la version {number}",
     "used": "La pièce affiche la photo repassée. Vous pouvez restaurer l'original à tout moment.",

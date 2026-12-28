@@ -503,6 +503,8 @@
     },
     "title": "Iron this item",
     "titleNamed": "Iron: {name}",
+    "toChoose": "{count, plural, one {Choose a version for # item} other {Choose versions for # items}}",
+    "toChooseHint": "Ironed versions you don't use are deleted after a week.",
     "use": "Use this photo",
     "useLabel": "Use version {number}",
     "used": "The item shows the ironed photo. You can restore the original at any time.",
