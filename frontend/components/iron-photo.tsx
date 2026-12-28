@@ -19,7 +19,6 @@ import {
 import { useDescribeError } from '@/lib/errors';
 import {
   canBeIroned,
-  type IronedVersion,
   useDeleteIronedVersions,
   useIronedVersions,
   useIronItem,
@@ -30,11 +29,14 @@ import type { Item } from '@/lib/types';
 
 const VERSIONS = 3;
 
+// Clothes are taller than wide. The limit keeps the buttons below on the screen.
+const FRAME = 'w-full aspect-[3/4] md:max-h-[55dvh] rounded-lg border';
+
 function Placeholder({ label, starting }: { label: string; starting: boolean }) {
   return (
     <li className="space-y-2 text-muted-foreground">
       <h3 className="text-sm font-medium">{label}</h3>
-      <div className="w-full aspect-square rounded-lg border border-dashed bg-muted/30 flex items-center justify-center">
+      <div className={`${FRAME} border-dashed bg-muted/30 flex items-center justify-center`}>
         {starting ? (
           <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
         ) : (
@@ -52,7 +54,7 @@ function Picture({ url, label, onEnlarge, children }: {
   children?: ReactNode;
 }) {
   const t = useTranslations('wardrobe.ironing');
-  const frame = 'relative w-full aspect-square rounded-lg overflow-hidden border bg-white flex items-center justify-center p-3';
+  const frame = `${FRAME} relative overflow-hidden bg-white flex items-center justify-center p-3`;
   return (
     <li className="space-y-2">
       <h3 className="text-sm font-medium">{label}</h3>
@@ -63,7 +65,7 @@ function Picture({ url, label, onEnlarge, children }: {
           aria-label={t('enlarge', { label })}
           onClick={onEnlarge}
         >
-          <Image src={url} alt="" fill className="object-contain" sizes="(max-width: 640px) 50vw, 220px" />
+          <Image src={url} alt="" fill className="object-contain" sizes="(max-width: 768px) 50vw, 20vw" />
           <Maximize2
             className="absolute bottom-1.5 right-1.5 h-6 w-6 rounded bg-black/50 p-1 text-white"
             aria-hidden="true"
@@ -88,7 +90,14 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
   const versions = data?.versions ?? [];
   const finished = versions.flatMap((version, index) =>
     version.image_url
-      ? [{ id: version.id, url: version.image_url, label: t('version', { number: index + 1 }) }]
+      ? [
+          {
+            id: version.id,
+            url: version.image_url,
+            label: t('version', { number: index + 1 }),
+            useLabel: t('useLabel', { number: index + 1 }),
+          },
+        ]
       : []
   );
   const working = versions.some((version) => version.status === 'working');
@@ -113,8 +122,8 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
     }
   }, [data, isSuccess, isFetchedAfterMount, start, describeError, t]);
 
-  const use = (version: IronedVersion) =>
-    take.mutate(version.id, {
+  const use = (versionId: string) =>
+    take.mutate(versionId, {
       onSuccess: () => {
         toast.success(t('used'));
         onClose();
@@ -124,14 +133,14 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-w-4xl max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="sm:w-[80vw] sm:max-w-[1800px] max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <ul className="grid gap-4 grid-cols-2 md:grid-cols-4">
           <Picture
-            url={item.medium_url ?? item.image_url}
+            url={item.image_url}
             label={t('original')}
             onEnlarge={() => setEnlarged(finished[0]?.id ?? item.id)}
           />
@@ -171,7 +180,7 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
                     className="w-full h-auto min-h-9 whitespace-normal"
                     aria-label={t('useLabel', { number })}
                     disabled={busy}
-                    onClick={() => use(version)}
+                    onClick={() => use(version.id)}
                   >
                     {t('use')}
                   </Button>
@@ -215,6 +224,8 @@ function IronDialog({ item, onClose }: { item: Item; onClose: () => void }) {
             others={finished}
             shown={enlarged}
             onShow={setEnlarged}
+            onUse={use}
+            busy={busy}
             onClose={() => setEnlarged(null)}
           />
         )}

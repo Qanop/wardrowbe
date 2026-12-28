@@ -2,6 +2,7 @@
 
 import { type PointerEvent, useState } from 'react';
 import Image from 'next/image';
+import { Check, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
@@ -14,11 +15,13 @@ interface Photo {
 }
 
 /** Two photos next to each other on the full screen. Zooming shows the same spot of both. */
-export function ComparePhotos({ original, others, shown, onShow, onClose }: {
+export function ComparePhotos({ original, others, shown, onShow, onUse, busy, onClose }: {
   original: Photo;
-  others: (Photo & { id: string })[];
+  others: (Photo & { id: string; useLabel: string })[];
   shown: string;
   onShow: (id: string) => void;
+  onUse: (id: string) => void;
+  busy: boolean;
   onClose: () => void;
 }) {
   const t = useTranslations('wardrobe.ironing');
@@ -67,21 +70,36 @@ export function ComparePhotos({ original, others, shown, onShow, onClose }: {
             </figure>
           ))}
         </div>
-        {others.length > 1 && (
-          <div className="flex flex-wrap justify-center gap-2">
-            {others.map((photo) => (
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {others.length > 1 &&
+            others.map((photo) => (
               <Button
                 key={photo.id}
                 size="sm"
-                variant={photo.id === shown ? 'default' : 'outline'}
+                variant={photo.id === shown ? 'secondary' : 'outline'}
                 aria-pressed={photo.id === shown}
                 onClick={() => onShow(photo.id)}
               >
                 {photo.label}
               </Button>
             ))}
-          </div>
-        )}
+          {other && (
+            <Button
+              size="sm"
+              className="sm:ml-4"
+              aria-label={other.useLabel}
+              disabled={busy}
+              onClick={() => onUse(other.id)}
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" aria-hidden="true" />
+              ) : (
+                <Check className="h-4 w-4 mr-2" aria-hidden="true" />
+              )}
+              {t('use')}
+            </Button>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

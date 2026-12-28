@@ -126,6 +126,17 @@ describe('ironing a photo', () => {
     expect(screen.queryByRole('button', { name: 'Version 3' })).toBeNull()
   })
 
+  it('takes the version that is compared, without going back', async () => {
+    const calls = show({ versions: [version('v1'), version('v2')] })
+    await open()
+    fireEvent.click(await button('Enlarge: Version 1'))
+    fireEvent.click(await button('Version 2'))
+    // The window behind is hidden from everyone while two photos are compared.
+    fireEvent.click(await button('Use version 2'))
+    await waitFor(() => expect(calls).toContain('POST /items/i1/ironing/v2/use'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('keeps the photo', async () => {
     const calls = show({ versions: [version('v1')] })
     await open()
