@@ -355,6 +355,8 @@
     "openInWardrobe": "Im Kleiderschrank öffnen"
   },
   "needsWash": "Muss gewaschen werden",
+  "newlyAdded": "Neu hinzugefügt",
+  "newlyAddedHint": "In den letzten 7 Tagen hinzugefügt",
   "neverSuggested": "Wird nie vorgeschlagen",
   "pageSize": "{count} pro Seite",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "Macht drei glatte, ordentlich ausgelegte Versionen des Fotos. Vergleiche Farbe, Muster und Länge mit deinem Foto und nimm die beste.",
     "enlarge": "Vergrößern: {label}",
     "failed": "Das hat nicht geklappt. Bitte versuche es noch einmal.",
+    "filter": {
+      "all": "Gebügelt oder nicht",
+      "choose": "Version auswählen",
+      "ironed": "Gebügelt",
+      "label": "Bügeln"
+    },
     "hint": "Von KI erstellt. Kleine Details können vom echten Kleidungsstück abweichen. Nicht genutzte Versionen werden nach einer Woche gelöscht.",
     "keep": "Mein Foto behalten",
     "original": "Dein Foto",

@@ -355,6 +355,8 @@
     "openInWardrobe": "Ouvrir dans la garde-robe"
   },
   "needsWash": "À laver",
+  "newlyAdded": "Ajoutés récemment",
+  "newlyAddedHint": "Ajoutés ces 7 derniers jours",
   "neverSuggested": "Jamais suggéré",
   "pageSize": "{count} par page",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "Crée trois versions lisses et bien présentées de la photo. Comparez la couleur, le motif et la longueur avec votre photo, puis gardez la meilleure.",
     "enlarge": "Agrandir : {label}",
     "failed": "Cela n'a pas fonctionné. Veuillez réessayer.",
+    "filter": {
+      "all": "Repassé ou non",
+      "choose": "Version à choisir",
+      "ironed": "Repassé",
+      "label": "Repassage"
+    },
     "hint": "Créée par IA. De petits détails peuvent différer du vrai vêtement. Les versions non utilisées sont supprimées après une semaine.",
     "keep": "Garder ma photo",
     "original": "Votre photo",

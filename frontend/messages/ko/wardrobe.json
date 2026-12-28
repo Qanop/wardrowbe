@@ -355,6 +355,8 @@
     "openInWardrobe": "옷장에서 열기"
   },
   "needsWash": "세탁 필요",
+  "newlyAdded": "새로 추가됨",
+  "newlyAddedHint": "최근 7일 동안 추가됨",
   "neverSuggested": "추천 제외",
   "pageSize": "페이지당 {count}개",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "주름 없이 가지런히 펼친 사진을 세 장 만들어요. 색상, 무늬, 길이를 원래 사진과 비교한 뒤 가장 좋은 것을 사용하세요.",
     "enlarge": "크게 보기: {label}",
     "failed": "잘되지 않았어요. 다시 시도해 주세요.",
+    "filter": {
+      "all": "다림질 여부 전체",
+      "choose": "선택할 버전 있음",
+      "ironed": "다림질함",
+      "label": "다림질"
+    },
     "hint": "AI가 만든 이미지예요. 세부 모습은 실제 옷과 다를 수 있어요. 사용하지 않은 버전은 일주일 뒤 삭제돼요.",
     "keep": "내 사진 유지",
     "original": "내 사진",

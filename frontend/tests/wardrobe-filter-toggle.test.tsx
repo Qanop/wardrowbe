@@ -75,4 +75,24 @@ describe('wardrobe filter toggle', () => {
 
     expect(await screen.findByRole('button', { name: 'Filters' })).toBeInTheDocument()
   })
+
+  it('filters by ironed and newly added clothes, and forgets both together', async () => {
+    nav.params = new URLSearchParams('ironing=ironed&new=true')
+    mockEmptyWardrobe()
+
+    render(<WardrobePage />, { wrapper })
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Filters, 2 active' }))
+    expect(screen.getByRole('combobox', { name: 'Ironing' })).toHaveTextContent('Ironed')
+    const added = screen.getByRole('button', { name: 'Newly added' })
+    expect(added).toHaveAttribute('aria-pressed', 'true')
+    const params = () =>
+      vi.mocked(api.get).mock.calls.filter(([path]) => path === '/items').at(-1)![1]?.params
+    expect(params()).toMatchObject({ ironing: 'ironed', recently_added: 'true' })
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+    expect(added).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByRole('combobox', { name: 'Ironing' })).toBeNull()
+    expect(params()).not.toHaveProperty('ironing')
+  })
 })

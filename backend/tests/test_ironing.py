@@ -156,6 +156,11 @@ async def _versions(client, headers, item) -> list[dict]:
     return (await client.get(_url(item), headers=headers)).json()["versions"]
 
 
+async def _filtered(client, headers, query: str) -> list[str]:
+    response = await client.get(f"/api/v1/items?{query}", headers=headers)
+    return [item["id"] for item in response.json()["items"]]
+
+
 async def _work(queue, session_maker, *results, awake: bool = True, redis=None) -> dict:
     """Run the queued job. Each result is a picture, or the error instead of one."""
     call = queue.enqueue_job.await_args_list[-1]
@@ -226,12 +231,33 @@ class TestApi:
         assert await _versions(client, auth_headers, shirt) == []
         assert not any(_file(v["image_url"]).exists() for v in versions)
         assert (await client.post(url, headers=auth_headers)).status_code == 404
+        assert await _filtered(client, auth_headers, "ironing=ironed") == [str(shirt.id)]
 
         restored = await client.post(
             f"/api/v1/items/{shirt.id}/restore-original", headers=auth_headers
         )
         with Image.open(ImageService().get_image_path(restored.json()["image_path"])) as photo:
             assert photo.convert("RGB").getpixel((50, 50))[0] > 200
+        assert await _filtered(client, auth_headers, "ironing=ironed") == []
+
+    @pytest.mark.asyncio
+    async def test_items_with_versions_to_choose_from(
+        self, client, auth_headers, queue, session_maker, shirt
+    ):
+        await client.post(_url(shirt), headers=auth_headers)
+        assert await _filtered(client, auth_headers, "ironing=choose") == []
+        await _work(queue, session_maker)
+        assert await _filtered(client, auth_headers, "ironing=choose") == [str(shirt.id)]
+        await client.post(f"/api/v1/items/{shirt.id}/rotate", headers=auth_headers)
+        assert await _filtered(client, auth_headers, "ironing=choose") == []
+
+    @pytest.mark.asyncio
+    async def test_newly_added_items(self, client, auth_headers, shirt, db_session):
+        assert await _filtered(client, auth_headers, "recently_added=true") == [str(shirt.id)]
+        old = datetime.now(UTC) - timedelta(days=8)
+        await db_session.execute(update(ClothingItem).values(created_at=old))
+        await db_session.commit()
+        assert await _filtered(client, auth_headers, "recently_added=true") == []
 
     @pytest.mark.asyncio
     async def test_the_first_original_stays_the_original(

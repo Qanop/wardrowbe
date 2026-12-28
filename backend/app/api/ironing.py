@@ -223,10 +223,11 @@ async def use_ironed_version(
         raise gone
     source, picture = version.source_path, version.image_path
 
-    def use(paths: dict[str, str | None]) -> dict[str, str | None]:
+    def use(paths: dict[str, str | None]) -> dict[str, str | bool | None]:
         if paths["image_path"] != source:
             raise gone
-        return ImageService().use_picture(picture, source, paths["original_image_path"])
+        photo = ImageService().use_picture(picture, source, paths["original_image_path"])
+        return {**photo, "is_ironed": True}
 
     try:
         await rewrite_item_image(db, item, use)

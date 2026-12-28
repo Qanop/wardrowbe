@@ -137,6 +137,10 @@ export interface TaggingProgress {
 export const AWAY_REASONS = ['lent', 'repair', 'cleaner', 'elsewhere'] as const;
 export type AwayReason = (typeof AWAY_REASONS)[number];
 
+/** With an ironed photo, or with ironed versions to choose from. */
+export const IRONING_FILTERS = ['choose', 'ironed'] as const;
+export type IroningFilter = (typeof IRONING_FILTERS)[number];
+
 export interface ItemFilter {
   type?: string;
   subtype?: string;
@@ -145,6 +149,8 @@ export interface ItemFilter {
   favorite?: boolean;
   needs_wash?: boolean;
   away?: boolean;
+  ironing?: IroningFilter;
+  recently_added?: boolean;
   is_archived?: boolean;
   search?: string;
   sort_by?: string;

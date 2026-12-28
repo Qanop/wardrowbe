@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { Archive, Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, MapPinOff, ArrowUpDown, SlidersHorizontal, X, Download, Shirt } from 'lucide-react';
+import { Archive, Plus, Search, Heart, Grid3X3, Loader2, AlertCircle, RefreshCw, Droplets, EyeOff, MapPinOff, ArrowUpDown, SlidersHorizontal, X, Download, Shirt, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
@@ -37,7 +37,7 @@ import { useUserTimezone } from '@/lib/hooks/use-user';
 import { isAway } from '@/components/item-away';
 import { usePreferences } from '@/lib/hooks/use-preferences';
 import { colorSwatch, normalizeColor } from '@/lib/colors';
-import { Item } from '@/lib/types';
+import { IRONING_FILTERS, type IroningFilter, Item } from '@/lib/types';
 import { useClothingTypes, useClothingColors, useSubtypeLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { toast } from 'sonner';
 import { formatWornAgo, getTodayDateStringInTimezone, getWornAgoColorClass } from '@/lib/utils';
@@ -397,6 +397,10 @@ export default function WardrobePage() {
   );
   const [putAway, setPutAway] = useState(() => searchParams.get('putAway') === 'true');
   const [away, setAway] = useState(() => searchParams.get('away') === 'true');
+  const [ironingFilter, setIroningFilter] = useState<IroningFilter | undefined>(() =>
+    IRONING_FILTERS.find((value) => value === searchParams.get('ironing'))
+  );
+  const [recentlyAdded, setRecentlyAdded] = useState(() => searchParams.get('new') === 'true');
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(() => {
     const raw = Number(searchParams.get('page'));
@@ -446,6 +450,8 @@ export default function WardrobePage() {
     if (favoriteFilter) params.set('favorite', 'true'); else params.delete('favorite');
     if (putAway) params.set('putAway', 'true'); else params.delete('putAway');
     if (away) params.set('away', 'true'); else params.delete('away');
+    if (ironingFilter) params.set('ironing', ironingFilter); else params.delete('ironing');
+    if (recentlyAdded) params.set('new', 'true'); else params.delete('new');
     if (page !== 1) params.set('page', String(page)); else params.delete('page');
     if (pageSize !== DEFAULT_PAGE_SIZE) params.set('pageSize', String(pageSize)); else params.delete('pageSize');
 
@@ -453,7 +459,7 @@ export default function WardrobePage() {
     if (next !== searchParams.toString()) {
       router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, putAway, away, page, pageSize, searchParams, router]);
+  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, putAway, away, ironingFilter, recentlyAdded, page, pageSize, searchParams, router]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -463,6 +469,8 @@ export default function WardrobePage() {
     needs_wash: needsWash,
     favorite: favoriteFilter,
     away: away || undefined,
+    ironing: ironingFilter,
+    recently_added: recentlyAdded || undefined,
     is_archived: putAway,
   };
   const filters = { ...listFilters, sort_by: sortOption.value, sort_order: sortOption.order };
@@ -473,6 +481,8 @@ export default function WardrobePage() {
     typeFilter !== 'all',
     putAway,
     away,
+    ironingFilter !== undefined,
+    recentlyAdded,
   ].filter(Boolean).length;
 
   // Fetch items with automatic polling (faster when items are processing)
@@ -521,7 +531,7 @@ export default function WardrobePage() {
   // Clear selection when filters change (but not page - allow cross-page selection)
   useEffect(() => {
     setSelection({ mode: 'none', selectedIds: new Set(), excludedIds: new Set() });
-  }, [search, typeFilter, needsWash, favoriteFilter, putAway, away, sortIndex]);
+  }, [search, typeFilter, needsWash, favoriteFilter, putAway, away, ironingFilter, recentlyAdded, sortIndex]);
 
   const handleRetry = (itemId: string) => {
     reanalyze.mutate(itemId, {
@@ -911,6 +921,46 @@ export default function WardrobePage() {
               </SelectContent>
             </Select>
 
+            {(pictureServer?.enabled || ironingFilter) && (
+              <Select
+                value={ironingFilter ?? 'all'}
+                onValueChange={(value) => {
+                  setIroningFilter(IRONING_FILTERS.find((filter) => filter === value));
+                  setPage(1);
+                }}
+              >
+                <SelectTrigger
+                  className="w-auto min-w-[150px] h-8 text-xs"
+                  aria-label={t('ironing.filter.label')}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t('ironing.filter.all')}</SelectItem>
+                  {IRONING_FILTERS.map((filter) => (
+                    <SelectItem key={filter} value={filter}>
+                      {t(`ironing.filter.${filter}`)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            <Button
+              variant={recentlyAdded ? 'default' : 'outline'}
+              size="sm"
+              className="h-8 text-xs gap-1.5"
+              aria-pressed={recentlyAdded}
+              title={t('newlyAddedHint')}
+              onClick={() => {
+                setRecentlyAdded(!recentlyAdded);
+                setPage(1);
+              }}
+            >
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              {t('newlyAdded')}
+            </Button>
+
             <Button
               variant={needsWash === true ? 'default' : 'outline'}
               size="sm"
@@ -976,6 +1026,8 @@ export default function WardrobePage() {
                   setFavoriteFilter(undefined);
                   setPutAway(false);
                   setAway(false);
+                  setIroningFilter(undefined);
+                  setRecentlyAdded(false);
                   setPage(1);
                 }}
               >
@@ -1007,7 +1059,7 @@ export default function WardrobePage() {
           ))}
         </div>
       ) : items.length === 0 ? (
-        search || typeFilter !== 'all' || needsWash !== undefined || favoriteFilter !== undefined || putAway || away ? (
+        search || activeFilterCount > 0 ? (
           <div className="text-center py-8">
             <p className="text-muted-foreground">
               {t(putAway ? 'putAway.none' : away ? 'away.none' : 'errors.noItemsFound')}
@@ -1022,6 +1074,8 @@ export default function WardrobePage() {
                 setFavoriteFilter(undefined);
                 setPutAway(false);
                 setAway(false);
+                setIroningFilter(undefined);
+                setRecentlyAdded(false);
                 setPage(1);
               }}
             >

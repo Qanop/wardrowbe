@@ -355,6 +355,8 @@
     "openInWardrobe": "Open in Wardrobe"
   },
   "needsWash": "Needs wash",
+  "newlyAdded": "Newly added",
+  "newlyAddedHint": "Added in the last 7 days",
   "neverSuggested": "Never suggested",
   "pageSize": "{count} per page",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "Makes three smooth, neatly laid out versions of the photo. Compare the color, pattern and length with your photo, then use the best one.",
     "enlarge": "Enlarge: {label}",
     "failed": "That didn't work. Please try again.",
+    "filter": {
+      "all": "Ironed or not",
+      "choose": "Version to choose",
+      "ironed": "Ironed",
+      "label": "Ironing"
+    },
     "hint": "Made by AI. Small details can differ from the real garment. Versions you don't use are deleted after a week.",
     "keep": "Keep my photo",
     "original": "Your photo",

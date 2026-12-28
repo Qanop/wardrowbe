@@ -3,10 +3,23 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import ColumnElement, and_, case, func, literal, not_, or_, select, text, update
+from sqlalchemy import (
+    ColumnElement,
+    and_,
+    case,
+    exists,
+    func,
+    literal,
+    not_,
+    or_,
+    select,
+    text,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import attributes, selectinload
 
+from app.models.ironing import IronedPhoto
 from app.models.item import (
     TAG_COLUMNS,
     ClothingItem,
@@ -28,6 +41,8 @@ from app.utils.errors import Coded
 from app.utils.tag_validation import normalize_tag_edits
 from app.workers.queues import IMAGE_PROCESSING_KINDS
 
+# How long a piece counts as newly added.
+RECENT_DAYS = 7
 # Values the AI fills in that can also be changed on the item itself rather than inside tags.
 _EDITABLE_ITEM_FIELDS = ("type", "subtype", "primary_color", "colors")
 IMAGE_PATH_COLUMNS = (
@@ -183,6 +198,19 @@ class ItemService:
                 ),
             )
             clauses.append(away if filters.away else not_(away))
+        if filters.ironing == "ironed":
+            clauses.append(ClothingItem.is_ironed)
+        elif filters.ironing == "choose":
+            clauses.append(
+                exists().where(
+                    IronedPhoto.item_id == ClothingItem.id,
+                    IronedPhoto.source_path == ClothingItem.image_path,
+                    IronedPhoto.image_path.is_not(None),
+                )
+            )
+        if filters.recently_added is not None:
+            recent = ClothingItem.created_at >= datetime.now(UTC) - timedelta(days=RECENT_DAYS)
+            clauses.append(recent if filters.recently_added else not_(recent))
         if filters.search:
             # Every word has to be found somewhere, so "black jeans" finds jeans that are black.
             for word in filters.search.split():

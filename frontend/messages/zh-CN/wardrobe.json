@@ -355,6 +355,8 @@
     "openInWardrobe": "在衣橱中打开"
   },
   "needsWash": "需要清洗",
+  "newlyAdded": "新添加",
+  "newlyAddedHint": "最近 7 天添加",
   "neverSuggested": "不推荐",
   "pageSize": "每页 {count} 件",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "生成三张平整、摆放整齐的照片。请与原照片对比颜色、图案和长度，然后选用最好的一张。",
     "enlarge": "放大：{label}",
     "failed": "没有成功，请重试。",
+    "filter": {
+      "all": "熨烫：全部",
+      "choose": "有待选版本",
+      "ironed": "已熨烫",
+      "label": "熨烫"
+    },
     "hint": "由 AI 生成。细节可能与实物略有不同。未使用的版本会在一周后删除。",
     "keep": "保留我的照片",
     "original": "你的照片",

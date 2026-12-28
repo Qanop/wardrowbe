@@ -355,6 +355,8 @@
     "openInWardrobe": "ワードローブで開く"
   },
   "needsWash": "洗濯が必要",
+  "newlyAdded": "新しく追加",
+  "newlyAddedHint": "過去7日間に追加",
   "neverSuggested": "提案しない",
   "pageSize": "{count} 件/ページ",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "シワのない、きれいに整えた写真を3枚作ります。色、柄、丈を元の写真と比べて、一番良いものを選んでください。",
     "enlarge": "拡大：{label}",
     "failed": "うまくいきませんでした。もう一度お試しください。",
+    "filter": {
+      "all": "アイロン：すべて",
+      "choose": "選べるバージョンあり",
+      "ironed": "アイロン済み",
+      "label": "アイロン"
+    },
     "hint": "AIが作った画像です。細部は実物と異なることがあります。使わなかった候補は1週間後に削除されます。",
     "keep": "元の写真のままにする",
     "original": "元の写真",

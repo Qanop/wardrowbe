@@ -355,6 +355,8 @@
     "openInWardrobe": "Apri nel guardaroba"
   },
   "needsWash": "Da lavare",
+  "newlyAdded": "Aggiunti di recente",
+  "newlyAddedHint": "Aggiunti negli ultimi 7 giorni",
   "neverSuggested": "Mai suggerito",
   "pageSize": "{count} per pagina",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "Crea tre versioni della foto, lisce e ben disposte. Confronta colore, fantasia e lunghezza con la tua foto, poi usa la migliore.",
     "enlarge": "Ingrandisci: {label}",
     "failed": "Non ha funzionato. Riprova.",
+    "filter": {
+      "all": "Stirati o no",
+      "choose": "Versione da scegliere",
+      "ironed": "Stirati",
+      "label": "Stiratura"
+    },
     "hint": "Creata dall'IA. Piccoli dettagli possono differire dal capo reale. Le versioni non usate vengono eliminate dopo una settimana.",
     "keep": "Tieni la mia foto",
     "original": "La tua foto",

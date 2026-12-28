@@ -3,7 +3,7 @@ import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from arq import create_pool
@@ -168,6 +168,8 @@ async def list_items(
     favorite: bool | None = None,
     needs_wash: bool | None = None,
     away: bool | None = None,
+    ironing: Literal["ironed", "choose"] | None = None,
+    recently_added: bool | None = None,
     is_archived: bool = False,
     search: str | None = None,
     sort_by: str | None = None,
@@ -191,6 +193,8 @@ async def list_items(
         favorite=favorite,
         needs_wash=needs_wash,
         away=away,
+        ironing=ironing,
+        recently_added=recently_added,
         is_archived=is_archived,
         search=search,
         sort_by=sort_by,
@@ -1798,7 +1802,7 @@ def _photo_files(*photos: ClothingItem | ItemImage) -> dict[str, str | None]:
 async def rewrite_item_image(
     db: AsyncSession,
     item: ClothingItem,
-    rewrite: Callable[[dict[str, str | None]], dict[str, str | None]],
+    rewrite: Callable[[dict[str, str | None]], dict[str, str | bool | None]],
 ) -> None:
     """Swap the item's photo for files `rewrite` writes under new names, under the row lock.
 
@@ -1932,7 +1936,7 @@ async def restore_item_original(
         if not paths["original_image_path"]:
             raise CodedValueError("No original image to restore", code="NO_ORIGINAL_IMAGE")
         restored = ImageService().restore_original(paths["original_image_path"])
-        return {**restored, "original_image_path": None}
+        return {**restored, "original_image_path": None, "is_ironed": False}
 
     try:
         await rewrite_item_image(db, item, restore)
@@ -1995,6 +1999,7 @@ async def replace_item_image(
     item.thumbnail_path = image_paths["thumbnail_path"]
     item.image_hash = image_paths["image_hash"]
     item.original_image_path = None
+    item.is_ironed = False
     await db.commit()
     await db.refresh(
         item,

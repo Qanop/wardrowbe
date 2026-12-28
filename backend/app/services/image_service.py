@@ -255,7 +255,7 @@ class ImageService:
         return self.storage_path / relative_path
 
     def delete_superseded(
-        self, old: Mapping[str, str | None], new: Mapping[str, str | None]
+        self, old: Mapping[str, str | None], new: Mapping[str, str | bool | None]
     ) -> None:
         """Delete the files of the columns `new` rewrites that `new` no longer names.
 

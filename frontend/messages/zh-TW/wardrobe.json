@@ -355,6 +355,8 @@
     "openInWardrobe": "在衣櫥中開啟"
   },
   "needsWash": "需要洗滌",
+  "newlyAdded": "新加入",
+  "newlyAddedHint": "最近 7 天加入",
   "neverSuggested": "不推薦",
   "pageSize": "每頁 {count} 件",
   "putAway": {
@@ -453,6 +455,12 @@
     "description": "產生三張平整、擺放整齊的照片。請與原照片比較顏色、圖案和長度，然後選用最好的一張。",
     "enlarge": "放大：{label}",
     "failed": "沒有成功，請再試一次。",
+    "filter": {
+      "all": "熨燙：全部",
+      "choose": "有待選版本",
+      "ironed": "已熨燙",
+      "label": "熨燙"
+    },
     "hint": "由 AI 產生。細節可能與實物略有不同。未使用的版本會在一週後刪除。",
     "keep": "保留我的照片",
     "original": "你的照片",

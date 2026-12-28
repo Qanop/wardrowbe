@@ -262,6 +262,9 @@ class ItemFilterFields(BaseModel):
     favorite: bool | None = None
     needs_wash: bool | None = None
     away: bool | None = None
+    # With an ironed photo, or with ironed versions the user has yet to choose from.
+    ironing: Literal["ironed", "choose"] | None = None
+    recently_added: bool | None = None
     is_archived: bool = False
     search: str | None = None
 
