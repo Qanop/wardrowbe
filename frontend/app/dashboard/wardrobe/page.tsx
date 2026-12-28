@@ -31,6 +31,7 @@ import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { type ItemBrowsing, ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
 import { useItems, useItem, useItemTypes, useReanalyzeItem, useCancelAnalysis, useBulkDeleteItems, useBulkReanalyzeItems, useBulkCancelAnalysis, useBulkRotateItems, useBulkRemoveBackgroundItems, useRemoveBackground, useTaggingProgress, usePhotoJobRefresh, BulkItemFilters, BulkOperationParams, tagProcessingLabel, formatAnalyzingElapsed, deriveQueueSummary } from '@/lib/hooks/use-items';
+import { useBackCloses } from '@/lib/hooks/use-back-closes';
 import { type IroningState, useBulkIronItems, useIroningOverview } from '@/lib/hooks/use-ironing';
 import { useTryOnPhoto } from '@/lib/hooks/use-try-on';
 import { useUserTimezone } from '@/lib/hooks/use-user';
@@ -463,9 +464,14 @@ export default function WardrobePage() {
 
     const next = params.toString();
     if (next !== searchParams.toString()) {
-      router.replace(next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe', { scroll: false });
+      // Not the router: it would forget that this entry belongs to an open window.
+      window.history.replaceState(
+        { overlay: window.history.state?.overlay },
+        '',
+        next ? `/dashboard/wardrobe?${next}` : '/dashboard/wardrobe'
+      );
     }
-  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, putAway, away, ironingFilter, recentlyAdded, page, pageSize, searchParams, router]);
+  }, [search, typeFilter, sortIndex, needsWash, favoriteFilter, putAway, away, ironingFilter, recentlyAdded, page, pageSize, searchParams]);
 
   const sortOption = SORT_OPTIONS[sortIndex];
 
@@ -516,6 +522,13 @@ export default function WardrobePage() {
   const listItem = detailItemId ? items.find((i) => i.id === detailItemId) || null : null;
   const { data: fetchedItem } = useItem(detailItemId && !listItem ? detailItemId : '');
   const detailItem = listItem || fetchedItem || turning?.from || null;
+
+  // Somebody who followed a link to an item goes back to where the link was.
+  const linked = searchParams.has('item');
+  useBackCloses(!!detailItemId && !linked, () => {
+    setDetailItemId(null);
+    setTurning(null);
+  });
 
   const listIndex = listItem ? items.indexOf(listItem) : -1;
   // A choice can take the open item out of the filtered list. The next one then has its place.

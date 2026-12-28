@@ -470,7 +470,7 @@ export function ItemDetailDialog({ item, open, onOpenChange, browse }: ItemDetai
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent
-          className="sm:max-w-2xl max-h-[90vh] flex flex-col p-0 overflow-hidden [&>button]:hidden"
+          className="sm:max-w-2xl max-h-[90dvh] flex flex-col p-0 overflow-hidden [&>button]:hidden"
           onKeyDown={handleArrowKeys}
         >
           {/* Header - sticky */}
@@ -522,7 +522,6 @@ export function ItemDetailDialog({ item, open, onOpenChange, browse }: ItemDetai
                       variant="ghost"
                       size="icon"
                       onClick={() => {
-                        onOpenChange(false);
                         router.push(`/dashboard/suggest?item=${item.id}`);
                       }}
                       disabled={item.status !== 'ready'}

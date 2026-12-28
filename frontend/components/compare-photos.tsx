@@ -6,6 +6,7 @@ import { Check, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useBackCloses } from '@/lib/hooks/use-back-closes';
 
 const ZOOM = 3;
 
@@ -26,6 +27,7 @@ export function ComparePhotos({ original, others, shown, onShow, onUse, busy, on
   onClose: () => void;
 }) {
   const t = useTranslations('wardrobe.ironing');
+  useBackCloses(true, onClose);
   const [zoomed, setZoomed] = useState(false);
   const [spot, setSpot] = useState('50% 50%');
   const other = others.find((photo) => photo.id === shown);

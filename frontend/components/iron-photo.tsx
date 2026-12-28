@@ -21,6 +21,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
+import { useBackCloses } from '@/lib/hooks/use-back-closes';
 import {
   canBeIroned,
   type IroningFix,
@@ -346,6 +347,7 @@ function IronOneAfterAnother({ first, onClose }: { first: Item; onClose: () => v
   const t = useTranslations('wardrobe.ironing');
   const describeError = useDescribeError();
   const { data: overview } = useIroningOverview();
+  useBackCloses(true, onClose);
   const [follower, setFollower] = useState<Item | null>(null);
   const [seen, setSeen] = useState([first.id]);
   const [pending, setPending] = useState(false);
