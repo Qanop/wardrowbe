@@ -1,8 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ImagePlus, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { SetOnServerBadge } from '@/components/server-ai-endpoint';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -30,6 +31,7 @@ export function PictureServerCard({
   const describeError = useDescribeError();
   const { data: defaults } = useServerDefaults();
   const test = useTestPictureServer();
+  const [typing, setTyping] = useState(false);
 
   const change = (next: PictureServer | null) => {
     test.reset();
@@ -37,6 +39,8 @@ export function PictureServerCard({
   };
   const invalid = value !== null && !WEB_ADDRESS.test(value.url);
   const fallback = defaults?.picture_server ?? null;
+  // The address from the server's environment is shown, but only the environment changes it.
+  const locked = !value && !typing && fallback !== null;
   const result = test.data;
   const failure = test.error
     ? describeError(test.error, ta('testFailed'))
@@ -55,23 +59,29 @@ export function PictureServerCard({
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="picture-server">{t('address')}</Label>
+          <div className="flex flex-wrap items-center gap-2">
+            <Label htmlFor="picture-server">{t('address')}</Label>
+            {locked && <SetOnServerBadge />}
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               id="picture-server"
-              type="url"
+              type={locked ? 'text' : 'url'}
               inputMode="url"
               autoCapitalize="none"
               spellCheck={false}
               maxLength={500}
-              value={value?.url ?? ''}
-              onChange={(e) =>
+              disabled={locked}
+              value={locked ? fallback : (value?.url ?? '')}
+              onChange={(e) => {
+                // Emptying the field to type another address must not lock it.
+                setTyping(true);
                 change(
                   e.target.value
                     ? { url: e.target.value, shares_gpu: value?.shares_gpu ?? false }
                     : null
-                )
-              }
+                );
+              }}
               placeholder="http://192.0.2.10:8188"
               aria-invalid={invalid}
               aria-describedby="picture-server-hint"
@@ -91,8 +101,22 @@ export function PictureServerCard({
             className={`text-xs ${invalid ? 'text-destructive' : 'text-muted-foreground'}`}
           >
             {invalid && t('addressInvalid')}
-            {!value && defaults && (fallback ? t('useDefault', { host: fallback }) : t('notSetUp'))}
+            {!value && defaults && !fallback && t('notSetUp')}
+            {!value && fallback && (locked ? t('setOnServerHint') : t('emptyUsesServer', { host: fallback }))}
           </p>
+          {fallback && (
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0"
+              onClick={() => {
+                setTyping(locked);
+                change(null);
+              }}
+            >
+              {locked ? t('useOwn') : t('useServer')}
+            </Button>
+          )}
         </div>
 
         {value && (

@@ -11,7 +11,6 @@
     "active": "有効",
     "addEndpoint": "エンドポイントを追加",
     "connected": "接続済み",
-    "default": "サーバーの既定（最後に使用）：{host}（写真：{vision}、テキスト：{text}）",
     "description": "画像解析用のAIエンドポイントを設定します。エンドポイントは上から順に試行されます。",
     "disabled": "無効",
     "error": "エラー",
@@ -30,6 +29,8 @@
       "name": "例：Local Ollama"
     },
     "removeEndpoint": "{name} を削除",
+    "setOnServer": "サーバーで設定済み",
+    "setOnServerHint": "サーバーの環境変数で設定されているため、入力は不要です。追加したエンドポイントが先に使用されます。",
     "testConnection": "接続テスト",
     "testFailed": "エンドポイントのテストに失敗しました",
     "textModels": "テキスト：{models}",
@@ -117,12 +118,15 @@
     "addressInvalid": "http:// または https:// で始めてください。例：http://192.0.2.10:8188",
     "connected": "ComfyUI {version} に接続しました",
     "description": "コーデを着たあなたの画像を作ります。ComfyUIはグラフィックカードを搭載したコンピューターで動作します。",
+    "emptyUsesServer": "空欄にするとサーバーの設定を使用します：{host}",
     "missing": "このコンピューターにないもの：{names}",
     "notSetUp": "画像サーバーが設定されていないため、試着画像は表示されません。",
+    "setOnServerHint": "サーバーの環境変数で設定されているため、入力は不要です。",
     "sharesGpu": "Ollamaが同じグラフィックカードを使用",
     "sharesGpuHint": "カードに両方が収まることは少ないため、交互に動作します。",
     "title": "画像サーバー（ComfyUI）",
-    "useDefault": "空欄にするとサーバーの設定を使用します：{host}"
+    "useOwn": "自分のサーバーを使う",
+    "useServer": "サーバーの設定を使う"
   },
   "recommendations": {
     "avoidRepeatDays": "同じアイテムを避ける期間（日）",

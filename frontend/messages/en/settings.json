@@ -11,7 +11,6 @@
     "active": "Active",
     "addEndpoint": "Add Endpoint",
     "connected": "Connected",
-    "default": "Server default, used last: {host} (photos: {vision}, text: {text})",
     "description": "Configure AI endpoints for image analysis. Endpoints are tried in order from top to bottom.",
     "disabled": "Disabled",
     "error": "Error",
@@ -30,6 +29,8 @@
       "name": "e.g., Local Ollama"
     },
     "removeEndpoint": "Remove {name}",
+    "setOnServer": "Set on the server",
+    "setOnServerHint": "This comes from the server's environment, so there is nothing to type. Endpoints you add are tried first.",
     "testConnection": "Test Connection",
     "testFailed": "Failed to test endpoint",
     "textModels": "Text: {models}",
@@ -117,12 +118,15 @@
     "addressInvalid": "Start with http:// or https://, for example http://192.0.2.10:8188",
     "connected": "Connected to ComfyUI {version}",
     "description": "Makes the \"See it on you\" pictures of your outfits. ComfyUI runs on a computer with a graphics card.",
+    "emptyUsesServer": "Leave empty to use the server's own setting: {host}",
     "missing": "Missing on that computer: {names}",
     "notSetUp": "No picture server is set up, so \"See it on you\" stays hidden.",
+    "setOnServerHint": "This comes from the server's environment, so there is nothing to type.",
     "sharesGpu": "Ollama uses the same graphics card",
     "sharesGpuHint": "They then take turns, because the card rarely has room for both.",
     "title": "Picture Server (ComfyUI)",
-    "useDefault": "Leave empty to use the server's own setting: {host}"
+    "useOwn": "Use my own server instead",
+    "useServer": "Use the server's setting"
   },
   "recommendations": {
     "avoidRepeatDays": "Avoid Repeat Items Within (days)",

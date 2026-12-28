@@ -11,7 +11,6 @@
     "active": "Aktiv",
     "addEndpoint": "Endpunkt hinzufügen",
     "connected": "Verbunden",
-    "default": "Standard des Servers, zuletzt verwendet: {host} (Fotos: {vision}, Text: {text})",
     "description": "Konfiguriere KI-Endpunkte für die Bildanalyse. Die Endpunkte werden der Reihe nach von oben nach unten ausprobiert.",
     "disabled": "Deaktiviert",
     "error": "Fehler",
@@ -30,6 +29,8 @@
       "name": "z. B. Lokales Ollama"
     },
     "removeEndpoint": "{name} entfernen",
+    "setOnServer": "Auf dem Server eingestellt",
+    "setOnServerHint": "Das kommt aus den Umgebungsvariablen des Servers, hier ist nichts einzutragen. Eigene Endpunkte werden zuerst versucht.",
     "testConnection": "Verbindung testen",
     "testFailed": "Endpunkt konnte nicht getestet werden",
     "textModels": "Text: {models}",
@@ -117,12 +118,15 @@
     "addressInvalid": "Beginne mit http:// oder https://, zum Beispiel http://192.0.2.10:8188",
     "connected": "Verbunden mit ComfyUI {version}",
     "description": "Erstellt die Bilder, die dich in deinen Outfits zeigen. ComfyUI läuft auf einem Computer mit Grafikkarte.",
+    "emptyUsesServer": "Leer lassen, um die Einstellung des Servers zu verwenden: {host}",
     "missing": "Fehlt auf diesem Computer: {names}",
     "notSetUp": "Es ist kein Bildserver eingerichtet, daher bleiben die Anprobebilder ausgeblendet.",
+    "setOnServerHint": "Das kommt aus den Umgebungsvariablen des Servers, hier ist nichts einzutragen.",
     "sharesGpu": "Ollama nutzt dieselbe Grafikkarte",
     "sharesGpuHint": "Die beiden wechseln sich dann ab, weil die Karte selten Platz für beide hat.",
     "title": "Bildserver (ComfyUI)",
-    "useDefault": "Leer lassen, um die Einstellung des Servers zu verwenden: {host}"
+    "useOwn": "Stattdessen eigenen Server verwenden",
+    "useServer": "Einstellung des Servers verwenden"
   },
   "recommendations": {
     "avoidRepeatDays": "Wiederholungen vermeiden für (Tage)",

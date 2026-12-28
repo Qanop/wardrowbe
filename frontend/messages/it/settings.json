@@ -11,7 +11,6 @@
     "active": "Attivo",
     "addEndpoint": "Aggiungi endpoint",
     "connected": "Connesso",
-    "default": "Impostazione predefinita del server, usata per ultima: {host} (foto: {vision}, testo: {text})",
     "description": "Configura gli endpoint IA per l'analisi delle immagini. Gli endpoint vengono provati in ordine dall'alto verso il basso.",
     "disabled": "Disattivato",
     "error": "Errore",
@@ -30,6 +29,8 @@
       "name": "es., Ollama locale"
     },
     "removeEndpoint": "Rimuovi {name}",
+    "setOnServer": "Impostato sul server",
+    "setOnServerHint": "Viene dalle variabili d'ambiente del server, quindi non c'è nulla da inserire. Gli endpoint che aggiungi vengono provati per primi.",
     "testConnection": "Testa connessione",
     "testFailed": "Test dell'endpoint fallito",
     "textModels": "Testo: {models}",
@@ -117,12 +118,15 @@
     "addressInvalid": "Inizia con http:// o https://, per esempio http://192.0.2.10:8188",
     "connected": "Connesso a ComfyUI {version}",
     "description": "Crea le immagini che ti mostrano nei tuoi outfit. ComfyUI funziona su un computer con scheda grafica.",
+    "emptyUsesServer": "Lascia vuoto per usare l'impostazione del server: {host}",
     "missing": "Mancante su quel computer: {names}",
     "notSetUp": "Nessun server delle immagini configurato, quindi le immagini di prova restano nascoste.",
+    "setOnServerHint": "Viene dalle variabili d'ambiente del server, quindi non c'è nulla da inserire.",
     "sharesGpu": "Ollama usa la stessa scheda grafica",
     "sharesGpuHint": "In questo caso lavorano a turno, perché la scheda raramente ha spazio per entrambi.",
     "title": "Server delle immagini (ComfyUI)",
-    "useDefault": "Lascia vuoto per usare l'impostazione del server: {host}"
+    "useOwn": "Usa invece il mio server",
+    "useServer": "Usa l'impostazione del server"
   },
   "recommendations": {
     "avoidRepeatDays": "Evita ripetizioni capi entro (giorni)",

@@ -20,6 +20,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { MyPhotoCard } from '@/components/my-photo-card';
 import { PictureServerCard } from '@/components/picture-server-card';
+import { ServerAIEndpoint } from '@/components/server-ai-endpoint';
 import { usePreferences, useUpdatePreferences, useResetPreferences, useServerDefaults, useTestAIEndpoint } from '@/lib/hooks/use-preferences';
 import { useUserProfile, useUpdateUserProfile } from '@/lib/hooks/use-user';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
@@ -1068,9 +1069,9 @@ export default function SettingsPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               {(formData.ai_endpoints || []).length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {t('aiEndpoints.noEndpoints')}
-                </p>
+                serverDefaults && !serverDefaults.ai && (
+                  <p className="text-sm text-muted-foreground">{t('aiEndpoints.noEndpoints')}</p>
+                )
               ) : (
                 <div className="space-y-3">
                   {(formData.ai_endpoints || []).map((endpoint, index) => (
@@ -1258,6 +1259,7 @@ export default function SettingsPage() {
                   ))}
                 </div>
               )}
+              {serverDefaults?.ai && <ServerAIEndpoint ai={serverDefaults.ai} />}
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -1278,15 +1280,6 @@ export default function SettingsPage() {
                 </Button>
                 {saveButton}
               </div>
-              {serverDefaults?.ai && (
-                <p className="text-xs text-muted-foreground break-words">
-                  {t('aiEndpoints.default', {
-                    host: serverDefaults.ai.host,
-                    vision: serverDefaults.ai.vision_model,
-                    text: serverDefaults.ai.text_model,
-                  })}
-                </p>
-              )}
             </CardContent>
           </Card>
         )}

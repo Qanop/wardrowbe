@@ -68,10 +68,28 @@ describe('the picture server card', () => {
 
   it('names and tests the default of the server', async () => {
     const { tested } = show({ fallback: 'laptop:8188' })
-    expect(await screen.findByText(/own setting: laptop:8188/)).toBeInTheDocument()
+    expect(await screen.findByText('Set on the server')).toBeInTheDocument()
+    expect(address()).toHaveValue('laptop:8188')
+    expect(address()).toBeDisabled()
     fireEvent.click(testButton())
     expect(await screen.findByText('Connected to ComfyUI 0.49.3')).toBeInTheDocument()
     expect(tested).toEqual([null])
+  })
+
+  it('lets the user take their own server and go back', async () => {
+    const { saved } = show({ fallback: 'laptop:8188' })
+    fireEvent.click(await screen.findByRole('button', { name: 'Use my own server instead' }))
+    expect(address()).toBeEnabled()
+    expect(address()).toHaveValue('')
+    type(OWN.url)
+    // Emptied to type another one.
+    type('')
+    expect(address()).toBeEnabled()
+    type(OWN.url)
+    fireEvent.click(screen.getByRole('button', { name: "Use the server's setting" }))
+    expect(address()).toBeDisabled()
+    expect(address()).toHaveValue('laptop:8188')
+    expect(saved.at(-1)).toBeNull()
   })
 
   it('takes an address and gives it up when the field is emptied', () => {
