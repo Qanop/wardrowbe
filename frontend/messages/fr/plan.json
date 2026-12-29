@@ -15,5 +15,16 @@
   "setLocation": "Ouvrir les paramètres",
   "stop": "Arrêter",
   "title": "Plan de la semaine",
-  "worn": "Portée"
+  "worn": "Portée",
+  "piece": {
+    "hint": "Touchez une pièce pour la remplacer ou la retirer.",
+    "title": "Changer : {piece}",
+    "description": "Le reste de la tenue ne change pas.",
+    "pick": "Choisir pour moi",
+    "takeOut": "Retirer",
+    "details": "Voir les détails",
+    "none": "Rien d'autre dans votre garde-robe ne convient ici.",
+    "free": "Choix",
+    "planned": "Prévu pour un autre jour"
+  }
 }

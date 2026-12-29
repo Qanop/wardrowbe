@@ -15,5 +15,16 @@
   "setLocation": "설정 열기",
   "stop": "중지",
   "title": "주간 계획",
-  "worn": "착용함"
+  "worn": "착용함",
+  "piece": {
+    "hint": "아이템을 누르면 바꾸거나 뺄 수 있어요.",
+    "title": "변경: {piece}",
+    "description": "코디의 나머지는 그대로 유지돼요.",
+    "pick": "알아서 골라 주기",
+    "takeOut": "빼기",
+    "details": "자세히 보기",
+    "none": "옷장에 여기에 어울리는 다른 옷이 없어요.",
+    "free": "선택지",
+    "planned": "다른 날에 계획됨"
+  }
 }

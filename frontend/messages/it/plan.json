@@ -15,5 +15,16 @@
   "setLocation": "Apri impostazioni",
   "stop": "Interrompi",
   "title": "Piano della settimana",
-  "worn": "Indossato"
+  "worn": "Indossato",
+  "piece": {
+    "hint": "Tocca un capo per cambiarlo o toglierlo.",
+    "title": "Cambia: {piece}",
+    "description": "Il resto dell'outfit rimane com'è.",
+    "pick": "Scegli per me",
+    "takeOut": "Togli",
+    "details": "Vedi dettagli",
+    "none": "Nient'altro nel tuo guardaroba va bene qui.",
+    "free": "Opzioni",
+    "planned": "Previsto per un altro giorno"
+  }
 }

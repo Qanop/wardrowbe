@@ -1,7 +1,9 @@
 'use client';
 
 import { Droplets, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
+import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { ChangePiece } from '@/components/plan/change-piece';
 import { SeeOnMe, useHasPictureOnMe } from '@/components/see-on-me';
 import { StyleItems } from '@/components/style/style-items';
 import { Badge } from '@/components/ui/badge';
@@ -18,7 +20,7 @@ import { useOutfitTitle } from '@/lib/hooks/use-outfit-title';
 import { useOccasionOptions, useWeatherConditionLabel } from '@/lib/hooks/use-translated-constants';
 import { isOutfitWorn } from '@/lib/outfits/outfit-response';
 import { type TempUnit, formatTemp } from '@/lib/temperature';
-import type { ForecastDay, Outfit } from '@/lib/types';
+import type { ForecastDay, Outfit, OutfitItem } from '@/lib/types';
 import { cn, formatDate } from '@/lib/utils';
 
 interface DayCardProps {
@@ -33,15 +35,32 @@ interface DayCardProps {
   onRemove: () => void;
 }
 
-function PlannedItems({ outfit, name }: { outfit: Outfit; name: string }) {
+interface PlannedItemsProps {
+  outfit: Outfit;
+  name: string;
+  canChange: boolean;
+  disabled: boolean;
+}
+
+function PlannedItems({ outfit, name, canChange, disabled }: PlannedItemsProps) {
   const t = useTranslations('plan');
+  const [piece, setPiece] = useState<OutfitItem | null>(null);
   const pictured = useHasPictureOnMe(outfit.id);
 
   return (
-    <div className={cn('flex gap-3 sm:gap-4', !pictured && 'flex-col')}>
-      <StyleItems items={outfit.items} label={t('outfit', { day: name })} column={pictured} />
-      <SeeOnMe outfitId={outfit.id} name={name} />
-    </div>
+    <>
+      {canChange && <p className="text-xs text-muted-foreground">{t('piece.hint')}</p>}
+      <div className={cn('flex gap-3 sm:gap-4', !pictured && 'flex-col')}>
+        <StyleItems
+          items={outfit.items}
+          label={t('outfit', { day: name })}
+          column={pictured}
+          onPick={canChange ? (item) => !disabled && setPiece(item) : undefined}
+        />
+        <SeeOnMe outfitId={outfit.id} name={name} />
+      </div>
+      {piece && <ChangePiece outfit={outfit} piece={piece} onClose={() => setPiece(null)} />}
+    </>
   );
 }
 
@@ -89,7 +108,12 @@ export function DayCard({
               <p className="text-sm">{outfitTitle(outfit)}</p>
               {worn && <Badge variant="secondary">{t('worn')}</Badge>}
             </div>
-            <PlannedItems outfit={outfit} name={name} />
+            <PlannedItems
+              outfit={outfit}
+              name={name}
+              canChange={canChange}
+              disabled={disabled}
+            />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{t('empty')}</p>

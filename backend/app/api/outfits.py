@@ -21,6 +21,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.api.pagination import PaginationParams
+from app.api.style import StyleItem
+from app.api.try_on import remake_picture
 from app.config import get_settings
 from app.database import DbSession
 from app.models.item import ClothingItem
@@ -57,6 +59,7 @@ from app.services.outfit_service import (
     parse_enum_csv,
     worn_outfit_clause,
 )
+from app.services.piece_options import piece_options
 from app.services.planner_service import PLAN_DAYS, PlannerService
 from app.services.recommendation_service import (
     AIRecommendationError,
@@ -893,6 +896,75 @@ async def get_outfit_awaiting_response(db: AsyncSession, outfit_id: UUID, user_i
             "Outfit is worn or made in the studio and cannot be accepted or dismissed",
         )
     return outfit
+
+
+class PieceOption(StyleItem):
+    # On another day of the same week.
+    planned: bool
+
+
+class ChangePieceRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    replace_with: UUID | None = Field(None, description="Nothing takes the piece out")
+
+
+def _piece_of(outfit: Outfit, item_id: UUID) -> ClothingItem:
+    piece = next((entry.item for entry in outfit.items if entry.item_id == item_id), None)
+    if piece is None:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "ITEMS_NOT_FOUND", "The outfit has no such piece"
+        )
+    return piece
+
+
+@router.get("/{outfit_id}/items/{item_id}/options", response_model=list[PieceOption])
+async def get_piece_options(
+    outfit_id: UUID,
+    item_id: UUID,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> list[PieceOption]:
+    """What could take the place of one piece, best first. Uses no AI."""
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
+    options = await piece_options(db, current_user, outfit, _piece_of(outfit, item_id))
+    return [
+        PieceOption(**StyleItem.model_validate(item).model_dump(), planned=planned)
+        for item, planned in options
+    ]
+
+
+@router.put("/{outfit_id}/items/{item_id}", response_model=OutfitResponse)
+async def change_piece(
+    outfit_id: UUID,
+    item_id: UUID,
+    request: ChangePieceRequest,
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> OutfitResponse:
+    """Swap one piece of a suggested or planned outfit, or take it out. The rest stays."""
+    await rate_limit_by_user(
+        str(current_user.id), "change_piece", max_requests=30, window_seconds=60
+    )
+    outfit = await get_outfit_awaiting_response(db, outfit_id, current_user.id)
+    _piece_of(outfit, item_id)
+    items = [entry.item_id for entry in outfit.items if entry.item_id != item_id]
+    if request.replace_with:
+        items.append(request.replace_with)
+    if not items:
+        raise CodedHTTPException(
+            status.HTTP_400_BAD_REQUEST, "ITEMS_REQUIRED", "The last piece cannot be taken out"
+        )
+    service = StudioService(db)
+    try:
+        await service.patch_outfit(user=current_user, outfit_id=outfit_id, name=None, items=items)
+    except ItemOwnershipError:
+        raise CodedHTTPException(
+            status.HTTP_404_NOT_FOUND, "ITEMS_NOT_FOUND", "One or more items were not found"
+        ) from None
+    await db.commit()
+    await remake_picture(db, current_user.id, outfit_id)
+    return outfit_to_response(await service.get_full_outfit(outfit_id))
 
 
 @router.post("/{outfit_id}/accept", response_model=OutfitResponse)

@@ -15,5 +15,16 @@
   "setLocation": "Open Settings",
   "stop": "Stop",
   "title": "Week plan",
-  "worn": "Worn"
+  "worn": "Worn",
+  "piece": {
+    "hint": "Tap a piece to swap it or take it out.",
+    "title": "Change: {piece}",
+    "description": "The rest of the outfit stays as it is.",
+    "pick": "Pick for me",
+    "takeOut": "Take it out",
+    "details": "See details",
+    "none": "Nothing else in your wardrobe fits here.",
+    "free": "Options",
+    "planned": "Planned for another day"
+  }
 }

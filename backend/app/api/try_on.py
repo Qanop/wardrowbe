@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from contextlib import suppress
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -111,6 +112,18 @@ async def _queue(
             "COMFYUI_FAILED",
             "The picture could not be queued",
         )
+
+
+async def remake_picture(db: DbSession, user_id: UUID, outfit_id: UUID) -> None:
+    """After the outfit changed: its pictures show the old clothes. Another is made if there was
+    one, and the change stands whether or not that works."""
+    service = TryOnService(db, user_id)
+    had_one = await service.picture(outfit_id) is not None
+    paths = [await service.delete_picture(outfit_id, kind) for kind in ("plain", "improved")]
+    ImageService().delete_images(dict(enumerate(path for path in paths if path)))
+    if had_one and await service.server() and await service.photo_path():
+        with suppress(CodedHTTPException):
+            await _queue(service, outfit_id, "plain", "photo")
 
 
 async def _improved_response(service: TryOnService, outfit_id: UUID) -> ImprovedResponse:

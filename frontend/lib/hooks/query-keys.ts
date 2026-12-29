@@ -64,6 +64,9 @@ export const queryKeys = {
       [...OUTFITS, 'infinite', filters, pageSize] as const,
   },
   outfit: (outfitId: string) => [...OUTFIT, outfitId] as const,
+  // Not under outfit: refreshing that after a swap would ask about the piece that just left.
+  pieceOptions: (outfitId: string, itemId: string) =>
+    ['piece-options', outfitId, itemId] as const,
   everyOutfit: OUTFIT,
   calendarOutfits: {
     all: CALENDAR_OUTFITS,

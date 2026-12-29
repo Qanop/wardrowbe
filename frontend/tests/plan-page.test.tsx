@@ -150,6 +150,68 @@ describe('week plan', () => {
     expect(await screen.findByText('working')).toBeVisible()
   })
 
+  describe('one piece of a planned outfit', () => {
+    const piece = (id: string, type: string) => ({ id, type, name: id, thumbnail_url: null })
+    const look = { items: [piece('tee', 't-shirt'), piece('shorts', 'shorts')] } as Partial<Outfit>
+
+    async function open(options: object[], change: Partial<Outfit> = look) {
+      renderPage({ planned: [outfit('a', day(1), change)] })
+      const answer = global.fetch
+      const puts: { path: string; body: object }[] = []
+      const asked = vi.fn()
+      global.fetch = vi.fn(async (input: string, init?: RequestInit) => {
+        const url = String(input)
+        if (url.endsWith('/options')) {
+          asked()
+          return Response.json(options)
+        }
+        if (init?.method === 'PUT') {
+          puts.push({ path: url.replace(/.*\/outfits/, ''), body: JSON.parse(String(init.body)) })
+          return Response.json(outfit('a', day(1), look))
+        }
+        return answer(input, init)
+      }) as unknown as typeof fetch
+      fireEvent.click(await screen.findByRole('button', { name: change.items!.at(-1)!.name! }))
+      return { puts, asked, dialog: within(await screen.findByRole('dialog')) }
+    }
+
+    it('is swapped for the one the user picks', async () => {
+      const { puts, asked, dialog } = await open([
+        { ...piece('chinos', 'pants'), planned: false },
+        { ...piece('jeans', 'jeans'), planned: true },
+      ])
+      expect(within(await dialog.findByRole('list', { name: /planned/ })).getByText('jeans')).toBeVisible()
+      fireEvent.click(dialog.getByRole('button', { name: 'chinos' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(puts).toEqual([{ path: '/a/items/shorts', body: { replace_with: 'chinos' } }])
+      // Asking about the piece that is gone would end in an error message.
+      expect(asked).toHaveBeenCalledTimes(1)
+    })
+
+    it('is picked for them, from what no other day needs', async () => {
+      const { puts, dialog } = await open([
+        { ...piece('chinos', 'pants'), planned: false },
+        { ...piece('jeans', 'jeans'), planned: true },
+      ])
+      await dialog.findByRole('button', { name: 'chinos' })
+      fireEvent.click(dialog.getByRole('button', { name: /pick/ }))
+      await waitFor(() => expect(puts.map(({ body }) => body)).toEqual([{ replace_with: 'chinos' }]))
+    })
+
+    it('is taken out', async () => {
+      const { puts, dialog } = await open([])
+      expect(await dialog.findByText(/none/)).toBeVisible()
+      expect(dialog.getByRole('button', { name: /pick/ })).toBeDisabled()
+      fireEvent.click(dialog.getByRole('button', { name: /takeOut/ }))
+      await waitFor(() => expect(puts.map(({ body }) => body)).toEqual([{ replace_with: null }]))
+    })
+
+    it('stays when it is the only one', async () => {
+      const { dialog } = await open([], { items: [piece('tee', 't-shirt')] } as Partial<Outfit>)
+      expect(dialog.queryByRole('button', { name: /takeOut/ })).toBeNull()
+    })
+  })
+
   it('asks for a location when there is none', async () => {
     renderPage({ forecastError: 'LOCATION_NOT_SET' })
 

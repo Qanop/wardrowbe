@@ -15,5 +15,16 @@
   "setLocation": "打开设置",
   "stop": "停止",
   "title": "一周计划",
-  "worn": "已穿"
+  "worn": "已穿",
+  "piece": {
+    "hint": "点按单品即可更换或去掉。",
+    "title": "更换：{piece}",
+    "description": "这套穿搭的其他单品保持不变。",
+    "pick": "帮我选",
+    "takeOut": "去掉",
+    "details": "查看详情",
+    "none": "衣橱里没有其他适合的单品。",
+    "free": "可选单品",
+    "planned": "已安排在其他日子"
+  }
 }

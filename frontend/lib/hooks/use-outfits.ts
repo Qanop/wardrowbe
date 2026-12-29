@@ -9,6 +9,7 @@ import { useSession } from 'next-auth/react';
 import { api } from '@/lib/api';
 import { BulkBatchResponse, drainCursor } from '@/lib/bulk-batches';
 import { useSetTokenIfAvailable, applySessionToken } from '@/lib/hooks/use-session-token';
+import type { StyleItem } from '@/lib/hooks/use-style';
 import type { FamilyRating, Outfit, OutfitStatus } from '@/lib/types';
 import { addDays, formatDateKey } from '@/lib/utils';
 import { useUserToday } from '@/lib/hooks/use-user';
@@ -207,6 +208,42 @@ export function usePlanDay() {
     mutationFn: (plan: { date: string; occasion?: string; replaces?: string }) =>
       api.post<Outfit>('/outfits/plan-day', plan),
     onSettled: (_data, _error, { replaces }) => invalidateOutfitCaches(queryClient, replaces),
+  });
+}
+
+export interface PieceOption extends StyleItem {
+  /** For another day around. */
+  planned: boolean;
+}
+
+/** What could take the place of one piece, best first. */
+export function usePieceOptions(outfitId: string, itemId: string) {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.pieceOptions(outfitId, itemId),
+    queryFn: () => api.get<PieceOption[]>(`/outfits/${outfitId}/items/${itemId}/options`),
+    enabled: status !== 'loading',
+    // The other days may have changed since.
+    refetchOnMount: 'always',
+  });
+}
+
+export function useChangePiece() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (change: { outfitId: string; itemId: string; replaceWith: string | null }) =>
+      api.put<Outfit>(`/outfits/${change.outfitId}/items/${change.itemId}`, {
+        replace_with: change.replaceWith,
+      }),
+    onSettled: (_data, _error, { outfitId }) => {
+      invalidateOutfitCaches(queryClient, outfitId);
+      // The server makes the picture again.
+      queryClient.invalidateQueries({ queryKey: queryKeys.tryOn.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.todaysSuggestions });
+    },
   });
 }
 

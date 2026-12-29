@@ -15,5 +15,16 @@
   "setLocation": "Einstellungen öffnen",
   "stop": "Stopp",
   "title": "Wochenplan",
-  "worn": "Getragen"
+  "worn": "Getragen",
+  "piece": {
+    "hint": "Tippe auf ein Teil, um es zu tauschen oder wegzulassen.",
+    "title": "Ändern: {piece}",
+    "description": "Der Rest des Outfits bleibt, wie er ist.",
+    "pick": "Für mich aussuchen",
+    "takeOut": "Weglassen",
+    "details": "Details ansehen",
+    "none": "Sonst passt nichts aus deinem Kleiderschrank hierher.",
+    "free": "Auswahl",
+    "planned": "Für einen anderen Tag geplant"
+  }
 }
