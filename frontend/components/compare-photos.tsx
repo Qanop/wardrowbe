@@ -1,14 +1,11 @@
 'use client';
 
-import { type PointerEvent, useState } from 'react';
-import Image from 'next/image';
 import { Check, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { useZoom, ZoomablePhoto } from '@/components/zoomable-photo';
 import { useBackCloses } from '@/lib/hooks/use-back-closes';
-
-const ZOOM = 3;
 
 interface Photo {
   url: string;
@@ -28,16 +25,8 @@ export function ComparePhotos({ original, others, shown, onShow, onUse, busy, on
 }) {
   const t = useTranslations('wardrobe.ironing');
   useBackCloses(true, onClose);
-  const [zoomed, setZoomed] = useState(false);
-  const [spot, setSpot] = useState('50% 50%');
+  const zoom = useZoom();
   const other = others.find((photo) => photo.id === shown);
-
-  const look = (event: PointerEvent<HTMLElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - box.left) / box.width) * 100;
-    const y = ((event.clientY - box.top) / box.height) * 100;
-    setSpot(`${Math.min(100, Math.max(0, x))}% ${Math.min(100, Math.max(0, y))}%`);
-  };
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -47,28 +36,12 @@ export function ComparePhotos({ original, others, shown, onShow, onUse, busy, on
         <div className="flex-1 min-h-0 flex flex-col sm:flex-row gap-3">
           {[original, ...(other ? [other] : [])].map((photo) => (
             <figure key={photo.label} className="flex-1 min-h-0 min-w-0 flex flex-col gap-1">
-              <button
-                type="button"
-                aria-label={t('enlarge', { label: photo.label })}
-                aria-pressed={zoomed}
-                className={`relative flex-1 min-h-0 overflow-hidden rounded-lg border bg-white ${
-                  zoomed ? 'cursor-zoom-out touch-none' : 'cursor-zoom-in'
-                }`}
-                onPointerDown={look}
-                onPointerMove={zoomed ? look : undefined}
-                onClick={() => setZoomed(!zoomed)}
-              >
-                <Image
-                  src={photo.url}
-                  alt=""
-                  fill
-                  draggable={false}
-                  className="object-contain"
-                  // The full size, so that zooming in shows the weave and not the scaling.
-                  sizes="2400px"
-                  style={zoomed ? { transform: `scale(${ZOOM})`, transformOrigin: spot } : undefined}
-                />
-              </button>
+              <ZoomablePhoto
+                url={photo.url}
+                label={t('enlarge', { label: photo.label })}
+                zoom={zoom}
+                className="border bg-white"
+              />
               <figcaption className="text-sm text-center">{photo.label}</figcaption>
             </figure>
           ))}

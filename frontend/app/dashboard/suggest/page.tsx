@@ -50,7 +50,7 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ItemPicker } from '@/components/shared/item-picker';
-import { SeeOnMe } from '@/components/see-on-me';
+import { SeeOnMe, useHasPictureOnMe } from '@/components/see-on-me';
 import { OccasionChips } from '@/components/shared/occasion-chips';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
@@ -301,6 +301,7 @@ function OutfitCard({
   badgeLabel?: string;
 }) {
   const typeLabel = useTypeLabel();
+  const pictured = useHasPictureOnMe(outfit.id);
   return (
     <Card className="overflow-hidden flex flex-col h-full">
       <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-4 border-b">
@@ -330,52 +331,61 @@ function OutfitCard({
       </div>
 
       <CardContent className="p-4 flex-1 flex flex-col justify-between space-y-4">
-        <SeeOnMe outfitId={outfit.id} name={badgeLabel ?? t('yourOutfit')} />
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-          {outfit.items.map((item) => {
-            const isBase = !!baseItemId && item.id === baseItemId;
-            return (
-              <Link
-                key={item.id}
-                href={`/dashboard/wardrobe?item=${item.id}`}
-                className={cn(
-                  'group relative rounded-xl border overflow-hidden bg-muted/30 hover:shadow-md transition-all',
-                  isBase && 'border-primary/60 ring-2 ring-primary/20'
-                )}
-              >
-                <div className="aspect-square relative bg-white">
-                  {isBase && (
-                    <Badge className="absolute top-2 left-2 z-10 bg-primary/95 text-primary-foreground text-[10px] px-2 py-0.5 shadow-sm">
-                      {t('baseItem.basePiece')}
-                    </Badge>
+        <div className={cn('flex gap-3 sm:gap-4', !pictured && 'flex-col')}>
+          <div
+            className={cn(
+              'grid gap-2.5',
+              pictured
+                ? 'w-24 shrink-0 content-start sm:w-32'
+                : 'grid-cols-2 sm:grid-cols-3'
+            )}
+          >
+            {outfit.items.map((item) => {
+              const isBase = !!baseItemId && item.id === baseItemId;
+              return (
+                <Link
+                  key={item.id}
+                  href={`/dashboard/wardrobe?item=${item.id}`}
+                  className={cn(
+                    'group relative rounded-xl border overflow-hidden bg-muted/30 hover:shadow-md transition-all',
+                    isBase && 'border-primary/60 ring-2 ring-primary/20'
                   )}
-                  {item.thumbnail_url ? (
-                    <Image
-                      src={item.thumbnail_url}
-                      alt={item.name || typeLabel(item.type)}
-                      fill
-                      className="object-contain"
-                      sizes="(max-width: 640px) 50vw, 33vw"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-muted">
-                      <Shirt className="h-8 w-8 text-muted-foreground/50" />
-                    </div>
-                  )}
-                </div>
-                <div className="p-2">
-                  <p className="text-xs sm:text-sm font-medium truncate">
-                    {item.name || typeLabel(item.type)}
-                  </p>
-                  {item.layer_type && (
-                    <Badge variant="secondary" className="text-[10px] capitalize mt-0.5">
-                      {item.layer_type}
-                    </Badge>
-                  )}
-                </div>
-              </Link>
-            );
-          })}
+                >
+                  <div className="aspect-square relative bg-white">
+                    {isBase && (
+                      <Badge className="absolute top-2 left-2 z-10 bg-primary/95 text-primary-foreground text-[10px] px-2 py-0.5 shadow-sm">
+                        {t('baseItem.basePiece')}
+                      </Badge>
+                    )}
+                    {item.thumbnail_url ? (
+                      <Image
+                        src={item.thumbnail_url}
+                        alt={item.name || typeLabel(item.type)}
+                        fill
+                        className="object-contain"
+                        sizes="(max-width: 640px) 50vw, 33vw"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-muted">
+                        <Shirt className="h-8 w-8 text-muted-foreground/50" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="p-2">
+                    <p className="text-xs sm:text-sm font-medium truncate">
+                      {item.name || typeLabel(item.type)}
+                    </p>
+                    {item.layer_type && (
+                      <Badge variant="secondary" className="text-[10px] capitalize mt-0.5">
+                        {item.layer_type}
+                      </Badge>
+                    )}
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+          <SeeOnMe outfitId={outfit.id} name={badgeLabel ?? t('yourOutfit')} />
         </div>
 
         {outfit.style_notes && (
@@ -785,10 +795,10 @@ function SuggestContent() {
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full h-16 border-dashed border-2 flex items-center justify-center gap-3 hover:border-primary/60 hover:bg-primary/5 transition-all text-muted-foreground hover:text-foreground"
+                    className="w-full h-auto min-h-16 whitespace-normal border-dashed border-2 flex items-center justify-center gap-3 hover:border-primary/60 hover:bg-primary/5 transition-all text-muted-foreground hover:text-foreground"
                     onClick={() => setIsItemPickerOpen(true)}
                   >
-                    <div className="p-2 rounded-full bg-muted">
+                    <div className="shrink-0 p-2 rounded-full bg-muted">
                       <Plus className="h-4 w-4" />
                     </div>
                     <div className="text-left">

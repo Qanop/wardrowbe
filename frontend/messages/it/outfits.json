@@ -230,6 +230,7 @@
     "deletePhoto": "Elimina la mia foto",
     "deletePhotoConfirm": "Eliminare la tua foto e tutte le immagini create da essa? Questa azione non può essere annullata.",
     "deletePicture": "Elimina immagine",
+    "enlarge": "Ingrandisci: {label}",
     "failed": "Non è stato possibile creare l'immagine.",
     "generated": "Creata dall'IA. Vestibilità e dettagli possono differire dai capi reali.",
     "intro": "Aggiungi una tua foto a figura intera per vedere gli outfit su di te. Solo tu puoi vedere la foto e le immagini.",
@@ -246,7 +247,8 @@
     },
     "stop": "Interrompi",
     "title": "Guardalo su di te",
-    "working": "L'immagine è in preparazione. Possono volerci alcuni minuti e puoi lasciare questa pagina."
+    "working": "L'immagine è in preparazione. Possono volerci alcuni minuti e puoi lasciare questa pagina.",
+    "zoomHint": "Clicca sull'immagine per ingrandirla, poi spostati per esplorarla."
   },
   "viewCalendar": "Calendario",
   "viewList": "Elenco",

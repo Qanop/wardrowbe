@@ -60,7 +60,7 @@ class TestWording:
             primary_color="teal",
             colors=["teal", "white"],
             pattern="striped",
-            ai_description="A short-sleeved shirt",
+            ai_description="A striped, short-sleeved shirt",
         )
         flat, by_photo, floating = ironing_prompts(item)
         for prompt in (flat, floating):

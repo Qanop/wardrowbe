@@ -105,6 +105,24 @@ describe('new looks', () => {
     expect(screen.queryByRole('button', { name: /I like/ })).not.toBeInTheDocument()
   })
 
+  it('open on the full screen, one after the other', async () => {
+    show({ today: [look('l1', 'preppy'), look('l2', 'rock'), look('l3', 'minimal', { image_url: null, status: 'working' })] })
+    const pictures = await screen.findAllByRole('button', { name: /^Enlarge/ })
+    expect(pictures).toHaveLength(2)
+    fireEvent.click(pictures[1])
+
+    const full = within(await screen.findByRole('dialog', { name: /Rock/ }))
+    const zoom = full.getByRole('button', { name: /^Enlarge/ })
+    fireEvent.click(zoom)
+    expect(zoom).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(full.getByRole('button', { name: 'Next' }))
+    const next = await screen.findByRole('dialog', { name: /Preppy/ })
+    expect(within(next).getByRole('button', { name: /^Enlarge/ })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.keyDown(next, { key: 'ArrowLeft' })
+    expect(await screen.findByRole('dialog', { name: /Rock/ })).toBeVisible()
+  })
+
   it('come on top of the ones there are, for what was asked', async () => {
     const { bodies } = show({ today: [look('l1', 'preppy')] })
     fireEvent.click(await button('Office'))

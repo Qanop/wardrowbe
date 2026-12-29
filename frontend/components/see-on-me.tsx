@@ -15,7 +15,7 @@ function Picture({ outfitId, name }: { outfitId: string; name: string }) {
   const label = t(picture.image_url ? 'again' : 'title');
 
   return (
-    <div className="space-y-2">
+    <div className="min-w-0 flex-1 space-y-2">
       <TryOnResult picture={picture} alt={`${name}: ${t('pictureAlt')}`} />
       {picture.status !== 'working' && (
         <Button
@@ -49,4 +49,11 @@ export function SeeOnMe({ outfitId, name }: { outfitId: string; name: string }) 
       </Link>
     </Button>
   );
+}
+
+/** Whether the outfit's picture is there to put its items next to. */
+export function useHasPictureOnMe(outfitId: string): boolean {
+  const { data: photo } = useTryOnPhoto();
+  const { data: picture } = useTryOnPicture(outfitId, !!photo?.enabled && !!photo.image_url);
+  return !!photo?.enabled && !!photo.image_url && !!picture?.image_url;
 }

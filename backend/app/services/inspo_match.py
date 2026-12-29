@@ -4,17 +4,17 @@ Fixed rules: a piece counts only when its colour fits and nothing else known abo
 the garment. Another detail the model could not see, or the user never tagged, rules nothing out.
 """
 
-import re
 from collections.abc import Iterable
 
-from app.models.item import ClothingItem, TaggedBy
+from app.models.item import ClothingItem
+from app.services.item_words import NEAR_COLORS, contradicts_description
 from app.services.outfit_mirror import WornGarment
-from app.utils.garment_vocabulary import FORMALITY, ITEM_ROLE, color_from_answer
+from app.utils.garment_vocabulary import FORMALITY, ITEM_ROLE
 
 MAX_MATCHES = 3
 MAX_FORMALITY_STEPS = 1
 
-# Types, colours and patterns that two readings of the same piece often disagree about.
+# Types and patterns that two readings of the same piece often disagree about.
 _NEAR_TYPES: tuple[set[str], ...] = (
     {"top", "shirt", "blouse"},
     {"top", "t-shirt"},
@@ -25,21 +25,6 @@ _NEAR_TYPES: tuple[set[str], ...] = (
     # A model that only sees footwear answers "shoes", whatever the user filed the pair under.
     *({"shoes", type_} for type_, role in ITEM_ROLE.items() if role == "footwear"),
 )
-_NEAR_COLORS = (
-    {"black", "navy"},
-    {"navy", "blue"},
-    {"blue", "light-blue"},
-    {"red", "burgundy"},
-    {"green", "olive"},
-    {"brown", "tan"},
-    {"tan", "beige"},
-    {"beige", "cream"},
-    {"cream", "white"},
-    {"gray", "silver"},
-    {"yellow", "gold"},
-)
-# Dark cloth is hard to tell apart, so these two do not prove a wrong colour tag.
-_NEAR_IN_WORDS = (*_NEAR_COLORS, {"black", "gray"}, {"white", "beige"})
 _NEAR_PATTERNS = ({"plaid", "checkered"},)
 
 _SAME, _NEAR, _UNKNOWN = 3, 2, 1
@@ -63,23 +48,6 @@ def _formality_closeness(wanted: str | None, owned: str | None) -> int | None:
     return _NEAR if steps else _SAME
 
 
-def _described_color(item: ClothingItem) -> str | None:
-    """The first colour the item's description names, which is that of the garment itself."""
-    words = re.sub(r"[^a-z]+", " ", (item.ai_description or "").lower())
-    return color_from_answer(words)
-
-
-def _looks_otherwise(wanted: str, item: ClothingItem) -> bool:
-    """Whether the description contradicts a colour tag nobody checked.
-
-    The model tagged a blue sweater "gray" and described it as dark blue, so it passed for a
-    gray one. Which of the two is right is not known, and a wrong match is worse than none.
-    """
-    if item.tagged_by == TaggedBy.manual:
-        return False
-    return _closeness(wanted, _described_color(item), _NEAR_IN_WORDS) is None
-
-
 def _rank(garment: WornGarment, item: ClothingItem) -> tuple[int, ...] | None:
     """Type counts most, then colour, pattern and formality. None when it is not a match."""
     if ITEM_ROLE.get(item.type) != garment.role:
@@ -88,11 +56,12 @@ def _rank(garment: WornGarment, item: ClothingItem) -> tuple[int, ...] | None:
     # Without a colour, any shirt would pass for the one in the photo.
     if garment.color is None or owned.color is None:
         return None
-    if _looks_otherwise(garment.color, item):
+    # A wrong match is worse than none.
+    if contradicts_description(garment.color, item):
         return None
     parts = (
         _closeness(garment.type, owned.type, _NEAR_TYPES),
-        _closeness(garment.color, owned.color, _NEAR_COLORS),
+        _closeness(garment.color, owned.color, NEAR_COLORS),
         _closeness(garment.pattern, owned.pattern, _NEAR_PATTERNS),
         _formality_closeness(garment.formality, owned.formality),
     )

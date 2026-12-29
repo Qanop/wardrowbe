@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Check, ImagePlus, Loader2, RotateCcw, Shirt, Sparkles, ThumbsUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { BuyIdea } from '@/components/inspo/buy-idea';
+import type { FullPhotoSource } from '@/components/full-photo';
 import { AddTryOnPhoto } from '@/components/try-on-card';
 import { TryOnResult } from '@/components/try-on-result';
 import { Button } from '@/components/ui/button';
@@ -41,7 +42,7 @@ import type { FeaturedOccasion } from '@/lib/types';
 const LOOKS_AT_ONCE = 3;
 const ANY = 'any';
 
-function Look({ look }: { look: NewLook }) {
+function Look({ look, among }: { look: NewLook; among: FullPhotoSource[] }) {
   const t = useTranslations('inspo.newLooks');
   const like = useLikeNewLook(look.id);
   const retry = useRetryNewLook(look.id);
@@ -51,7 +52,7 @@ function Look({ look }: { look: NewLook }) {
   return (
     <li className="space-y-3">
       <h3 className="font-semibold">{style}</h3>
-      <TryOnResult picture={look} alt={t('pictureAlt', { style })} />
+      <TryOnResult picture={look} alt={t('pictureAlt', { style })} among={among} />
       <ul className="space-y-2" aria-label={t('pieces', { style })}>
         {look.pieces.map((piece) => (
           <BuyIdea key={piece.type} {...piece} />
@@ -103,10 +104,14 @@ function Look({ look }: { look: NewLook }) {
 }
 
 function Looks({ looks }: { looks: NewLook[] }) {
+  const t = useTranslations('inspo.newLooks');
+  const photos = looks.flatMap(({ image_url, style }) =>
+    image_url ? [{ url: image_url, alt: t('pictureAlt', { style: t(`styles.${style}`) }) }] : [],
+  );
   return (
     <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {looks.map((look) => (
-        <Look key={look.id} look={look} />
+        <Look key={look.id} look={look} among={photos} />
       ))}
     </ul>
   );

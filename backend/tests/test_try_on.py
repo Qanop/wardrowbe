@@ -484,6 +484,36 @@ def test_the_prompt_describes_the_pieces(piece, words):
     assert "No price tag" in prompt
 
 
+def _worn(kind, description=None):
+    return ClothingItem(type=kind, ai_description=description)
+
+
+def test_the_prompt_says_which_piece_goes_over_which():
+    tee = _worn("t-shirt", "This t-shirt has short sleeves.")
+    prompt = try_on_prompt([_worn("blazer"), _worn("jeans"), tee])
+    assert "blazer; jeans; t-shirt. The blazer goes over the t-shirt, worn open" in prompt
+    assert "hide the sleeves of the t-shirt completely" in prompt
+    assert "short sleeves" not in prompt
+
+    prompt = try_on_prompt([tee, _worn("hoodie"), _worn("coat")])
+    assert "The hoodie goes over the t-shirt, and covers its body" in prompt
+    assert "The coat goes over the hoodie, worn open" in prompt
+    assert "The sweater goes over the shirt" in try_on_prompt([_worn("sweater"), _worn("shirt")])
+
+
+def test_a_vest_leaves_the_sleeves_under_it():
+    shirt = _worn("shirt", "A shirt with long sleeves, long-sleeved.")
+    prompt = try_on_prompt([shirt, _worn("vest")])
+    assert "The vest goes over the shirt" in prompt
+    assert "shirt with long sleeves;" in prompt and "hide the sleeves" not in prompt
+
+
+def test_a_single_layer_or_another_way_to_wear_it_has_no_layering():
+    assert "goes over" not in try_on_prompt([_worn("t-shirt"), _worn("jeans")])
+    changes = {"wear": "sweaterShoulders"}
+    assert "goes over" not in try_on_prompt([_worn("sweater"), _worn("shirt")], changes=changes)
+
+
 def test_every_pose_the_api_offers_can_be_described():
     offered = get_args(MakePictureRequest.model_fields["pose"].annotation)
     assert set(offered) == set(POSES)

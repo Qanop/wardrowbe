@@ -19,7 +19,8 @@ from app.models.preference import UserPreference
 from app.models.try_on import NewLook, ShopTryOn, TryOnPhoto, TryOnPicture
 from app.services.comfyui import PictureServer, picture_server
 from app.services.improve import WEARS, idea_words, improve
-from app.utils.garment_vocabulary import ITEM_ROLE
+from app.services.item_words import seen_colors, seen_pattern
+from app.utils.garment_vocabulary import ITEM_ROLE, LAYERABLE_TOP_TYPES
 from app.workers.queues import TAGGING_QUEUE
 
 logger = logging.getLogger(__name__)
@@ -49,7 +50,7 @@ POSES = {
 }
 
 
-def described(item: ClothingItem) -> str:
+def described(item: ClothingItem, sleeves: bool = True) -> str:
     """For example "blue and white plaid flannel shirt with short sleeves"."""
     kind = item.type if item.type == "t-shirt" else item.type.replace("-", " ")
     subtype = (item.subtype or "").replace("-", " ")
@@ -57,12 +58,9 @@ def described(item: ClothingItem) -> str:
     stands_alone = kind in subtype or (kind.endswith("s") and subtype.endswith("s"))
     if not stands_alone:
         subtype = f"{subtype} {kind}"
-    pattern = None if item.pattern == "solid" else item.pattern
-    others = [color for color in item.colors or [] if color != item.primary_color]
-    colors = [color for color in (item.primary_color, *others) if color]
-    color = " and ".join(colors).replace("-", " ")
-    words = " ".join(word for word in (color, pattern, subtype.strip()) if word)
-    length = sleeve_length(item.ai_description)
+    color = " and ".join(seen_colors(item)).replace("-", " ")
+    words = " ".join(word for word in (color, seen_pattern(item), subtype.strip()) if word)
+    length = sleeve_length(item.ai_description) if sleeves else None
     return f"{words} with {length}" if length else words
 
 
@@ -77,6 +75,53 @@ def sleeve_length(description: str | None) -> str | None:
 
 def _has_long_sleeves(item: ClothingItem) -> bool:
     return sleeve_length(item.ai_description) == "long sleeves"
+
+
+# Worn open, so that what is under them shows at the front.
+OPEN_LAYERS = frozenset({"blazer", "jacket", "cardigan", "coat"})
+# How to wear a layer that says itself where it goes.
+OWN_LAYERING = frozenset({"shirtOpen", "sweaterShoulders"})
+SHOWS_ARMS = frozenset({"vest", "poncho"})
+
+
+def _layer(item: ClothingItem) -> int | None:
+    """How far out on the upper body the piece is worn, 0 next to the skin."""
+    role = ITEM_ROLE.get(item.type)
+    if role in ("base_top", "full_body"):
+        return int(item.type in LAYERABLE_TOP_TYPES)
+    return {"mid_layer": 2, "outer_layer": 3}.get(role)
+
+
+def _layers(items: list[ClothingItem]) -> list[ClothingItem]:
+    """The pieces on the upper body, from the inside out."""
+    worn = [(layer, item) for item in items if (layer := _layer(item)) is not None]
+    return [item for _, item in sorted(worn, key=lambda pair: pair[0])]
+
+
+def _covers_arms(layer: ClothingItem) -> bool:
+    short = sleeve_length(layer.ai_description) in ("short sleeves", "no sleeves")
+    return layer.type not in SHOWS_ARMS and not short
+
+
+def _layering(layers: list[ClothingItem]) -> str:
+    """Which piece goes over which. Without it, the short sleeves of a T-shirt cut off those of
+    the blazer over it, and a hoodie and a polo became one garment."""
+    sentences = []
+    for under, over in zip(layers, layers[1:], strict=False):
+        inner, outer = described(under, sleeves=False), described(over, sleeves=False)
+        if over.type in OPEN_LAYERS:
+            shows = f"worn open, so that the {inner} shows between its two front edges"
+        elif over.type in SHOWS_ARMS:
+            shows = "with its own cut"
+        else:
+            shows = f"and covers its body, so that of the {inner} only the neckline shows"
+        sentences.append(f"The {outer} goes over the {inner}, {shows}.")
+        if _covers_arms(over):
+            sentences.append(
+                f"The {outer} is one whole garment: its own long sleeves run in one piece from the "
+                f"shoulders to the wrists and hide the sleeves of the {inner} completely."
+            )
+    return " ".join(sentences) + " " if sentences else ""
 
 
 def try_on_prompt(
@@ -102,11 +147,20 @@ def try_on_prompt(
         for kind in [*(i.type for i in items), *(i["type"] for i in changes.get("ideas", []))]
     )
     unlisted = "anything" if has_belt else "a belt or anything"
+    layers = _layers(items)
+    layering = "" if wear in OWN_LAYERING else _layering(layers)
+    # Their sleeves are out of sight, and naming them made those of the outer piece short.
+    hidden = {
+        id(item)
+        for depth, item in enumerate(layers)
+        if layering and any(map(_covers_arms, layers[depth + 1 :]))
+    }
+    pieces = "; ".join(described(item, sleeves=id(item) not in hidden) for item in items)
     kept = "full body shape and size" if posed else "full body shape and size, pose"
     return (
         "Dress the person in the first picture in the clothes shown in the second picture: "
-        f"{'; '.join(described(item) for item in items)}. Match the exact colours, darkness, patterns, sleeve length and cut "
-        f"of these clothes in the second picture. {sleeves}{worn}{added}"
+        f"{pieces}. {layering}Match the exact colours, darkness, patterns, sleeve length and "
+        f"cut of these clothes in the second picture. {sleeves}{worn}{added}"
         f"{feet}Do not add {unlisted} else that is not listed. No price tag, no label, no hanger. "
         f"{new_pose}Keep the face, hair, skin, {kept} and background exactly as they are, and whatever "
         "the person wears that the listed clothes do not replace. Realistic photo."

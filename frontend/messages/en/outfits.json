@@ -230,6 +230,7 @@
     "deletePhoto": "Delete my photo",
     "deletePhotoConfirm": "Delete your photo and all pictures made from it? This action cannot be undone.",
     "deletePicture": "Delete picture",
+    "enlarge": "Enlarge: {label}",
     "failed": "The picture could not be made.",
     "generated": "Made by AI. Fit and details can differ from the real clothes.",
     "intro": "Add one full-length photo of yourself to see your outfits on you. Only you can see the photo and the pictures.",
@@ -246,7 +247,8 @@
     },
     "stop": "Stop",
     "title": "See it on you",
-    "working": "The picture is being made. This can take a few minutes, and you can leave this page."
+    "working": "The picture is being made. This can take a few minutes, and you can leave this page.",
+    "zoomHint": "Click the picture to zoom in, then move to look around."
   },
   "viewCalendar": "Calendar",
   "viewList": "List",

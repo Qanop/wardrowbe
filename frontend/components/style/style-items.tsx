@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Shirt } from 'lucide-react';
 import { useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import type { StyleItem } from '@/lib/hooks/use-style';
+import { cn } from '@/lib/utils';
 
 type ShownItem = Pick<StyleItem, 'id' | 'name' | 'type' | 'thumbnail_url'>;
 
@@ -12,17 +13,19 @@ interface StyleItemsProps<T extends ShownItem> {
   items: T[];
   label: string;
   onPick?: (item: T) => void;
+  /** One below the other, to go beside a picture. */
+  column?: boolean;
 }
 
 const TILE =
   'block w-full space-y-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Thumbnails that open the item, or call `onPick`, wrapping onto as many rows as they need. */
-export function StyleItems<T extends ShownItem>({ items, label, onPick }: StyleItemsProps<T>) {
+export function StyleItems<T extends ShownItem>({ items, label, onPick, column }: StyleItemsProps<T>) {
   const typeLabel = useTypeLabel();
 
   return (
-    <ul aria-label={label} className="flex flex-wrap gap-3">
+    <ul aria-label={label} className={cn('flex gap-3', column ? 'flex-col' : 'flex-wrap')}>
       {items.map((item) => {
         const tile = (
           <>

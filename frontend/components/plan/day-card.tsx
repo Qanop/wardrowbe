@@ -2,7 +2,7 @@
 
 import { Droplets, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { SeeOnMe } from '@/components/see-on-me';
+import { SeeOnMe, useHasPictureOnMe } from '@/components/see-on-me';
 import { StyleItems } from '@/components/style/style-items';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -19,7 +19,7 @@ import { useOccasionOptions, useWeatherConditionLabel } from '@/lib/hooks/use-tr
 import { isOutfitWorn } from '@/lib/outfits/outfit-response';
 import { type TempUnit, formatTemp } from '@/lib/temperature';
 import type { ForecastDay, Outfit } from '@/lib/types';
-import { formatDate } from '@/lib/utils';
+import { cn, formatDate } from '@/lib/utils';
 
 interface DayCardProps {
   day: ForecastDay;
@@ -31,6 +31,18 @@ interface DayCardProps {
   onOccasionChange: (occasion: string) => void;
   onPlan: () => void;
   onRemove: () => void;
+}
+
+function PlannedItems({ outfit, name }: { outfit: Outfit; name: string }) {
+  const t = useTranslations('plan');
+  const pictured = useHasPictureOnMe(outfit.id);
+
+  return (
+    <div className={cn('flex gap-3 sm:gap-4', !pictured && 'flex-col')}>
+      <StyleItems items={outfit.items} label={t('outfit', { day: name })} column={pictured} />
+      <SeeOnMe outfitId={outfit.id} name={name} />
+    </div>
+  );
 }
 
 export function DayCard({
@@ -77,8 +89,7 @@ export function DayCard({
               <p className="text-sm">{outfitTitle(outfit)}</p>
               {worn && <Badge variant="secondary">{t('worn')}</Badge>}
             </div>
-            <StyleItems items={outfit.items} label={t('outfit', { day: name })} />
-            <SeeOnMe outfitId={outfit.id} name={name} />
+            <PlannedItems outfit={outfit} name={name} />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{t('empty')}</p>

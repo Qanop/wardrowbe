@@ -50,22 +50,27 @@ export function useTryOnPhoto() {
   });
 }
 
-function usePolledPicture<T extends TryOnPicture>(queryKey: readonly string[], path: string) {
+function usePolledPicture<T extends TryOnPicture>(
+  queryKey: readonly string[],
+  path: string,
+  wanted = true,
+) {
   const { status } = useSession();
   useSetTokenIfAvailable();
 
   return useQuery({
     queryKey,
     queryFn: () => api.get<T>(path),
-    enabled: status !== 'loading',
+    enabled: wanted && status !== 'loading',
     refetchInterval: (query) => (query.state.data?.status === 'working' ? TRY_ON_POLL_MS : false),
   });
 }
 
-export function useTryOnPicture(outfitId: string) {
+export function useTryOnPicture(outfitId: string, wanted = true) {
   return usePolledPicture<TryOnPicture>(
     queryKeys.tryOn.picture(outfitId),
-    `/try-on/outfits/${outfitId}`
+    `/try-on/outfits/${outfitId}`,
+    wanted
   );
 }
 

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Check, Heart, Loader2, Sparkles, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { OpensFullPhoto } from '@/components/full-photo';
 import { GarmentLabel, useGarmentName } from '@/components/inspo/garment-label';
 import { StyleItems } from '@/components/style/style-items';
 import {
@@ -33,6 +34,7 @@ import {
   type InspoGarment,
   type InspoLook,
 } from '@/lib/hooks/use-inspo';
+import { useBackCloses } from '@/lib/hooks/use-back-closes';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
 import { formatDate } from '@/lib/utils';
 
@@ -121,11 +123,15 @@ export function LookDialog({ lookId, onClose }: { lookId: string; onClose: () =>
   const reading = useLooksBeingRead().includes(lookId);
   const deleteLook = useDeleteLook();
   const [confirming, setConfirming] = useState(false);
+  useBackCloses(true, onClose);
+  const photoAlt = look?.style
+    ? t('newLooks.pictureAlt', { style: t(`newLooks.styles.${look.style}`) })
+    : t('photoAlt');
 
   return (
     <>
       <Dialog open onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent className="max-h-[94dvh] overflow-y-auto sm:w-[80vw] sm:max-w-[1800px]">
           <DialogHeader>
             <DialogTitle>
               {look?.style ? t(`newLooks.styles.${look.style}`) : t('photoAlt')}
@@ -135,17 +141,19 @@ export function LookDialog({ lookId, onClose }: { lookId: string; onClose: () =>
             </DialogDescription>
           </DialogHeader>
           {look ? (
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={look.image_url}
-                alt={
-                  look.style
-                    ? t('newLooks.pictureAlt', { style: t(`newLooks.styles.${look.style}`) })
-                    : t('photoAlt')
-                }
-                className="max-h-[65vh] w-full rounded-lg bg-muted object-contain"
-              />
+            <div className="grid gap-6 md:grid-cols-[3fr_2fr]">
+              <OpensFullPhoto
+                url={look.image_url}
+                alt={photoAlt}
+                className="block w-full cursor-zoom-in self-start"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={look.image_url}
+                  alt={photoAlt}
+                  className="max-h-[78dvh] w-full rounded-lg bg-muted object-contain"
+                />
+              </OpensFullPhoto>
               <div className="space-y-6">
                 <Pieces look={look} reading={reading} />
                 <Button
