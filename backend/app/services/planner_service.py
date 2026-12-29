@@ -11,6 +11,7 @@ from app.models.item import ClothingItem
 from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus, TimeOfDay
 from app.models.user import User
 from app.services.ai_service import require_internal_ai
+from app.services.item_scorer import without_bare_legs
 from app.services.outfit_service import worn_outfit_clause
 from app.services.recommendation_service import RecommendationService
 from app.utils.garment_vocabulary import DEFAULT_WASH_INTERVALS, ITEM_ROLE
@@ -104,9 +105,11 @@ class PlannerService:
             exclude_items=[],
             day=day,
         )
+        # Or a pair of shorts would count as the trousers left to wear.
+        wardrobe = without_bare_legs(wardrobe, weather, occasion, user.preferences)
         avoid = _to_avoid(
             wardrobe,
-            await self._planned_items(user, day),
+            await self.planned_items(user, day),
             await self._items_of(replaces) if replaces else set(),
         )
 
@@ -120,7 +123,7 @@ class PlannerService:
             scheduled_date=day,
         )
 
-    async def _planned_items(self, user: User, day: date) -> list[tuple[int, set[UUID]]]:
+    async def planned_items(self, user: User, day: date) -> list[tuple[int, set[UUID]]]:
         """The pieces of the days around `day`, each with how many days away it is."""
         rows = await self.db.execute(
             select(Outfit.id, Outfit.scheduled_for)

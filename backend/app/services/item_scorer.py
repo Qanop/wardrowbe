@@ -94,6 +94,12 @@ RAIN_LAYER_TYPES = {"jacket", "coat", "hoodie", "poncho"}
 RAIN_LIKELY_CHANCE = 50
 WARM_LAYER_TYPES = REMOVABLE_LAYER_TYPES | {"sweater", "sweatshirt"}
 COLD_EXPOSED_TYPES = {"shorts", "tank-top", "sandals", "camisole"}
+# Too cold for these is too cold, even if the tags say that they are for winter as well, and
+# that starts well before it is cold for everything else.
+BARE_LEGS_TYPES = {"shorts", "sandals"}
+BARE_LEGS_MARGIN = 5
+# Mostly indoors, or warm from moving.
+ACTIVE_OCCASIONS = {"gym", "running", "sport", "sporty"}
 HOT_PENALTY_TYPES = WARM_LAYER_TYPES | {"boots"}
 HEAVY_LAYER_TYPES = {"coat"}
 HEAVY_LAYER_MATERIALS = {"wool", "fleece", "down", "shearling"}
@@ -145,6 +151,8 @@ def _temp_bucket_score(
     warm_tights = item_type == "tights" and (
         subtype == "thermal" or material in ("wool", "fleece", "knit")
     )
+    if item_type in BARE_LEGS_TYPES and temp < cold_threshold + BARE_LEGS_MARGIN:
+        return 0.05
     band = _temp_band(temp, cold_threshold, hot_threshold)
     if band == "cold":
         if warm_tights or item_type in WARM_LAYER_TYPES or material in ("wool", "fleece", "knit"):
@@ -209,6 +217,26 @@ def stays_above_hot_threshold(weather: WeatherData, preferences: UserPreference 
     _, hot_threshold = _resolve_temp_thresholds(preferences)
     coolest = weather.window_min if weather.window_min is not None else weather.temperature
     return coolest > hot_threshold
+
+
+def without_bare_legs(
+    items: list[ClothingItem],
+    weather: WeatherData,
+    occasion: str,
+    preferences: UserPreference | None,
+) -> list[ClothingItem]:
+    """Leaves out shorts and sandals on a day too cold for them even at its warmest, unless there
+    is nothing else to wear."""
+    warmest = max(
+        t for t in (weather.temperature, weather.temp_max, weather.window_max) if t is not None
+    )
+    cold_threshold, _ = _resolve_temp_thresholds(preferences)
+    if occasion in ACTIVE_OCCASIONS or warmest >= cold_threshold + BARE_LEGS_MARGIN:
+        return items
+    covered = {ITEM_ROLE.get(i.type) for i in items if i.type not in BARE_LEGS_TYPES}
+    return [
+        i for i in items if i.type not in BARE_LEGS_TYPES or ITEM_ROLE.get(i.type) not in covered
+    ]
 
 
 def temperature_band(temp: float, preferences: UserPreference | None) -> str:

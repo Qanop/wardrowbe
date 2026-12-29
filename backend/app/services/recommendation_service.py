@@ -39,6 +39,7 @@ from app.services.item_scorer import (
     season_for_user,
     stays_above_hot_threshold,
     temperature_band,
+    without_bare_legs,
 )
 from app.services.outfit_mirror import style_problems
 from app.services.suggestion_cache import pop_suggestion, push_suggestions
@@ -924,6 +925,7 @@ class RecommendationService:
             exclude_items=exclude_items,
             day=scheduled_date,
         )
+        candidates = without_bare_legs(candidates, weather, occasion, preferences)
 
         # Force-include specific items
         if include_items:

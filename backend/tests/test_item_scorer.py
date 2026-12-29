@@ -19,6 +19,7 @@ from app.services.item_scorer import (
     score_items,
     scoring_temp_range,
     stays_above_hot_threshold,
+    without_bare_legs,
 )
 from app.services.weather_service import WeatherData
 
@@ -841,3 +842,32 @@ class TestPoorFits:
         jeans = _item(type="jeans", season=["winter"])
         assert self._poor(shorts, jeans) == [shorts]
         assert self._poor(shorts, jeans, mandatory=[shorts.id]) == []
+
+
+@pytest.mark.parametrize(
+    ("types", "temp", "occasion", "kept"),
+    [
+        (["shorts", "jeans"], 7, "casual", ["jeans"]),
+        (["shorts", "jeans"], 20, "casual", ["shorts", "jeans"]),
+        (["shorts", "jeans"], 7, "gym", ["shorts", "jeans"]),
+        (["shorts", "shirt"], 7, "casual", ["shorts", "shirt"]),
+        (["sandals", "boots", "shorts"], 7, "casual", ["boots", "shorts"]),
+    ],
+)
+def test_no_shorts_on_a_cold_day_whatever_their_tags_say(types, temp, occasion, kept):
+    items = [_item(type=t, season=["winter", "all-season"]) for t in types]
+    left = without_bare_legs(items, _weather(temp=temp), occasion, None)
+    assert [item.type for item in left] == kept
+
+
+def test_someone_rarely_cold_gets_no_shorts_in_december_either():
+    # 8.8 degrees is not cold to them, and shorts were planned for New Year's Eve.
+    rarely_cold = UserPreference(cold_threshold=10, hot_threshold=25, temperature_sensitivity="low")
+    items = [_item(type="shorts"), _item(type="jeans")]
+    for temp, kept in ((8.8, ["jeans"]), (12, ["shorts", "jeans"])):
+        left = without_bare_legs(items, _weather(temp=temp), "casual", rarely_cold)
+        assert [item.type for item in left] == kept
+
+
+def test_shorts_tagged_for_winter_score_low_in_the_cold():
+    assert _weather_score(_item(type="shorts", season=["winter"]), _weather(temp=2), None) == 0.05
