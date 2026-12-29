@@ -62,6 +62,7 @@ vi.mock('@/lib/hooks/use-translated-constants', () => ({
 vi.mock('@/components/add-item-dialog', () => ({ AddItemDialog: () => null }))
 vi.mock('@/components/analysis-queue-panel', () => ({ AnalysisQueuePanel: () => null }))
 vi.mock('@/components/iron-photo', () => ({ ChooseVersionsButton: () => null }))
+vi.mock('@/components/check-tags', () => ({ CheckTagsButton: () => null }))
 vi.mock('@/components/item-detail-dialog', () => ({
   ItemDetailDialog: (props: typeof dialog.props) => {
     dialog.props = props

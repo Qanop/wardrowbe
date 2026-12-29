@@ -28,6 +28,7 @@ import { ExportDialog } from '@/components/export-dialog';
 import { AnalysisFailureReason } from '@/components/analysis-failure-reason';
 import { AnalysisQueuePanel } from '@/components/analysis-queue-panel';
 import { useAiUiEnabled } from '@/lib/hooks/use-features';
+import { CheckTagsButton } from '@/components/check-tags';
 import { ChooseVersionsButton } from '@/components/iron-photo';
 import { type ItemBrowsing, ItemDetailDialog } from '@/components/item-detail-dialog';
 import { BulkActionToolbar, BulkSelection } from '@/components/bulk-action-toolbar';
@@ -888,6 +889,7 @@ export default function WardrobePage() {
       </div>
 
       <ChooseVersionsButton />
+      <CheckTagsButton />
 
       <div className="space-y-3">
         {/* Main row: search + sort + filter toggle */}

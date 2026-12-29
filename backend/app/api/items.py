@@ -48,6 +48,7 @@ from app.schemas.item import (
     BulkSelectionRequest,
     BulkUploadResponse,
     BulkUploadResult,
+    DoubtfulTags,
     ItemCreate,
     ItemExportRequest,
     ItemFilter,
@@ -68,10 +69,11 @@ from app.services.export_service import ExportService, ExportTooLargeError
 from app.services.image_service import ImageService
 from app.services.ironing_service import ironed_picture_paths
 from app.services.item_service import ImageJobClaim, ItemService, TagVocabularyError
+from app.services.item_words import contradicts_description, described_color, seen_pattern
 from app.utils.auth import get_current_user
 from app.utils.errors import CodedHTTPException, CodedValueError, http_error
 from app.utils.rate_limit import rate_limit_by_user
-from app.utils.signed_urls import sign_optional
+from app.utils.signed_urls import sign_image_url, sign_optional
 from app.utils.timezone import (
     WashDateInFutureError,
     WornDateInFutureError,
@@ -1109,6 +1111,43 @@ async def get_item_types(
 ) -> list[dict]:
     item_service = ItemService(db)
     return await item_service.get_item_types(current_user.id)
+
+
+@router.get("/doubtful-tags", response_model=list[DoubtfulTags])
+async def get_doubtful_tags(
+    db: DbSession,
+    current_user: Annotated[User, Depends(get_current_user)],
+) -> list[DoubtfulTags]:
+    """For the user to decide. Saving any tag of an item counts as having checked all of them."""
+    items = await db.scalars(
+        select(ClothingItem)
+        .where(
+            ClothingItem.user_id == current_user.id,
+            ClothingItem.is_archived.is_(False),
+            ClothingItem.status == ItemStatus.ready,
+            ClothingItem.ai_description.is_not(None),
+        )
+        .order_by(ClothingItem.created_at.desc(), ClothingItem.id)
+    )
+    doubtful = []
+    for item in items:
+        color, pattern = item.primary_color, item.pattern
+        wrong_color = bool(color) and contradicts_description(color, item)
+        wrong_pattern = pattern not in (None, "solid") and seen_pattern(item) is None
+        if wrong_color or wrong_pattern:
+            doubtful.append(
+                DoubtfulTags(
+                    id=item.id,
+                    name=item.name,
+                    type=item.type,
+                    description=item.ai_description,
+                    image_url=sign_image_url(item.image_path),
+                    medium_url=sign_optional(item.medium_path),
+                    color=(color, described_color(item)) if wrong_color else None,
+                    pattern=(pattern, "solid") if wrong_pattern else None,
+                )
+            )
+    return doubtful
 
 
 @router.get("/colors")

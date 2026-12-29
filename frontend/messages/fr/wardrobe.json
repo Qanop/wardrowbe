@@ -512,5 +512,24 @@
     "waiting": "L'ordinateur qui crée les images ne répond pas. Il est peut-être en veille ou éteint. Le repassage démarrera tout seul à son retour.",
     "working": "Repassage en cours… chaque version apparaît dès qu'elle est prête.",
     "zoomHint": "Cliquez sur une image pour zoomer les deux au même endroit, puis déplacez-vous pour l'explorer."
+  },
+  "checkTags": {
+    "open": "{count, plural, one {Vérifier les tags de # article} other {Vérifier les tags de # articles}}",
+    "hint": "La description de ces articles ne correspond pas à leurs tags.",
+    "title": "Vérifier les tags",
+    "subtitle": "L’IA a attribué à ces articles des tags qui ne correspondent pas à leur description. Touchez ce qui est juste.",
+    "wrote": "Ce que l’IA a écrit : « {text} »",
+    "color": "De quelle couleur est-il ?",
+    "pattern": "Quel est son motif ?",
+    "tag": "Tag actuel",
+    "described": "Conforme à la description",
+    "other": "Autre chose",
+    "saved": "{name} : tags enregistrés.",
+    "openItem": "Ouvrir",
+    "failed": "Impossible d’enregistrer les tags. Veuillez réessayer.",
+    "loadFailed": "Impossible de charger les articles.",
+    "doneTitle": "Rien à vérifier",
+    "doneText": "Les tags de tous vos articles correspondent à leur description.",
+    "back": "Retour à la garde-robe"
   }
 }

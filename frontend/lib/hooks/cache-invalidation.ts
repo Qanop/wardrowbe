@@ -6,6 +6,7 @@ import { queryKeys } from '@/lib/hooks/query-keys';
 export function invalidateItemListCaches(queryClient: QueryClient) {
   queryClient.invalidateQueries({ queryKey: queryKeys.items.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.analytics.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.doubtfulTags });
 }
 
 export function invalidateItemCaches(queryClient: QueryClient, itemId: string) {

@@ -512,5 +512,24 @@
     "waiting": "The computer that makes the pictures isn't answering. It may be asleep or off. Ironing starts by itself once it is back.",
     "working": "Ironing… each version appears as soon as it is ready.",
     "zoomHint": "Click a picture to zoom both to the same spot, then move to look around."
+  },
+  "checkTags": {
+    "open": "{count, plural, one {Check the tags of # item} other {Check the tags of # items}}",
+    "hint": "The description of these items says something else than their tags.",
+    "title": "Check the tags",
+    "subtitle": "The AI tagged these items one way and described them another. Tap what is right.",
+    "wrote": "What the AI wrote: “{text}”",
+    "color": "Which color is it?",
+    "pattern": "Which pattern is it?",
+    "tag": "Tag now",
+    "described": "Fits the description",
+    "other": "Something else",
+    "saved": "{name}: tags saved.",
+    "openItem": "Open item",
+    "failed": "Could not save the tags. Please try again.",
+    "loadFailed": "Could not load the items.",
+    "doneTitle": "Nothing to check",
+    "doneText": "The tags of all your items match their descriptions.",
+    "back": "Back to the wardrobe"
   }
 }

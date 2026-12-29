@@ -47,6 +47,19 @@ import { fetchBulkUploadLimit } from '@/lib/hooks/use-features';
 // chunk over that limit fails as a whole with a 400.
 const BULK_UPLOAD_CHUNK_SIZE = 20;
 
+type Doubt = [tag: string, described: string];
+
+export interface DoubtfulTags {
+  id: string;
+  name: string | null;
+  type: string;
+  description: string | null;
+  image_url: string;
+  medium_url: string | null;
+  color: Doubt | null;
+  pattern: Doubt | null;
+}
+
 function itemListQuery(filters: ItemFilter, page: number, pageSize: number) {
   return {
     queryKey: queryKeys.items.list(filters, page, pageSize),
@@ -626,6 +639,18 @@ export function useItemTypes() {
   return useQuery({
     queryKey: queryKeys.itemTypes,
     queryFn: () => api.get<Array<{ type: string; count: number }>>('/items/types'),
+    enabled: status !== 'loading',
+  });
+}
+
+// Items whose description says something else than their tags, for the user to decide.
+export function useDoubtfulTags() {
+  const { status } = useSession();
+  useSetTokenIfAvailable();
+
+  return useQuery({
+    queryKey: queryKeys.doubtfulTags,
+    queryFn: () => api.get<DoubtfulTags[]>('/items/doubtful-tags'),
     enabled: status !== 'loading',
   });
 }

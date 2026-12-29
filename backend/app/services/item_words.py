@@ -48,11 +48,16 @@ def _description_words(item: ClothingItem) -> list[str]:
     return re.sub(r"[^a-z]+", " ", (item.ai_description or "").lower()).split()
 
 
+def described_color(item: ClothingItem) -> str | None:
+    """The first colour the description names."""
+    return _color_in(_description_words(item))
+
+
 def contradicts_description(color: str, item: ClothingItem) -> bool:
     """Whether the description names another colour first. False for a tag the user checked."""
     if item.tagged_by == TaggedBy.manual:
         return False
-    described = _color_in(_description_words(item))
+    described = described_color(item)
     if described is None or described == color:
         return False
     return not any({color, described} <= pair for pair in _NEAR_IN_WORDS)

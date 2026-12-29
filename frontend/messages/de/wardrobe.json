@@ -512,5 +512,24 @@
     "waiting": "Der Computer, der die Bilder macht, antwortet nicht. Vielleicht schläft er oder ist aus. Das Bügeln startet von selbst, sobald er wieder da ist.",
     "working": "Wird gebügelt … jede Version erscheint, sobald sie fertig ist.",
     "zoomHint": "Klicke auf ein Bild, um beide an derselben Stelle zu vergrößern. Bewege dich dann, um dich umzusehen."
+  },
+  "checkTags": {
+    "open": "{count, plural, one {Tags von # Kleidungsstück prüfen} other {Tags von # Kleidungsstücken prüfen}}",
+    "hint": "Die Beschreibung dieser Kleidungsstücke sagt etwas anderes als ihre Tags.",
+    "title": "Tags prüfen",
+    "subtitle": "Die KI hat diese Kleidungsstücke anders getaggt als beschrieben. Tippe auf das, was stimmt.",
+    "wrote": "Das hat die KI geschrieben: „{text}“",
+    "color": "Welche Farbe ist es?",
+    "pattern": "Welches Muster ist es?",
+    "tag": "Aktueller Tag",
+    "described": "Passt zur Beschreibung",
+    "other": "Etwas anderes",
+    "saved": "{name}: Tags gespeichert.",
+    "openItem": "Öffnen",
+    "failed": "Die Tags konnten nicht gespeichert werden. Bitte versuche es erneut.",
+    "loadFailed": "Die Kleidungsstücke konnten nicht geladen werden.",
+    "doneTitle": "Nichts zu prüfen",
+    "doneText": "Die Tags all deiner Kleidungsstücke passen zu ihren Beschreibungen.",
+    "back": "Zurück zur Garderobe"
   }
 }

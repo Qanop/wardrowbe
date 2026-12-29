@@ -47,6 +47,7 @@ Self-hosted wardrobe management with AI-powered outfit recommendations. Take pho
 
 - **Photo-based wardrobe** - Upload photos, AI extracts clothing details automatically
 - **Smart recommendations** - Outfits matched to weather, occasion, and your preferences, explained in your language. Add standing style rules in Settings, or a note for one request
+- **Tag check** - Lists the items whose AI tags contradict their description, to settle the right color or pattern with one tap
 - **Week planner** - See the week's forecast and plan an outfit for each day without wearing the same clothes again in the week or planning them past their next wash. Your daily notification sends the outfit you planned
 - **Packing list** - One picture of the clothes for a trip, from the outfits you planned or picked by hand, and a checklist to pack them. Save it as PNG or print it. Works without AI
 - **Style check** - Build an outfit by hand and see at once what clashes, with swaps from your own wardrobe. Works without AI

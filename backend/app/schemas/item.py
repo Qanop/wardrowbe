@@ -500,3 +500,17 @@ class WashHistoryResponse(BaseModel):
     method: str | None = None
     notes: str | None = None
     created_at: datetime
+
+
+class DoubtfulTags(BaseModel):
+    """An item whose description says something else than its tags."""
+
+    id: UUID
+    name: str | None
+    type: str
+    description: str | None
+    image_url: str
+    medium_url: str | None
+    # What the tag says and what the description says. Left out when the two agree.
+    color: tuple[str, str] | None
+    pattern: tuple[str, str] | None

@@ -512,5 +512,24 @@
     "waiting": "Il computer che crea le immagini non risponde. Forse è in sospensione o spento. La stiratura partirà da sola appena torna disponibile.",
     "working": "Stiratura in corso… ogni versione appare appena è pronta.",
     "zoomHint": "Clicca su un'immagine per ingrandire entrambe nello stesso punto, poi spostati per esplorarle."
+  },
+  "checkTags": {
+    "open": "{count, plural, one {Controlla i tag di # capo} other {Controlla i tag di # capi}}",
+    "hint": "La descrizione di questi capi dice qualcosa di diverso dai loro tag.",
+    "title": "Controlla i tag",
+    "subtitle": "L’IA ha assegnato a questi capi dei tag diversi dalla descrizione. Tocca quello giusto.",
+    "wrote": "Cosa ha scritto l’IA: “{text}”",
+    "color": "Di che colore è?",
+    "pattern": "Che fantasia ha?",
+    "tag": "Tag attuale",
+    "described": "Conforme alla descrizione",
+    "other": "Altro",
+    "saved": "{name}: tag salvati.",
+    "openItem": "Apri",
+    "failed": "Impossibile salvare i tag. Riprova.",
+    "loadFailed": "Impossibile caricare i capi.",
+    "doneTitle": "Niente da controllare",
+    "doneText": "I tag di tutti i tuoi capi corrispondono alle descrizioni.",
+    "back": "Torna al guardaroba"
   }
 }
