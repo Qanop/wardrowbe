@@ -82,6 +82,8 @@ OPEN_LAYERS = frozenset({"blazer", "jacket", "cardigan", "coat"})
 # How to wear a layer that says itself where it goes.
 OWN_LAYERING = frozenset({"shirtOpen", "sweaterShoulders"})
 SHOWS_ARMS = frozenset({"vest", "poncho"})
+# Without a collar, nothing of them is left to see under a closed layer.
+COLLARLESS = frozenset({"t-shirt", "top", "tank-top", "camisole", "bodysuit"})
 
 
 def _layer(item: ClothingItem) -> int | None:
@@ -101,6 +103,21 @@ def _layers(items: list[ClothingItem]) -> list[ClothingItem]:
 def _covers_arms(layer: ClothingItem) -> bool:
     short = sleeve_length(layer.ai_description) in ("short sleeves", "no sleeves")
     return layer.type not in SHOWS_ARMS and not short
+
+
+def in_sight(items: list[ClothingItem], changes: dict | None = None) -> list[ClothingItem]:
+    """The pieces to show the model. It drew the sleeves of a T-shirt on top of those of the
+    sweater over it, whatever the words said, because it saw a photo of the whole T-shirt."""
+    if (changes or {}).get("wear") in OWN_LAYERING:
+        return items
+    layers = _layers(items)
+    hidden = {
+        id(item)
+        for depth, item in enumerate(layers)
+        if item.type in COLLARLESS
+        and any(over.type not in OPEN_LAYERS and _covers_arms(over) for over in layers[depth + 1 :])
+    }
+    return [item for item in items if id(item) not in hidden]
 
 
 def _layering(layers: list[ClothingItem]) -> str:

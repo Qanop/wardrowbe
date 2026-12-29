@@ -31,7 +31,7 @@ from app.services.comfyui import (
     make_picture,
     picture_server,
 )
-from app.services.try_on_service import POSES, TryOnService, garment_board, try_on_prompt
+from app.services.try_on_service import POSES, TryOnService, garment_board, in_sight, try_on_prompt
 from app.workers import try_on as worker
 from tests.migration_helpers import migration_downgrade
 from tests.test_inspo import family_member  # noqa: F401
@@ -499,6 +499,27 @@ def test_the_prompt_says_which_piece_goes_over_which():
     assert "The hoodie goes over the t-shirt, and covers its body" in prompt
     assert "The coat goes over the hoodie, worn open" in prompt
     assert "The sweater goes over the shirt" in try_on_prompt([_worn("sweater"), _worn("shirt")])
+
+
+@pytest.mark.parametrize(
+    ("worn", "shown"),
+    [
+        (["t-shirt", "sweater", "jeans"], ["sweater", "jeans"]),
+        (["t-shirt", "sweater", "blazer"], ["sweater", "blazer"]),
+        (["t-shirt", "blazer"], ["t-shirt", "blazer"]),
+        (["t-shirt", "vest"], ["t-shirt", "vest"]),
+        # The collar shows.
+        (["shirt", "sweater"], ["shirt", "sweater"]),
+    ],
+)
+def test_a_piece_nobody_can_see_is_not_shown_to_the_model(worn, shown):
+    assert [item.type for item in in_sight([_worn(kind) for kind in worn])] == shown
+
+
+def test_what_shows_depends_on_how_it_is_worn():
+    tee = _worn("t-shirt")
+    assert tee in in_sight([tee, _worn("sweater", "It is short-sleeved.")])
+    assert tee in in_sight([tee, _worn("sweater")], {"wear": "sweaterShoulders"})
 
 
 def test_a_vest_leaves_the_sleeves_under_it():

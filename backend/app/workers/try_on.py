@@ -56,6 +56,7 @@ from app.services.try_on_service import (
     POSES,
     TryOnService,
     garment_board,
+    in_sight,
     shop_prompt,
     try_on_prompt,
 )
@@ -116,6 +117,7 @@ async def make_try_on_picture(
         items = await service.outfit_items(outfit)
         if changes:
             items += await service.own_items(owned_ids(changes))
+        items = in_sight(items, changes)
         prompt = try_on_prompt(items, pose, changes)
         paths = [images.get_image_path(item.image_path) for item in items]
         # Making the picture takes minutes, and the connection should not be held that long.
@@ -176,6 +178,7 @@ async def make_shop_picture(ctx: dict, user_id: str, picture_id: str) -> dict:
         piece = shop_item(wanted.piece)
         shop_path = wanted.shop_path
         own = await try_on.own_items([UUID(item_id) for item_id in wanted.item_ids])
+        own = [item for item in in_sight([piece, *own]) if item is not piece]
         prompt = shop_prompt(piece, own)
         cut_out = cut_out_prompt(piece)
         own_paths = [item.image_path for item in own]
