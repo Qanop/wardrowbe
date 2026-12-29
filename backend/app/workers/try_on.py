@@ -12,12 +12,14 @@ from arq.jobs import Job, JobStatus
 from redis.exceptions import RedisError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.config import get_settings
 from app.models.ironing import IronedPhoto
 from app.models.preference import UserPreference
 from app.models.try_on import NewLook, ShopTryOn, TryOnPhoto, TryOnPicture
 from app.models.user import User
+from app.services.ai_service import AIDisabledError
 from app.services.color_match import match_color
 from app.services.comfyui import (
     ComfyUIError,
@@ -38,8 +40,13 @@ from app.services.ironing_service import (
     ironing_prompts,
     photo_to_iron,
 )
+from app.services.morning_outfits import MorningOutfits, delete_old_outfits
 from app.services.new_look_service import NewLookService, delete_old_looks
 from app.services.new_looks import new_look_prompt
+from app.services.recommendation_service import (
+    AIRecommendationError,
+    InsufficientWardrobeError,
+)
 from app.services.shop_try_on_service import (
     ShopTryOnService,
     delete_old_shop_pictures,
@@ -53,6 +60,7 @@ from app.services.try_on_service import (
     try_on_prompt,
 )
 from app.utils.errors import CodedValueError
+from app.utils.gpu_turn import GPUBusyError
 from app.utils.redis_lock import get_redis
 from app.utils.timezone import get_user_now, get_user_today
 from app.workers.db import get_db_session
@@ -70,6 +78,7 @@ WAIT_FOR_COMPUTER = timedelta(days=2)
 DAILY_LOOKS_FROM_HOUR = 7
 # Until then, looks of the morning are tried again when the computer was asleep.
 DAILY_LOOKS_UNTIL_HOUR = 12
+PLANNED_PICTURE_HOURS = (8, 12, 16, 20)
 
 
 def try_on_job_timeout() -> int:
@@ -310,6 +319,97 @@ async def _iron_later(
         await service.fail(later, "COMFYUI_UNREACHABLE")
         return {"status": "error"}
     return {"status": "waiting"}
+
+
+async def prepare_mornings(ctx: dict) -> None:
+    """Outfits of their own clothes for everyone who wants them, once their day has begun.
+
+    Runs again until noon for whatever failed, mostly because the computer was asleep.
+    """
+    redis = ctx["redis"]
+    async with get_db_session(ctx) as db:
+        ImageService().delete_images(dict(enumerate(await delete_old_outfits(db))))
+        for user_id in await _users_with_preferences(db):
+            try:
+                user = await _with_preferences(db, user_id)
+                mornings = MorningOutfits(db, user)
+                await mornings.expire()
+                hour = get_user_now(user).hour
+                if not DAILY_LOOKS_FROM_HOUR <= hour < DAILY_LOOKS_UNTIL_HOUR:
+                    continue
+                made = await mornings.made()
+                for occasion in user.preferences.morning_outfits:
+                    if occasion not in made:
+                        await redis.enqueue_job(
+                            "make_morning_outfits",
+                            str(user.id),
+                            occasion,
+                            # Not twice while it waits or runs.
+                            _job_id=f"morning-outfits-{user.id}-{mornings.today}-{occasion}",
+                            _queue_name=TAGGING_QUEUE,
+                        )
+                await TryOnService(db, user.id).queue_missing(redis, await mornings.waiting())
+            except Exception:
+                logger.exception("Morning outfits failed for one user")
+                await db.rollback()
+
+
+async def make_morning_outfits(ctx: dict, user_id: str, occasion: str) -> dict:
+    async with get_db_session(ctx) as db:
+        user = await _with_preferences(db, UUID(user_id))
+        if user is None or occasion not in user.preferences.morning_outfits:
+            return {"status": "cancelled"}
+        mornings = MorningOutfits(db, user)
+        if occasion in await mornings.made():
+            return {"status": "cancelled"}
+        try:
+            outfits = await mornings.make(occasion)
+        except (
+            AIDisabledError,
+            AIRecommendationError,
+            GPUBusyError,
+            InsufficientWardrobeError,
+            CodedValueError,
+        ) as e:
+            logger.warning("No morning outfits for %s: %s", occasion, e)
+            return {"status": "error"}
+        await TryOnService(db, user.id).queue_missing(ctx["redis"], outfits)
+        return {"status": "success"}
+
+
+async def picture_planned_outfits(ctx: dict) -> None:
+    """Pictures of the user in what they planned, four times a day by their own clock."""
+    async with get_db_session(ctx) as db:
+        for user_id in await _users_with_preferences(db):
+            try:
+                user = await _with_preferences(db, user_id)
+                if get_user_now(user).hour not in PLANNED_PICTURE_HOURS:
+                    continue
+                planned = await MorningOutfits(db, user).planned()
+                await TryOnService(db, user.id).queue_missing(ctx["redis"], planned)
+            except Exception:
+                logger.exception("Pictures of planned outfits failed for one user")
+                await db.rollback()
+
+
+async def _users_with_preferences(db: AsyncSession) -> list[UUID]:
+    return list(
+        await db.scalars(
+            select(User.id)
+            .join(UserPreference, UserPreference.user_id == User.id)
+            .where(User.is_active)
+        )
+    )
+
+
+async def _with_preferences(db: AsyncSession, user_id: UUID) -> User | None:
+    """Read anew for each user, since a failure with one of them expires all that were loaded."""
+    return await db.scalar(
+        select(User)
+        .join(UserPreference, UserPreference.user_id == User.id)
+        .where(User.id == user_id, User.is_active)
+        .options(selectinload(User.preferences))
+    )
 
 
 async def make_daily_looks(ctx: dict) -> None:

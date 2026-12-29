@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     and_,
+    false,
     func,
     or_,
 )
@@ -109,6 +110,9 @@ class Outfit(Base):
     )
 
     name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+
+    # Prepared by itself in the morning (services/morning_outfits.py), to choose from.
+    morning: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
     replaces_outfit_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True),

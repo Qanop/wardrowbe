@@ -83,6 +83,8 @@
     "title": "{occasion}コーデ",
     "viewItemDetails": "アイテム詳細を見る"
   },
+  "ready": "今日の準備済みコーデ",
+  "showReady": "{count, plural, other {できあがった#件のコーデを見る}}",
   "startOver": "最初から",
   "subtitle": "今日にぴったりのコーデを見つけましょう",
   "tip": "ヒント：",

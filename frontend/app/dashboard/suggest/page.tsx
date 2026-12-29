@@ -4,7 +4,6 @@ import { useState, useEffect, Suspense } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import {
   Shirt,
@@ -51,14 +50,20 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
 import { ItemPicker } from '@/components/shared/item-picker';
+import { SeeOnMe } from '@/components/see-on-me';
 import { OccasionChips } from '@/components/shared/occasion-chips';
 import { useOccasionLabel, useWeatherConditionLabel, useTypeLabel } from '@/lib/hooks/use-translated-constants';
 import { useItem } from '@/lib/hooks/use-items';
-import { api } from '@/lib/api';
 import { useDescribeError } from '@/lib/errors';
-import { applySessionToken } from '@/lib/hooks/use-session-token';
 import { DismissOutfitDialog } from '@/components/dismiss-outfit-dialog';
 import type { DismissReason } from '@/lib/hooks/use-outfits';
+import {
+  useAcceptSuggestion,
+  useDismissSuggestion,
+  useMakeSuggestions,
+  useSuggestView,
+  useTodaysSuggestions,
+} from '@/lib/hooks/use-suggestions';
 import { ClothingTypeValue, CurrentWeather, Item, Outfit, SuggestRequest } from '@/lib/types';
 import { useWeather } from '@/lib/hooks/use-weather';
 import { usePreferences } from '@/lib/hooks/use-preferences';
@@ -325,6 +330,7 @@ function OutfitCard({
       </div>
 
       <CardContent className="p-4 flex-1 flex flex-col justify-between space-y-4">
+        <SeeOnMe outfitId={outfit.id} name={badgeLabel ?? t('yourOutfit')} />
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
           {outfit.items.map((item) => {
             const isBase = !!baseItemId && item.id === baseItemId;
@@ -407,6 +413,8 @@ function OutfitCard({
 function OutfitResultsView({
   outfits,
   occasion,
+  readyOccasions,
+  onSelectOccasion,
   temperatureUnit,
   baseItemId,
   activeOptionIndex,
@@ -421,6 +429,8 @@ function OutfitResultsView({
 }: {
   outfits: Outfit[];
   occasion: string;
+  readyOccasions: string[];
+  onSelectOccasion: (occasion: string) => void;
   temperatureUnit: TempUnit;
   baseItemId?: string;
   activeOptionIndex: number;
@@ -441,11 +451,28 @@ function OutfitResultsView({
   return (
     <div className="space-y-6">
       {/* Header with occasion and start over */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="text-sm px-3 py-1">
-            {occasionLabel(occasion)}
-          </Badge>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {readyOccasions.length > 1 ? (
+            <div role="group" aria-label={t('ready')} className="flex flex-wrap gap-2">
+              {readyOccasions.map((ready) => (
+                <Button
+                  key={ready}
+                  size="sm"
+                  variant={ready === occasion ? 'default' : 'outline'}
+                  className="rounded-full"
+                  aria-pressed={ready === occasion}
+                  onClick={() => onSelectOccasion(ready)}
+                >
+                  {occasionLabel(ready)}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <Badge variant="secondary" className="text-sm px-3 py-1">
+              {occasionLabel(occasion)}
+            </Badge>
+          )}
           {currentOutfit?.scheduled_for && (
             <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
               <CalendarDays className="h-3 w-3" />
@@ -571,16 +598,6 @@ function OutfitResultsView({
   );
 }
 
-// suggest-options materialises all three looks up front, so any the user walks away from
-// would otherwise sit in history as pending forever.
-async function discardAlternatives(outfits: Outfit[], keepId?: string) {
-  await Promise.allSettled(
-    outfits
-      .filter((o) => o.id !== keepId)
-      .map((o) => api.post(`/outfits/${o.id}/skip`))
-  );
-}
-
 const BASE_ITEM_FILTER_TYPES = [
   'shirt', 't-shirt', 'pants', 'jeans', 'shoes', 'sneakers', 'jacket', 'dress',
 ] as const satisfies readonly ClothingTypeValue[];
@@ -591,12 +608,12 @@ function SuggestContent() {
   const tCommon = useTranslations('common');
   const tTypes = useTranslations('constants.types');
   const describeError = useDescribeError();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const preselectedItemId = searchParams.get('item');
   const { data: preselectedItem } = useItem(preselectedItemId || '');
-  const { data: session } = useSession();
   const { data: weather, isLoading: weatherLoading } = useWeather();
-  const { data: prefs } = usePreferences();
+  const { data: prefs, isPending: prefsPending } = usePreferences();
   const temperatureUnit: TempUnit = prefs?.temperature_unit === 'fahrenheit' ? 'fahrenheit' : 'celsius';
   const [selectedOccasion, setSelectedOccasion] = useState<string | null>(null);
   const [occasionInitialized, setOccasionInitialized] = useState(false);
@@ -605,12 +622,27 @@ function SuggestContent() {
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
   const [isItemPickerOpen, setIsItemPickerOpen] = useState(false);
   const [filterType, setFilterType] = useState<string | undefined>(undefined);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [dismissing, setDismissing] = useState<Outfit | null>(null);
   const [activeOptionIndex, setActiveOptionIndex] = useState<number>(0);
   const [isCompareAll, setIsCompareAll] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { data: ready = [], isPending: readyPending } = useTodaysSuggestions();
+  const { make, isMaking, error } = useMakeSuggestions();
+  const accept = useAcceptSuggestion();
+  const dismiss = useDismissSuggestion();
+  const [view, setView] = useSuggestView();
+
+  const readyOccasions = Array.from(new Set(ready.map((outfit) => outfit.occasion)));
+  // Someone who comes from one of their items wants an outfit with it, not the ones that wait.
+  const wantsItem =
+    !!preselectedItemId && !Object.values(view.baseItems).includes(preselectedItemId);
+  const shownOccasion =
+    [view.occasion, prefs?.default_occasion].find((o) => o && readyOccasions.includes(o)) ??
+    readyOccasions[0];
+  const outfits =
+    view.asking || wantsItem || isMaking
+      ? []
+      : ready.filter((outfit) => outfit.occasion === shownOccasion);
+  const readyForSelected = ready.filter((outfit) => outfit.occasion === selectedOccasion).length;
 
   useEffect(() => {
     if (preselectedItem && !selectedItem) {
@@ -625,100 +657,74 @@ function SuggestContent() {
     }
   }, [prefs, occasionInitialized, selectedOccasion]);
 
-  const handleGenerate = async () => {
-    if (!selectedOccasion) return;
+  const generate = (occasion: string, baseItem: string | undefined) => {
+    const request: SuggestRequest = { occasion, include_items: baseItem ? [baseItem] : [] };
 
-    applySessionToken(session);
+    if (note.trim()) request.note = note.trim();
 
-    setIsGenerating(true);
-    setError(null);
-
-    try {
-      const request: SuggestRequest = {
-        occasion: selectedOccasion,
-        include_items: selectedItem ? [selectedItem.id] : [],
+    if (weatherOverride) {
+      request.weather_override = {
+        temperature: weatherOverride.temperature,
+        feels_like: weatherOverride.temperature,
+        humidity: 50,
+        precipitation_chance: weatherOverride.condition === 'rainy' ? 80 : weatherOverride.condition === 'cloudy' ? 30 : 10,
+        condition: weatherOverride.condition,
       };
-
-      if (note.trim()) request.note = note.trim();
-
-      if (weatherOverride) {
-        request.weather_override = {
-          temperature: weatherOverride.temperature,
-          feels_like: weatherOverride.temperature,
-          humidity: 50,
-          precipitation_chance: weatherOverride.condition === 'rainy' ? 80 : weatherOverride.condition === 'cloudy' ? 30 : 10,
-          condition: weatherOverride.condition,
-        };
-      }
-
-      const result = await api.post<Outfit[]>('/outfits/suggest-options', request);
-      setOutfits(result);
-      setActiveOptionIndex(0);
-    } catch (err) {
-      setError(describeError(err, t('error')));
-      console.error('Suggestion error:', err);
-    } finally {
-      setIsGenerating(false);
     }
+
+    const { [occasion]: _, ...baseItems } = view.baseItems;
+    if (baseItem) baseItems[occasion] = baseItem;
+    setActiveOptionIndex(0);
+    make({ request, baseItems });
   };
 
-  const handleAccept = async (targetOutfit?: Outfit) => {
-    const outfitToAccept = targetOutfit || outfits[activeOptionIndex];
-    if (!outfitToAccept) return;
-
-    applySessionToken(session);
-
-    try {
-      await api.post(`/outfits/${outfitToAccept.id}/accept`);
-      // Every look was already persisted, so the ones left over are marked skipped rather
-      // than rejected: rejecting would auto-exclude their items from today's suggestions,
-      // and those items mostly overlap with the outfit just accepted.
-      await discardAlternatives(outfits, outfitToAccept.id);
-      setOutfits([]);
-      setSelectedOccasion(null);
-      setNote('');
-    } catch (err) {
-      console.error('Accept error:', err);
-    }
+  const showOutfits = (occasion: string) => {
+    setActiveOptionIndex(0);
+    // Leaves the item the user came with behind, or the form would stay open.
+    if (wantsItem) router.replace('/dashboard/suggest');
+    setView({ asking: false, occasion });
   };
 
-  const handleTryAnother = async () => {
-    await discardAlternatives(outfits);
-    setOutfits([]);
-    handleGenerate();
+  const handleAccept = (outfit: Outfit = outfits[activeOptionIndex]) => {
+    accept.mutate(
+      { outfit, others: outfits.filter((o) => o.id !== outfit.id) },
+      {
+        onSuccess: () => {
+          setView({ asking: true });
+          setActiveOptionIndex(0);
+          setSelectedOccasion(null);
+          setNote('');
+        },
+      },
+    );
   };
 
-  const handleReject = async (reason: DismissReason) => {
-    const outfitToReject = dismissing;
-    if (!outfitToReject) return;
+  const handleTryAnother = () => {
+    setSelectedOccasion(shownOccasion);
+    generate(shownOccasion, view.baseItems[shownOccasion]);
+  };
+
+  const handleReject = (reason: DismissReason) => {
+    if (!dismissing) return;
     setDismissing(null);
-
-    applySessionToken(session);
-
-    try {
-      await api.post(`/outfits/${outfitToReject.id}/reject`, reason);
-    } catch (err) {
-      console.error('Reject error:', err);
-    }
-
-    const remaining = outfits.filter((o) => o.id !== outfitToReject.id);
-    if (remaining.length > 0) {
-      setOutfits(remaining);
-      setActiveOptionIndex((prev) => Math.min(prev, remaining.length - 1));
-    } else {
-      setOutfits([]);
-      handleGenerate();
-    }
+    dismiss.mutate(
+      { outfit: dismissing, reason },
+      {
+        onSuccess: () => {
+          if (outfits.length <= 1) handleTryAnother();
+          else setActiveOptionIndex((index) => Math.min(index, outfits.length - 2));
+        },
+      },
+    );
   };
 
-  const handleNewRequest = async () => {
-    await discardAlternatives(outfits);
-    setOutfits([]);
+  // The outfits stay for today: the form offers them again.
+  const handleNewRequest = () => {
+    setView({ asking: true });
     setActiveOptionIndex(0);
     setIsCompareAll(false);
-    setSelectedOccasion(null);
+    setSelectedOccasion(shownOccasion);
     setNote('');
-    setError(null);
   };
 
   return (
@@ -739,11 +745,13 @@ function SuggestContent() {
       {error && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{describeError(error, t('error'))}</AlertDescription>
         </Alert>
       )}
 
-      {outfits.length === 0 ? (
+      {readyPending || prefsPending ? (
+        <Skeleton className="h-96 w-full rounded-xl" />
+      ) : outfits.length === 0 ? (
         <div className="space-y-6">
           {/* Weather context */}
           <WeatherCard weather={weather} isLoading={weatherLoading} temperatureUnit={temperatureUnit} t={t} />
@@ -877,14 +885,25 @@ function SuggestContent() {
               />
 
               {/* Generate button */}
-              <div className="pt-2">
+              <div className="space-y-2 pt-2">
+                {selectedOccasion && readyForSelected > 0 && !isMaking && (
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="w-full gap-2"
+                    onClick={() => showOutfits(selectedOccasion)}
+                  >
+                    <Shirt className="h-5 w-5" />
+                    {t('showReady', { count: readyForSelected })}
+                  </Button>
+                )}
                 <Button
                   size="lg"
                   className="w-full gap-2"
-                  onClick={handleGenerate}
-                  disabled={!selectedOccasion || isGenerating}
+                  onClick={() => selectedOccasion && generate(selectedOccasion, selectedItem?.id)}
+                  disabled={!selectedOccasion || isMaking}
                 >
-                  {isGenerating ? (
+                  {isMaking ? (
                     <>
                       <Loader2 className="h-5 w-5 animate-spin" />
                       {t('generating')}
@@ -907,9 +926,11 @@ function SuggestContent() {
           onSelectOption={setActiveOptionIndex}
           isCompareAll={isCompareAll}
           onToggleCompareAll={() => setIsCompareAll(!isCompareAll)}
-          occasion={selectedOccasion || 'casual'}
+          occasion={shownOccasion}
+          readyOccasions={readyOccasions}
+          onSelectOccasion={showOutfits}
           temperatureUnit={temperatureUnit}
-          baseItemId={selectedItem?.id}
+          baseItemId={view.baseItems[shownOccasion]}
           onAccept={handleAccept}
           onReject={(outfit) => setDismissing(outfit ?? outfits[activeOptionIndex] ?? null)}
           onTryAnother={handleTryAnother}

@@ -1230,5 +1230,6 @@ class TestWorkerFunctionRegistry:
             "make_new_look_picture",
             "make_shop_picture",
             "iron_item_photo",
+            "make_morning_outfits",
         }
         assert func_names == expected

@@ -83,6 +83,8 @@
     "title": "{occasion}-Outfit",
     "viewItemDetails": "Stückdetails ansehen"
   },
+  "ready": "Fertige Outfits für heute",
+  "showReady": "{count, plural, one {Fertiges Outfit anzeigen} other {Die # fertigen Outfits anzeigen}}",
   "startOver": "Neu beginnen",
   "subtitle": "Finden wir das perfekte Outfit für deinen Tag",
   "tip": "Tipp:",

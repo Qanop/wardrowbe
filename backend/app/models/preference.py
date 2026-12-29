@@ -10,6 +10,7 @@ from app.database import Base
 from app.utils.preference_defaults import (
     DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
+    DEFAULT_MORNING_OUTFITS,
     DEFAULT_OCCASION,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -90,6 +91,12 @@ class UserPreference(Base):
     picture_server: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     # Three pictures of the user in new styles every morning
     daily_looks: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Occasions for which three outfits of the user's own clothes wait every morning
+    morning_outfits: Mapped[list[str]] = mapped_column(
+        ARRAY(String(50)),
+        default=lambda: list(DEFAULT_MORNING_OUTFITS),
+        server_default="{casual,office}",
+    )
     # The photo as it was taken, below the current one, to compare the two
     show_original_photo: Mapped[bool] = mapped_column(
         Boolean, default=False, server_default=false()

@@ -83,6 +83,8 @@
     "title": "{occasion} 穿搭",
     "viewItemDetails": "查看單品詳情"
   },
+  "ready": "今天已準備好的穿搭",
+  "showReady": "{count, plural, other {查看已準備好的 # 套穿搭}}",
   "startOver": "重新開始",
   "subtitle": "為你的一天找到完美穿搭",
   "tip": "提示：",

@@ -112,6 +112,24 @@ describe('week plan', () => {
     expect(within(card).queryAllByRole('button')).toEqual([])
   })
 
+  it('shows the user in a planned outfit', async () => {
+    renderPage({ planned: [outfit('a', day(1))] })
+    const answer = global.fetch
+    let status = 'none'
+    global.fetch = vi.fn(async (input: string, init?: RequestInit) => {
+      const url = String(input)
+      if (url.endsWith('/try-on/photo')) return Response.json({ enabled: true, image_url: '/me.jpg' })
+      if (url.endsWith('/try-on/outfits/a')) {
+        if (init?.method === 'POST') status = 'working'
+        return Response.json({ status, image_url: null, error_code: null })
+      }
+      return answer(input, init)
+    }) as unknown as typeof fetch
+
+    fireEvent.click(await screen.findByRole('button', { name: /^title: / }))
+    expect(await screen.findByText('working')).toBeVisible()
+  })
+
   it('asks for a location when there is none', async () => {
     renderPage({ forecastError: 'LOCATION_NOT_SET' })
 
@@ -133,11 +151,14 @@ it('shows a worn outfit before an accepted one before the newest, and no dropped
     outfit('worn', day(2), { feedback: { worn_at: day(2) } as Outfit['feedback'] }),
     outfit('later', day(2), { status: 'accepted', ...newest }),
     outfit('rejected', day(3), { status: 'rejected' }),
+    outfit('waiting', day(4), { morning: true }),
+    outfit('chosen', day(5), { morning: true, status: 'accepted' }),
   ])
 
   expect(Object.fromEntries(Array.from(shown).map(([date, [{ id }]]) => [date, id]))).toEqual({
     [day(0)]: 'new',
     [day(1)]: 'accepted',
     [day(2)]: 'worn',
+    [day(5)]: 'chosen',
   })
 })

@@ -83,6 +83,8 @@
     "title": "Tenue {occasion}",
     "viewItemDetails": "Voir les détails de l'article"
   },
+  "ready": "Tenues prêtes pour aujourd'hui",
+  "showReady": "{count, plural, one {Afficher la tenue prête} other {Afficher les # tenues prêtes}}",
   "startOver": "Recommencer",
   "subtitle": "Trouvons la tenue parfaite pour votre journée",
   "tip": "Conseil :",

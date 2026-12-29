@@ -187,7 +187,12 @@ async def _filtered(client, headers, query: str) -> list[str]:
 
 
 async def _work(
-    queue, session_maker, *results, awake: bool = True, redis=None, photos: set | None = None
+    queue,
+    session_maker,
+    *results,
+    awake: bool = True,
+    redis=None,  # noqa: F811
+    photos: set | None = None,
 ) -> dict:
     """Run the queued job. Each result is a picture, or the error instead of one."""
     call = queue.enqueue_job.await_args_list[-1]

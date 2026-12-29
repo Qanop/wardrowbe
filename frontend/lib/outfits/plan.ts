@@ -15,6 +15,8 @@ export function outfitsByDay(outfits: Outfit[]): Map<string, Outfit[]> {
   for (const outfit of outfits) {
     const day = outfit.scheduled_for;
     if (!day || (DROPPED_STATUSES.includes(outfit.status) && !isOutfitWorn(outfit))) continue;
+    // Those wait on the suggestions page, and are not planned until one is chosen.
+    if (outfit.morning && outfit.status === 'pending') continue;
     byDay.set(day, [...(byDay.get(day) ?? []), outfit]);
   }
   byDay.forEach((sameDay) =>

@@ -139,6 +139,8 @@
     "avoidRepeatDays": "同じアイテムを避ける期間（日）",
     "defaultOccasion": "デフォルトのシーン",
     "description": "コーデのおすすめの生成方法をカスタマイズします",
+    "morningOutfits": "毎朝用意するコーデ",
+    "morningOutfitsHint": "選んだシーンごとに、手持ちの服で3つのコーデを提案ページに用意します。あなたの写真とComfyUIサーバーがあれば、着用イメージも見られます。何も選ばなければオフになります。",
     "no": "いいえ",
     "preferUnderused": "あまり着ていないアイテムを優先",
     "styleRules": "スタイルのルール",

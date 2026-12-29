@@ -107,7 +107,12 @@ function renderScales({
 }
 
 function renderPreferenceDefaults(defaults) {
-  const literal = (value) => (typeof value === 'string' ? quote(value) : String(value));
+  const literal = (value) =>
+    Array.isArray(value)
+      ? `[${value.map(quote).join(', ')}]`
+      : typeof value === 'string'
+        ? quote(value)
+        : String(value);
   const entries = Object.entries(defaults).map(([name, value]) => `  ${key(name)}: ${literal(value)},`);
   return ['export const PREFERENCE_DEFAULTS = {', ...entries, '} as const;'];
 }

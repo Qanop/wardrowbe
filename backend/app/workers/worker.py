@@ -30,9 +30,12 @@ from app.workers.try_on import (
     iron_item_photo,
     ironing_job_timeout,
     make_daily_looks,
+    make_morning_outfits,
     make_new_look_picture,
     make_shop_picture,
     make_try_on_picture,
+    picture_planned_outfits,
+    prepare_mornings,
     recover_lost_try_ons,
     shop_job_timeout,
     try_on_job_timeout,
@@ -160,6 +163,8 @@ class WorkerSettings:
         check_wash_reminders,
         update_learning_profiles,
         func(make_try_on_picture, timeout=try_on_job_timeout(), max_tries=2),
+        # Without a kept result, so that the same job can be queued again after it failed.
+        func(make_morning_outfits, keep_result=0),
         func(make_new_look_picture, timeout=try_on_job_timeout(), max_tries=2),
         func(make_shop_picture, timeout=shop_job_timeout(), max_tries=2),
         func(iron_item_photo, timeout=ironing_job_timeout(), max_tries=2),
@@ -172,7 +177,9 @@ class WorkerSettings:
         cron(update_learning_profiles, minute=30, hour=None),
         cron(recover_stale_processing_items, minute={0, 15, 30, 45}),
         cron(recover_lost_try_ons, minute={5, 20, 35, 50}),
+        cron(prepare_mornings, minute={0, 15, 30, 45}),
         cron(make_daily_looks, minute={10, 25, 40, 55}),
+        cron(picture_planned_outfits, minute=50),
     ]
 
     on_startup = startup

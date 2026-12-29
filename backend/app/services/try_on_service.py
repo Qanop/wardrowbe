@@ -4,10 +4,11 @@ import re
 from collections.abc import Collection
 from datetime import UTC, datetime
 from io import BytesIO
-from uuid import UUID
+from uuid import UUID, uuid4
 
+from arq import ArqRedis
 from PIL import Image, ImageOps
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +20,7 @@ from app.models.try_on import NewLook, ShopTryOn, TryOnPhoto, TryOnPicture
 from app.services.comfyui import PictureServer, picture_server
 from app.services.improve import WEARS, idea_words, improve
 from app.utils.garment_vocabulary import ITEM_ROLE
+from app.workers.queues import TAGGING_QUEUE
 
 logger = logging.getLogger(__name__)
 
@@ -308,6 +310,56 @@ class TryOnService:
         )
         await self.db.commit()
         return started is not None
+
+    async def queue(
+        self,
+        redis: ArqRedis,
+        outfit_id: UUID,
+        kind: str = "plain",
+        pose: str = "photo",
+        changes: dict | None = None,
+    ) -> bool:
+        """Have the worker make the picture, unless it is already at it. False if that fails."""
+        job_id = f"try-on-{uuid4()}"
+        if not await self.request(outfit_id, job_id, kind):
+            return True
+        try:
+            await redis.enqueue_job(
+                "make_try_on_picture",
+                str(self.user_id),
+                str(outfit_id),
+                pose,
+                changes,
+                _job_id=job_id,
+                _queue_name=TAGGING_QUEUE,
+            )
+        except Exception as e:
+            logger.error("Could not queue a try-on picture: %s", e)
+            await self.fail(outfit_id, job_id, "COMFYUI_FAILED")
+            return False
+        return True
+
+    async def queue_missing(self, redis: ArqRedis, outfit_ids: Collection[UUID]) -> int:
+        """Pictures for the outfits that have none, or whose computer was off or asleep."""
+        if not outfit_ids or await self.server() is None or await self.photo_path() is None:
+            return 0
+        settled = set(
+            await self.db.scalars(
+                select(TryOnPicture.outfit_id).where(
+                    TryOnPicture.outfit_id.in_(outfit_ids),
+                    TryOnPicture.kind == "plain",
+                    or_(
+                        TryOnPicture.job_id.is_not(None),
+                        TryOnPicture.image_path.is_not(None),
+                        TryOnPicture.error_code.is_distinct_from("COMFYUI_UNREACHABLE"),
+                    ),
+                )
+            )
+        )
+        missing = [outfit_id for outfit_id in outfit_ids if outfit_id not in settled]
+        for outfit_id in missing:
+            await self.queue(redis, outfit_id)
+        return len(missing)
 
     async def is_wanted(self, outfit_id: UUID, job_id: str) -> bool:
         found = await self.db.scalar(

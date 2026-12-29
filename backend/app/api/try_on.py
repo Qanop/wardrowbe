@@ -3,7 +3,7 @@
 import asyncio
 import logging
 from typing import Annotated, Literal
-from uuid import UUID, uuid4
+from uuid import UUID
 
 from arq import create_pool
 from fastapi import APIRouter, Depends, File, Form, UploadFile, status
@@ -23,7 +23,6 @@ from app.utils.errors import CodedHTTPException, http_error
 from app.utils.rate_limit import rate_limit_by_user
 from app.utils.signed_urls import sign_image_url
 from app.utils.uploads import UploadTooLargeError, read_upload_within_limit
-from app.workers.queues import TAGGING_QUEUE
 from app.workers.settings import get_redis_settings
 
 logger = logging.getLogger(__name__)
@@ -97,31 +96,21 @@ async def _queue(
     service: TryOnService, outfit_id: UUID, kind: str, pose: str, changes: dict | None = None
 ) -> None:
     """Have the worker make the picture, unless it is already at it."""
-    job_id = f"try-on-{uuid4()}"
-    if not await service.request(outfit_id, job_id, kind):
-        return
     try:
         redis = await create_pool(get_redis_settings())
         try:
-            await redis.enqueue_job(
-                "make_try_on_picture",
-                str(service.user_id),
-                str(outfit_id),
-                pose,
-                changes,
-                _job_id=job_id,
-                _queue_name=TAGGING_QUEUE,
-            )
+            queued = await service.queue(redis, outfit_id, kind, pose, changes)
         finally:
             await redis.aclose()
     except Exception as e:
-        logger.error("Could not queue a try-on picture: %s", e)
-        await service.fail(outfit_id, job_id, "COMFYUI_FAILED")
+        logger.error("Could not reach Redis for a try-on picture: %s", e)
+        queued = False
+    if not queued:
         raise CodedHTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE,
             "COMFYUI_FAILED",
             "The picture could not be queued",
-        ) from e
+        )
 
 
 async def _improved_response(service: TryOnService, outfit_id: UUID) -> ImprovedResponse:

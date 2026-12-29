@@ -109,6 +109,20 @@ const openWishlist = () => fireEvent.mouseDown(screen.getByRole('tab', { name: '
 beforeEach(() => vi.clearAllMocks())
 
 describe('inspo board', () => {
+  it('does not call a similar piece the same one', async () => {
+    const [shirt] = GARMENTS
+    GARMENTS[0] = { ...shirt, matches: [{ ...oxford, type: 't-shirt' }] }
+    try {
+      serve({ saved: true, read: true })
+      show()
+      await openLook()
+      expect(await screen.findByText('You already own something similar')).toBeInTheDocument()
+      expect(screen.queryByText('You own this')).toBeNull()
+    } finally {
+      GARMENTS[0] = shirt
+    }
+  })
+
   it('saves a photo, reads it and shows owned and missing pieces', async () => {
     const calls = serve()
     show()

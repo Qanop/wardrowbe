@@ -23,6 +23,7 @@ from app.utils.errors import CodedHTTPException
 from app.utils.preference_defaults import (
     DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
+    DEFAULT_MORNING_OUTFITS,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
     DEFAULT_TEMPERATURE_SENSITIVITY,
     DEFAULT_TEMPERATURE_UNIT,
@@ -75,6 +76,9 @@ def _build_preference_response(preferences) -> PreferenceResponse:
         variety_level=preferences.variety_level
         if preferences.variety_level is not None
         else DEFAULT_VARIETY_LEVEL,
+        morning_outfits=preferences.morning_outfits
+        if preferences.morning_outfits is not None
+        else list(DEFAULT_MORNING_OUTFITS),
         show_original_photo=bool(preferences.show_original_photo),
         ai_endpoints=preferences.ai_endpoints if preferences.ai_endpoints is not None else [],
         picture_server=preferences.picture_server,

@@ -81,6 +81,8 @@ class PlannerService:
                 or_(Outfit.status.notin_(DROPPED_STATUSES), worn_outfit_clause()),
                 # Pairings carry the day they were made, not a day to wear them.
                 Outfit.source != OutfitSource.pairing,
+                # Those of the morning wait for a choice, they are not planned.
+                or_(~Outfit.morning, Outfit.status != OutfitStatus.pending),
             )
             # The one the week page shows for a day; the others are suggestions left unanswered.
             .distinct(Outfit.scheduled_for)

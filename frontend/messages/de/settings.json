@@ -139,6 +139,8 @@
     "avoidRepeatDays": "Wiederholungen vermeiden für (Tage)",
     "defaultOccasion": "Standardanlass",
     "description": "Passe an, wie Outfit-Empfehlungen erstellt werden",
+    "morningOutfits": "Jeden Morgen bereit",
+    "morningOutfitsHint": "Für jeden dieser Anlässe warten drei Outfits aus deiner Kleidung auf der Vorschlagsseite. Mit einem Foto von dir und einem ComfyUI-Server siehst du dich auch darin. Wähle nichts aus, um das abzuschalten.",
     "no": "Nein",
     "preferUnderused": "Selten getragene Stücke bevorzugen",
     "styleRules": "Stilregeln",

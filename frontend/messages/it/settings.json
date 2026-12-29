@@ -139,6 +139,8 @@
     "avoidRepeatDays": "Evita ripetizioni capi entro (giorni)",
     "defaultOccasion": "Occasione predefinita",
     "description": "Personalizza come vengono generati i suggerimenti di outfit",
+    "morningOutfits": "Pronti ogni mattina",
+    "morningOutfitsHint": "Tre outfit con i tuoi vestiti per ognuna di queste occasioni, che ti aspettano nella pagina dei suggerimenti. Con una tua foto e un server ComfyUI ti vedi anche mentre li indossi. Non scegliere nulla per disattivare.",
     "no": "No",
     "preferUnderused": "Preferisci capi poco usati",
     "styleRules": "Regole di stile",

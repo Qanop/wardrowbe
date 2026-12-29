@@ -2,6 +2,7 @@
 
 import { Droplets, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
+import { SeeOnMe } from '@/components/see-on-me';
 import { StyleItems } from '@/components/style/style-items';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -77,6 +78,7 @@ export function DayCard({
               {worn && <Badge variant="secondary">{t('worn')}</Badge>}
             </div>
             <StyleItems items={outfit.items} label={t('outfit', { day: name })} />
+            <SeeOnMe outfitId={outfit.id} name={name} />
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">{t('empty')}</p>

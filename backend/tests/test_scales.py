@@ -11,6 +11,7 @@ from app.utils.locale import DEFAULT_LOCALE, SUPPORTED_LOCALES
 from app.utils.preference_defaults import (
     DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
+    DEFAULT_MORNING_OUTFITS,
     DEFAULT_OCCASION,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -111,6 +112,7 @@ def test_preference_defaults_come_from_the_shared_file():
 
     assert {
         "default_occasion": DEFAULT_OCCASION,
+        "morning_outfits": list(DEFAULT_MORNING_OUTFITS),
         "currency": DEFAULT_CURRENCY,
         "temperature_unit": DEFAULT_TEMPERATURE_UNIT,
         "temperature_sensitivity": DEFAULT_TEMPERATURE_SENSITIVITY,

@@ -49,6 +49,7 @@ from app.services.external_outfit_service import ExternalOutfitService
 from app.services.image_service import ImageService
 from app.services.item_service import ItemService
 from app.services.learning_service import LearningService
+from app.services.morning_outfits import suggestions_of_today
 from app.services.outfit_service import (
     OutfitListFilters,
     OutfitService,
@@ -207,6 +208,8 @@ class OutfitResponse(BaseModel):
     family_rating_average: float | None = None
     family_rating_count: int | None = None
     is_starter_suggestion: bool = False
+    # Prepared by itself in the morning, to choose from.
+    morning: bool = False
     wear_count: int | None = None
     last_worn_at: date | None = None
     created_at: datetime
@@ -475,6 +478,7 @@ def outfit_to_response(
         family_rating_average=family_rating_average,
         family_rating_count=family_rating_count,
         is_starter_suggestion=is_starter_suggestion,
+        morning=outfit.morning,
         created_at=outfit.created_at,
     )
 
@@ -564,6 +568,15 @@ async def suggest_outfit_options(
         outfit_to_response(outfit, wore_instead_map, is_starter_suggestion=is_starter)
         for outfit in outfits
     ]
+
+
+@router.get("/suggestions/today", response_model=list[OutfitResponse])
+async def get_suggestions_of_today(
+    db: DbSession, current_user: Annotated[User, Depends(get_current_user)]
+) -> list[OutfitResponse]:
+    """Suggestions for today without an answer, also those prepared in the morning."""
+    outfits = await suggestions_of_today(db, current_user)
+    return [outfit_to_response(outfit) for outfit in outfits]
 
 
 class PlanDayRequest(BaseModel):

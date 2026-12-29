@@ -139,6 +139,8 @@
     "avoidRepeatDays": "반복 착용 제한 기간 (일)",
     "defaultOccasion": "기본 상황",
     "description": "코디 추천이 만들어지는 방식을 조정하세요",
+    "morningOutfits": "매일 아침 준비",
+    "morningOutfitsHint": "선택한 상황마다 내 옷으로 만든 코디 세 벌이 추천 페이지에서 기다립니다. 내 사진과 ComfyUI 서버가 있으면 입은 모습도 볼 수 있습니다. 아무것도 선택하지 않으면 꺼집니다.",
     "no": "아니요",
     "preferUnderused": "덜 입은 아이템 우선",
     "styleRules": "스타일 규칙",

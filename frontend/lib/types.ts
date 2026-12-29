@@ -197,6 +197,8 @@ export interface Preferences {
   avoid_repeat_days: number;
   prefer_underused_items: boolean;
   variety_level: 'low' | 'moderate' | 'high';
+  /** The occasions whose outfits wait in the morning. */
+  morning_outfits: string[];
   show_original_photo: boolean;
   ai_endpoints: AIEndpoint[];
   /** null uses the one the server is set up with. */
@@ -396,6 +398,8 @@ export interface Outfit {
   family_rating_average: number | null;
   family_rating_count: number | null;
   is_starter_suggestion: boolean;
+  /** Made on its own in the morning, for one of the occasions chosen in the settings. */
+  morning?: boolean;
   wear_count?: number | null;
   last_worn_at?: string | null;
   created_at: string;

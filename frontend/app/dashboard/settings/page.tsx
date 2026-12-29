@@ -197,6 +197,11 @@ export default function SettingsPage() {
   const [formData, setFormData] = useState<Partial<Preferences>>({});
   const currency = formData.currency || PREFERENCE_DEFAULTS.currency;
   const occasions = useOccasionOptions([formData.default_occasion, preferences?.default_occasion]);
+  const morningOutfits = formData.morning_outfits ?? [...PREFERENCE_DEFAULTS.morning_outfits];
+  const morningOccasions = useOccasionOptions([
+    ...morningOutfits,
+    ...(preferences?.morning_outfits ?? []),
+  ]);
   const [hasChanges, setHasChanges] = useState(false);
   const [endpointTests, setEndpointTests] = useState<Record<number, EndpointTestResult>>({});
   const endpointName = (endpoint: AIEndpoint, index: number) =>
@@ -1008,6 +1013,38 @@ export default function SettingsPage() {
                 </Select>
               </div>
             </div>
+            {aiUiEnabled && (
+              <div className="space-y-2" role="group" aria-labelledby="morning-outfits">
+                <Label id="morning-outfits">{t('recommendations.morningOutfits')}</Label>
+                <div className="flex flex-wrap gap-2">
+                  {morningOccasions.map(({ value, label }) => {
+                    const chosen = morningOutfits.includes(value);
+                    return (
+                      <Button
+                        key={value}
+                        variant={chosen ? 'default' : 'outline'}
+                        size="sm"
+                        className="rounded-full"
+                        aria-pressed={chosen}
+                        onClick={() =>
+                          updateField(
+                            'morning_outfits',
+                            chosen
+                              ? morningOutfits.filter((o) => o !== value)
+                              : [...morningOutfits, value],
+                          )
+                        }
+                      >
+                        {label}
+                      </Button>
+                    );
+                  })}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {t('recommendations.morningOutfitsHint')}
+                </p>
+              </div>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>{t('recommendations.avoidRepeatDays')}</Label>

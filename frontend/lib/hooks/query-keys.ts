@@ -73,6 +73,8 @@ export const queryKeys = {
     all: PENDING_OUTFITS,
     list: (limit: number, dateTo: string) => [...PENDING_OUTFITS, limit, dateTo] as const,
   },
+  // Not under outfits: the updaters there would take it for a page of the list.
+  todaysSuggestions: ['todays-suggestions'] as const,
   familyOutfits: {
     all: FAMILY_OUTFITS,
     list: (memberId: string | undefined, page: number, pageSize: number) =>

@@ -16,7 +16,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.auth import create_access_token
 from app.config import get_settings
 from app.models import Family, User, WishlistItem
-from app.models.item import ClothingItem, ItemStatus
+from app.models.item import ClothingItem, ItemStatus, TaggedBy
 from app.services.ai_service import AIService
 from app.services.inspo_match import MAX_MATCHES, own_matches
 from app.services.inspo_service import LOOK_EXAMPLE, InspoService, look_prompt
@@ -131,6 +131,26 @@ class TestOwnMatches:
     def test_a_general_word_matches_the_specific_piece(self, seen, owned):
         item = _item(owned, "white")
         assert own_matches(WornGarment(seen, "white"), [item]) == [item]
+
+    @pytest.mark.parametrize(
+        ("color", "description", "matches"),
+        [
+            ("gray", "This long-sleeved, dark blue sweater has a textured knit.", False),
+            ("gray", "This gray, long-sleeved sweater has blue cuffs.", True),
+            ("black", "This dark gray crewneck sweater has a relaxed fit.", True),
+            ("brown", "This maroon-colored sweater has a round neckline.", False),
+            ("gray", "Ein Pullover mit Rundhalsausschnitt.", True),
+            ("gray", None, True),
+        ],
+    )
+    def test_a_color_the_description_contradicts(self, color, description, matches):
+        item = _item("sweater", color)
+        item.ai_description = description
+        wanted = WornGarment("sweatshirt", color)
+        assert bool(own_matches(wanted, [item])) is matches
+        # A tag the user set themself is right.
+        item.tagged_by = TaggedBy.manual
+        assert own_matches(wanted, [item]) == [item]
 
     def test_two_specific_kinds_of_shoe_do_not_match(self):
         assert own_matches(WornGarment("boots", "white"), [_item("sneakers", "white")]) == []

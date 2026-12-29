@@ -139,6 +139,8 @@
     "avoidRepeatDays": "避免重复单品的间隔天数",
     "defaultOccasion": "默认场合",
     "description": "自定义穿搭推荐的生成方式",
+    "morningOutfits": "每天早上准备",
+    "morningOutfitsHint": "为所选的每个场合用你的衣服准备三套搭配，在推荐页面等你。有你的照片和 ComfyUI 服务器时，还能看到你穿上的样子。一个都不选即可关闭。",
     "no": "否",
     "preferUnderused": "优先使用低频单品",
     "styleRules": "穿搭规则",

@@ -22,6 +22,7 @@ DEFAULT_PREFERENCES_RESPONSE = {
     "avoid_repeat_days": 7,
     "prefer_underused_items": True,
     "variety_level": "moderate",
+    "morning_outfits": ["casual", "office"],
     "show_original_photo": False,
     "ai_endpoints": [],
     "picture_server": None,

@@ -83,6 +83,8 @@
     "title": "{occasion} 코디",
     "viewItemDetails": "아이템 상세보기"
   },
+  "ready": "오늘 준비된 코디",
+  "showReady": "{count, plural, other {준비된 코디 #개 보기}}",
   "startOver": "처음부터 다시",
   "subtitle": "오늘 하루에 딱 맞는 코디를 찾아볼까요",
   "tip": "팁:",

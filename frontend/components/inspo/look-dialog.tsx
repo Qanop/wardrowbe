@@ -41,6 +41,11 @@ function Garment({ lookId, position, garment }: { lookId: string; position: numb
   const garmentName = useGarmentName();
   const addToWishlist = useAddToWishlist();
   const owned = garment.matches.length > 0;
+  // A sweater also goes for a sweatshirt, but it is not the same thing.
+  const same = garment.matches.some(
+    (item) => item.type === garment.type && item.primary_color === garment.color,
+  );
+  const verdict = t(same ? 'youOwn' : owned ? 'buyCheck.similar' : 'missing');
 
   return (
     <li className="space-y-3 rounded-lg border p-3">
@@ -48,10 +53,10 @@ function Garment({ lookId, position, garment }: { lookId: string; position: numb
         <GarmentLabel garment={garment} />
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           {owned && <Check className="h-3.5 w-3.5 text-green-600" aria-hidden="true" />}
-          {owned ? t('youOwn') : t('missing')}
+          {verdict}
         </p>
       </div>
-      {owned && <StyleItems items={garment.matches} label={`${garmentName(garment)}: ${t('youOwn')}`} />}
+      {owned && <StyleItems items={garment.matches} label={`${garmentName(garment)}: ${verdict}`} />}
       {garment.on_wishlist ? (
         <p className="flex items-center gap-1.5 text-sm">
           <Heart className="h-4 w-4 fill-current" aria-hidden="true" />

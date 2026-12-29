@@ -139,6 +139,8 @@
     "avoidRepeatDays": "Avoid Repeat Items Within (days)",
     "defaultOccasion": "Default Occasion",
     "description": "Customize how outfit recommendations are generated",
+    "morningOutfits": "Ready every morning",
+    "morningOutfitsHint": "Three outfits from your clothes for each of these, waiting on the Suggest page. With a photo of you and a ComfyUI server you also see yourself in them. Choose none to turn this off.",
     "no": "No",
     "preferUnderused": "Prefer Underused Items",
     "styleRules": "Style rules",

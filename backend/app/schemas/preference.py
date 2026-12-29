@@ -9,6 +9,7 @@ from app.schemas.outfit import Occasion
 from app.utils.preference_defaults import (
     DEFAULT_CURRENCY,
     DEFAULT_LAYERING_PREFERENCE,
+    DEFAULT_MORNING_OUTFITS,
     DEFAULT_OCCASION,
     DEFAULT_PREFER_UNDERUSED_ITEMS,
     DEFAULT_TEMPERATURE_SENSITIVITY,
@@ -100,6 +101,11 @@ class StyleProfile(BaseModel):
     )
 
 
+MorningOutfits = Annotated[
+    list[Occasion], Field(max_length=6), AfterValidator(lambda names: list(dict.fromkeys(names)))
+]
+
+
 class PreferenceBase(BaseModel):
     # Color preferences
     color_favorites: list[str] = Field(default_factory=list, description="Favorite colors")
@@ -162,6 +168,10 @@ class PreferenceBase(BaseModel):
         pattern="^(low|moderate|high)$",
         description="Outfit variety preference",
     )
+    morning_outfits: MorningOutfits = Field(
+        default_factory=lambda: list(DEFAULT_MORNING_OUTFITS),
+        description="Occasions for which outfits are prepared every morning",
+    )
     show_original_photo: bool = Field(
         default=False, description="Show the original photo of an item below the current one"
     )
@@ -198,6 +208,8 @@ class PreferenceUpdate(BaseModel):
     )
     prefer_underused_items: bool | None = None
     variety_level: str | None = Field(default=None, pattern="^(low|moderate|high)$")
+    # Left out means "no change"; null is refused, because the column is not nullable.
+    morning_outfits: MorningOutfits = Field(default_factory=list)
     show_original_photo: bool | None = None
     ai_endpoints: list[AIEndpoint] | None = None
     picture_server: PictureServer | None = None
