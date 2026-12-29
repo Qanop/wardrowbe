@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Wardrowbe - see it on me",
+  "short_name": "See it on me",
+  "version": "1.0.0",
+  "description": "See clothes from any shop page on a photo of yourself, made by your own Wardrowbe.",
+  "minimum_chrome_version": "116",
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "action": { "default_title": "See it on me" },
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "panel.html" },
+  "permissions": ["activeTab", "contextMenus", "scripting", "sidePanel", "storage"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}

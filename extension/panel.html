@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>See it on me</title>
+    <link rel="stylesheet" href="panel.css" />
+    <script type="module" src="panel.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>See it on me</h1>
+      <button id="settings" class="link" hidden>Change address</button>
+    </header>
+
+    <p id="problem" class="problem" role="alert" hidden>
+      <span id="problem-text"></span>
+      <button id="problem-action" hidden></button>
+    </p>
+
+    <form id="connect" hidden>
+      <label for="address">Address of your Wardrowbe</label>
+      <input id="address" type="text" inputmode="url" placeholder="wardrobe.example.com" autocomplete="off" spellcheck="false" required />
+      <button class="primary">Connect</button>
+      <p class="hint">
+        Uses the account you are signed in to in this browser. Your password is never asked for or
+        stored here.
+      </p>
+    </form>
+
+    <main id="main" hidden>
+      <section aria-labelledby="photos-title">
+        <div class="row">
+          <h2 id="photos-title">1. Pick the photo</h2>
+          <button id="rescan" class="link">Look again</button>
+        </div>
+        <ul id="photos" class="photos"></ul>
+        <p id="no-photos" class="hint" hidden></p>
+        <p class="hint">A photo that shows the piece clearly works best. It is sent to your own Wardrowbe.</p>
+      </section>
+
+      <section id="piece" aria-labelledby="piece-title" hidden>
+        <h2 id="piece-title">2. Check the piece</h2>
+        <p id="reading" role="status" class="busy" hidden>Looking at the photo...</p>
+        <div id="garments" class="chips" role="group" aria-label="Which piece?"></div>
+        <div class="fields">
+          <label>Type <select id="type"></select></label>
+          <label>Color <select id="color"></select></label>
+          <label>Pattern <select id="pattern"></select></label>
+        </div>
+        <button id="try" class="primary" disabled>See it on me</button>
+        <button id="check" disabled>What do I own that goes with it?</button>
+        <div id="answer" role="status"></div>
+      </section>
+
+      <section id="results" aria-labelledby="results-title" hidden>
+        <h2 id="results-title">You in it</h2>
+        <p class="hint">Shows color and style, not whether the size fits. Deleted after a week.</p>
+        <ul id="pictures" class="pictures"></ul>
+      </section>
+    </main>
+  </body>
+</html>
