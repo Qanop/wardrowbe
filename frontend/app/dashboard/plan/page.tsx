@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Luggage, MapPin, Sparkles } from 'lucide-react';
+import { Luggage, MapPin, RefreshCw, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { DayCard } from '@/components/plan/day-card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -49,6 +49,11 @@ export default function PlanPage() {
   const planned = outfitsByDay(outfits.data?.outfits ?? []);
   const outfitFor = (date: string) => planned.get(date)?.[0];
   const emptyDays = days.filter((day) => !planned.has(day.date));
+  // Today's stays, it may be worn already.
+  const changeableDays = days.filter(({ date }) => {
+    const outfit = outfitFor(date);
+    return date > today && outfit?.status === 'pending' && outfit.source !== 'manual';
+  });
   const busy = planning !== null || planningAll || skipOutfits.isPending;
   const occasionFor = (date: string) =>
     occasions[date] ??
@@ -77,11 +82,11 @@ export default function PlanPage() {
     }
   };
 
-  // One at a time, because each day avoids the tops of the days planned before it.
-  const planEmptyDays = async () => {
+  // One at a time, because each day avoids the clothes of the days planned before it.
+  const planDays = async (chosen: typeof days) => {
     stopped.current = false;
     setPlanningAll(true);
-    for (const day of emptyDays) {
+    for (const day of chosen) {
       if (stopped.current || !(await plan(day.date))) break;
     }
     setPlanningAll(false);
@@ -142,12 +147,21 @@ export default function PlanPage() {
               {t('stop')}
             </Button>
           ) : (
-            outfits.isSuccess &&
-            emptyDays.length > 0 && (
-              <Button onClick={planEmptyDays} disabled={busy}>
-                <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
-                {t('planAll')}
-              </Button>
+            outfits.isSuccess && (
+              <>
+                {changeableDays.length > 1 && (
+                  <Button variant="outline" onClick={() => planDays(changeableDays)} disabled={busy}>
+                    <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t('planAgain')}
+                  </Button>
+                )}
+                {emptyDays.length > 0 && (
+                  <Button onClick={() => planDays(emptyDays)} disabled={busy}>
+                    <Sparkles className="mr-2 h-4 w-4" aria-hidden="true" />
+                    {t('planAll')}
+                  </Button>
+                )}
+              </>
             )
           )}
         </div>

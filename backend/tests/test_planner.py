@@ -12,7 +12,7 @@ from sqlalchemy import select
 
 from app.models.item import ClothingItem, ItemStatus
 from app.models.outfit import Outfit, OutfitItem, OutfitSource, OutfitStatus
-from app.services.planner_service import find_planned_outfit
+from app.services.planner_service import _to_avoid, find_planned_outfit
 from app.services.weather_service import DailyForecast
 from app.utils.timezone import get_user_today
 
@@ -93,8 +93,55 @@ def plan(client, auth_headers, today):
     return call
 
 
+def _piece(response, *types):
+    return next(i["id"] for i in response.json()["items"] if i["type"] in types)
+
+
 def _top(response):
-    return next(i["id"] for i in response.json()["items"] if i["type"] == "shirt")
+    return _piece(response, "shirt")
+
+
+class TestToAvoid:
+    """Which pieces are left out, going by the days around."""
+
+    def _avoided(self, types, planned, replaced=(), **change):
+        items = [
+            ClothingItem(id=UUID(int=n), type=t, **{"wears_since_wash": 0, **change})
+            for n, t in enumerate(types)
+        ]
+        days = [(distance, {UUID(int=n) for n in used}) for distance, used in planned]
+        return {i.int for i in _to_avoid(items, days, {UUID(int=n) for n in replaced})}
+
+    @pytest.mark.parametrize("kind", ["shirt", "hoodie", "blazer", "jeans"])
+    def test_every_kind_of_clothes_changes(self, kind):
+        assert self._avoided(["t-shirt", kind, kind], [(1, {1})]) == {1}
+
+    def test_shoes_and_bags_do_not_have_to(self):
+        assert self._avoided(["boots", "boots", "bag"], [(1, {0, 2})]) == set()
+
+    def test_the_only_coat_stays_whatever_the_blazers(self):
+        assert self._avoided(["coat", "blazer", "blazer"], [(1, {0, 1})]) == {1}
+
+    def test_the_only_trousers_stay_whatever_the_shorts(self):
+        assert self._avoided(["jeans", "shorts"], [(1, {0})]) == set()
+
+    def test_a_clean_piece_comes_before_one_from_farther_away(self):
+        # The T-shirt lasts one day, the sweater five.
+        assert self._avoided(["t-shirt", "sweater"], [(5, {0}), (1, {1})]) == {0}
+
+    def test_the_wears_before_the_plan_count(self):
+        days = [(2, {0}), (1, {1})]
+        assert self._avoided(["shirt", "sweater"], days) == {1}
+        assert self._avoided(["shirt", "sweater"], days, wears_since_wash=1) == {0}
+
+    def test_the_only_hoodie_is_left_out_once_it_needs_a_wash(self):
+        three = [(n, {1}) for n in (1, 2, 3)]
+        assert self._avoided(["shirt", "hoodie"], three) == set()
+        assert self._avoided(["shirt", "hoodie"], [*three, (4, {1})]) == {1}
+        assert self._avoided(["hoodie"], [(n, {0}) for n in (1, 2, 3, 4)]) == set()
+
+    def test_the_replaced_outfit_does_not_come_back(self):
+        assert self._avoided(["shirt", "shirt", "hoodie"], [], replaced=(0, 2)) == {0, 2}
 
 
 @pytest.mark.asyncio
@@ -130,6 +177,21 @@ class TestPlanDay:
         tops = [_top(await plan(today + timedelta(days=n))) for n in range(4)]
 
         assert tops[0] == tops[2] != tops[1] == tops[3]
+
+    async def test_trousers_are_not_planned_twice_in_a_week(self, plan, add_items, today):
+        await add_items("shirt", "jeans", "pants", "pants", "shorts", "boots")
+
+        worn = [_piece(await plan(today + timedelta(days=n)), "jeans", "pants") for n in range(3)]
+
+        assert len(set(worn)) == 3
+
+    async def test_another_outfit_changes_more_than_the_top(self, plan, add_items, today):
+        await add_items("shirt", "shirt", "jeans", "jeans", "boots")
+        old = await plan(today)
+
+        new = await plan(today, replaces=old.json()["id"])
+
+        assert _piece(new, "jeans") != _piece(old, "jeans")
 
     async def test_unanswered_suggestions_do_not_use_up_tops(self, plan, add_items, today):
         await add_items("shirt", "shirt", "jeans", "boots")

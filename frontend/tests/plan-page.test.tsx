@@ -72,6 +72,26 @@ describe('week plan', () => {
     ])
   })
 
+  it('plans the week again, but not today', async () => {
+    const posts = renderPage({
+      planned: [outfit('a', day(0)), outfit('b', day(1)), outfit('c', day(2))],
+    })
+
+    fireEvent.click(await screen.findByRole('button', { name: /planAgain/ }))
+
+    await waitFor(() => expect(posts.map(({ body }) => body)).toEqual([
+      { date: day(1), occasion: 'casual', replaces: 'b' },
+      { date: day(2), occasion: 'casual', replaces: 'c' },
+    ]))
+  })
+
+  it.each([{ status: 'accepted' }, { source: 'manual' }] as Partial<Outfit>[])(
+    'does not offer to change %o', async (change) => {
+      renderPage({ planned: [outfit('b', day(1)), outfit('c', day(2), change)] })
+      await screen.findByText('Look c')
+      expect(screen.queryByRole('button', { name: /planAgain/ })).toBeNull()
+    })
+
   it('stops at the first day that fails', async () => {
     const posts = renderPage({ failOn: day(0) })
 

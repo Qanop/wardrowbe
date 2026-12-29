@@ -1,6 +1,6 @@
 {
   "another": "Une autre tenue",
-  "description": "Consultez la météo de la semaine et choisissez vos tenues à l’avance. Un haut n’est pas prévu deux fois dans la semaine si vous en avez assez.",
+  "description": "Consultez la météo de la semaine et choisissez vos tenues à l’avance. Un vêtement n’est pas prévu deux fois dans la semaine si vous en avez assez, et les lavages sont pris en compte.",
   "empty": "Aucune tenue prévue",
   "forecastFailed": "Impossible d’obtenir les prévisions. Réessayez plus tard.",
   "needsLocation": "Indiquez votre position dans les paramètres pour adapter les tenues aux prévisions.",
@@ -8,6 +8,7 @@
   "outfit": "Tenue pour {day}",
   "plan": "Planifier une tenue",
   "planAll": "Planifier les jours vides",
+  "planAgain": "Replanifier la semaine",
   "planning": "Planification...",
   "rain": "{percent} % de risque de pluie",
   "remove": "Retirer",
